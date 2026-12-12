@@ -3,7 +3,6 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
-    { "source": "/internal/retrieval-health", "destination": "/" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "functions": {
@@ -12,7 +11,6 @@
     "api/verify.js": { "memory": 256, "maxDuration": 15 },
     "api/case-summary.js": { "memory": 512, "maxDuration": 30 },
     "api/filter-quality.js": { "memory": 256, "maxDuration": 15 },
-    "api/retrieval-health.js": { "memory": 256, "maxDuration": 15 },
     "api/report-case-law.js": { "memory": 256, "maxDuration": 15 },
     "api/status.js": { "memory": 128, "maxDuration": 5 },
     "api/user-data.js": { "memory": 256, "maxDuration": 15 }

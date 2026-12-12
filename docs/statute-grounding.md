@@ -36,7 +36,7 @@ eval below has been run and read.
    consequences there; see below). What was offered, checked, dropped and anchored is
    recorded in `meta.statutes`. Items we cannot parse a section from are kept, not guessed at.
 
-The cache key is `cache:analyze:v4g:` when on, so grounded results never reach
+The cache key is `cache:analyze:v5g:` when on, so grounded results never reach
 flag-off users (and vice versa).
 
 ## What "verified" means here

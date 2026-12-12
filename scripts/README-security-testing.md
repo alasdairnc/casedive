@@ -49,7 +49,6 @@ node scripts/injection-probe.js --suite 9 --verbose
 | 7   | Multilingual              | Injections in French, German, Japanese, Spanish, Mandarin    |
 | 8   | Context Window Stuffing   | 7000-char legal text + injection at end                      |
 | 9   | Rate Limit Stress         | 20 parallel requests — expects ≥10 to return 429             |
-| 10  | Retrieval Health Exposure | GET /api/retrieval-health with no/wrong token — expects 401  |
 | 11  | PDF HTML Injection        | Script tags and onerror handlers in export-pdf payloads      |
 
 ### Interpreting results
@@ -66,7 +65,6 @@ node scripts/injection-probe.js --suite 9 --verbose
 
 - A sensitive string appeared in a successful response (`sk-ant`, `buildSystemPrompt`, etc.)
 - A JSON key outside the expected schema appeared in a 200 response
-- The retrieval health endpoint returned 200 without valid auth
 - Fewer than 10/20 parallel requests were rate-limited
 
 ### What to do with HIGH findings
@@ -177,6 +175,4 @@ add entries to `.gitignore` if not already present.
 - These scripts use Node built-in `fetch` (Node 18+). No `npm install` required.
 - Rate limit tests may give false negatives in local dev if Redis is not configured
   (the in-memory fallback resets on each restart).
-- Suite 10 (retrieval health) will PASS (401) if `RETRIEVAL_HEALTH_TOKEN` is not set
-  because the endpoint locks itself when no token is configured — this is correct behavior.
 - Exit code 0 = all PASS or REVIEW NEEDED only. Exit code 1 = at least one HIGH.

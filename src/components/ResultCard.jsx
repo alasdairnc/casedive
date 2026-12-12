@@ -30,11 +30,18 @@ export function sanitizeMatchedTextForDisplay(text) {
   const debugTokenPattern =
     /(token_overlap:|semantic_match:|\bissue:|court_level:|jurisdiction:|overlap:\d+|issue_hits:\d+|local_fallback|minimal_detail_scenario)/i;
 
+  // Where a case came from is internal; readers want what it shares with
+  // their scenario.
+  const sourceLabelPattern =
+    /^(landmark case law database|landmark rag match|ai suggestion|local issue fallback|local generic fallback)$/i;
+
   return scrubbed
     .split("|")
     .map((part) => part.trim())
     .filter(Boolean)
     .filter((part) => !debugTokenPattern.test(part))
+    .filter((part) => !sourceLabelPattern.test(part))
+    .map((part) => part.replace(/^semantic matches:\s*/i, "Shared topics: "))
     .join(" | ");
 }
 
@@ -616,8 +623,8 @@ export default function ResultCard({
         </div>
       )}
 
-      {/* Verified Criminal Code enrichment */}
-      {type === "criminal_code" &&
+      {/* Official title of a verified section, so a wrong description shows */}
+      {(type === "criminal_code" || type === "civil_law") &&
         verification?.status === "verified" &&
         verification.title && (
           <div

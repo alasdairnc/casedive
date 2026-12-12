@@ -83,6 +83,67 @@ describe("selectTopRetrievedCases reads a case's domains from the case", () => {
   });
 });
 
+const FRAUD_EXAMPLE =
+  "An accused allegedly defrauded an elderly victim of $90,000 through a fake investment scheme, collecting payments over 18 months before the victim discovered the fraud.";
+
+describe("fraud example", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows the leading fraud cases for the homepage fraud example, end to end", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
+    );
+    const { cases } = await retrieveVerifiedCaseLaw({
+      scenario: FRAUD_EXAMPLE,
+      filters: normalizeFilters({}),
+      landmarkMatches: __testables.matchLandmarkCases(FRAUD_EXAMPLE),
+      apiKey: "offline",
+      maxResults: 10,
+    });
+    const titles = __testables
+      .selectTopRetrievedCases(FRAUD_EXAMPLE, cases, 3)
+      .map((c) => c.title);
+
+    expect(titles).toContain("R. v. Théroux");
+    expect(titles).not.toContain("R. v. Barton");
+  });
+});
+
+describe("case summaries shown to users", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows each curated case's holding without its tags and topics", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
+    );
+    const { cases } = await retrieveVerifiedCaseLaw({
+      scenario: BREAK_AND_ENTER_EXAMPLE,
+      filters: normalizeFilters({}),
+      landmarkMatches: __testables.matchLandmarkCases(BREAK_AND_ENTER_EXAMPLE),
+      apiKey: "offline",
+      maxResults: 10,
+    });
+    const shown = __testables
+      .selectTopRetrievedCases(BREAK_AND_ENTER_EXAMPLE, cases, 3)
+      .map(__testables.toDisplayCase);
+
+    expect(shown.length).toBeGreaterThan(0);
+    for (const item of shown) {
+      const source = cases.find((c) => c.citation === item.citation);
+      expect(source.ratio).toBeTruthy();
+      expect(item.summary).toBe(source.ratio);
+      expect(item).not.toHaveProperty("ratio");
+    }
+  });
+
+  it("leaves a case without a holding as it was", () => {
+    const item = { citation: "R v X, 2020 SCC 1", summary: "From CanLII." };
+    expect(__testables.toDisplayCase(item)).toEqual(item);
+  });
+});
+
 describe("selectTopRetrievedCases fallback", () => {
   it("keeps ranked candidates when strict overlap filter excludes all results", () => {
     const scenario = "i was hit over the back of the head with a baseball bat";
@@ -234,5 +295,39 @@ describe("selectTopRetrievedCases landmark bonus", () => {
     expect(selected.map((c) => c.citation)).toEqual([
       "R. v. Woods, 2005 SCC 42",
     ]);
+  });
+});
+
+describe("dropBroaderSectionDuplicates", () => {
+  const drop = __testables.dropBroaderSectionDuplicates;
+
+  it("keeps s. 380(1)(a) and drops s. 380(1)", () => {
+    const items = [
+      { citation: "s. 380(1)(a)" },
+      { citation: "s. 380(1)" },
+      { citation: "s. 322(1)" },
+    ];
+    expect(drop(items).map((i) => i.citation)).toEqual([
+      "s. 380(1)(a)",
+      "s. 322(1)",
+    ]);
+  });
+
+  it("keeps sibling paragraphs and different sections", () => {
+    const items = [
+      { citation: "s. 348(1)(a)" },
+      { citation: "s. 348(1)(b)" },
+      { citation: "s. 34" },
+      { citation: "s. 348" },
+    ];
+    expect(drop(items).map((i) => i.citation)).toEqual([
+      "s. 348(1)(a)",
+      "s. 348(1)(b)",
+      "s. 34",
+    ]);
+  });
+
+  it("leaves anything that is not a list alone", () => {
+    expect(drop(undefined)).toBeUndefined();
   });
 });

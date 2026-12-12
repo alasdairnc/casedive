@@ -25,7 +25,7 @@ AI-powered Canadian legal research tool. Stack: React 18 + Vite, Vercel serverle
 
 **Security:** `npm run security:scan` (gitleaks scan, run before pushing)
 
-**Caselaw curation:** `npm run improve:caselaw` (propose-only relevance loop, dated digest), `npm run expand:caselaw` (propose-only corpus expansion), `npm run caselaw:curate` (both in sequence)
+**Caselaw curation:** `npm run expand:caselaw` (propose-only corpus expansion; `npm run caselaw:curate` is an alias)
 
 **Statute grounding eval (opt-in, spends Claude tokens, never CI):** `node --env-file=.env scripts/evaluate-statute-grounding.mjs --live --mode both` (about 64 calls; `--only id,id`, `--out file.json`). Run it before changing the CDSA/YCJA rules or prompt hints; it also saves the model's `analysis` for a human read.
 
@@ -67,9 +67,9 @@ Save non-obvious decisions/gotchas to `.claude/projects/*/memory/` immediately.
 - Hobby plan caps the project at 12 serverless functions; `api/` is at 9/12 since billing was parked (2026-09-25) and the unused `retrieve-caselaw` endpoint was removed (2026-09-28). Combine actions into one endpoint before adding a new file.
 - `user-data` (cloud sync) is rate-limited per Supabase user at 120/h, not the 5/h AI default. Sync fires on every bookmark and every search, so the default silently broke sync after five actions.
 - Vercel Hobby keeps about one hour of runtime logs. Anything older is only in Sentry.
-- CDSA/YCJA grounding (`api/_statuteGrounding.js`) runs only when `STATUTE_GROUNDING=on` (cache key `v4g`, so grounded results never reach flag-off users). Youth is an overlay, never a `primary` issue in retrieval/ranking (a youth primary displaces theft/assault case law). Cannabis alone is the Cannabis Act, not the CDSA. CDSA/YCJA `civil_law` items are anchored on the verified section text (`summary` replaced, `matched_section` dropped) because the model invented consequences in its own wording; `analysis` is still unchecked free text. Detail and eval results: `docs/statute-grounding.md`.
+- CDSA/YCJA grounding (`api/_statuteGrounding.js`) runs only when `STATUTE_GROUNDING=on` (cache key `v5g`, so grounded results never reach flag-off users). Youth is an overlay, never a `primary` issue in retrieval/ranking (a youth primary displaces theft/assault case law). Cannabis alone is the Cannabis Act, not the CDSA. CDSA/YCJA `civil_law` items are anchored on the verified section text (`summary` replaced, `matched_section` dropped) because the model invented consequences in its own wording; `analysis` is still unchecked free text. Detail and eval results: `docs/statute-grounding.md`.
 - Open case-law search (`api/_openCaseSearch.js`, flag `OPEN_CASE_SEARCH=on`, cache key `o`, default off) queries A2AJ's free full-text index when fewer than 3 candidates are pooled, because CanLII's API has no text search. It covers only SCC and the ON/BC/NS/NL/YT appeal courts (no QCCA, ABCA, SKCA, MBCA), has no treatment data (a hit may be overturned), and ranks by the model's search terms (no terms means no search: scenario words alone return noise). Pre-2000 hits CanLII can't confirm are kept as `verificationStatus: "unverified"`. Node `fetch` can't resolve DNS in the sandbox, so live checks need curl or an unsandboxed run.
-- Retrieval health (`api/_retrievalHealthStore.js`, `docs/retrieval-health.md`): lifetime counters are a `HINCRBY` hash, events a capped 7-day list, failed scenarios one hash each of **structured features** (matched legal concepts, length bucket, retrieval figures; 30-day TTL, status new/reviewed/promoted/ignored) plus a separate **text key** holding the redacted, name-masked snippet (written once with `SET NX EX`, 14 days from first capture, repeats never extend it; deleted when reviewed/ignored; fail-closed if the status read fails). Events never carry scenario text; redaction (`_scenarioRedaction.js`) happens inside the store and keeps places, shops, apps and legal words on purpose and masks people only on a signal (title, two Capitalised words that aren't a place, or a lone name after a relationship word / before a person verb), and also masks about 500 common first names anywhere (`_firstNames.js`, which leaves out names that are legal or ordinary words), so it misses uncommon names and surnames on their own. `non_criminal_scope` searches are listed for review (card says "Out of scope") but stay out of every rate, alert, tuning suggestion and the autofix count. `errorMessage` is stored as a fixed label only. `_retrievalEvents.js` is the only place that classifies an event. Failure ids start with a letter on purpose (Upstash JSON-parses reads). Promote reviewed failures into tests with `npm run retrieval:promote` (writes `tests/fixtures/promoted-failures.json`). `analyze.js` awaits the event write before responding (`flushMetricWrites`) so a frozen function can't drop it; alerts run detached.
+- Retrieval health was removed in Dec 2026 (store, dashboard, redaction, alerts, autofix and performance workflows; about 57 events had ever been recorded). `api/_retrievalMetrics.js` now only builds a payload and logs one structured line per search; Vercel keeps about an hour of logs, Sentry keeps errors. The Report button (`api/report-case-law.js`) and `/api/filter-quality` stay. Revive from the commit before `chore(simplify): remove retrieval-health stack`.
 - `/api/analyze` time budget: 40s per model call inside a 55s request (function limit 60s), retry only if 12s remain, timeout answers 504 (`ANALYZE_*` in `api/_constants.js`). `ANTHROPIC_TIMEOUT_MS` (25s) is for the 30s endpoints (case-summary). `max_tokens` is 1800; the handler logs `stopReason`/`outputTokens`, so judge it from data.
 
 ## API Module Structure
@@ -105,7 +105,7 @@ Billing (Stripe checkout/portal/webhook) was **parked on 2026-09-25**: endpoints
 Call `advisor()` (no parameters — forwards full context to a stronger reviewer) at these gates:
 
 - **New API endpoint:** after `api-invariant-reviewer` passes, before writing business logic
-- **Retrieval/filter changes:** before editing any `_filters.js`, `_filterScoring.js`, `_filterConfig.js`, `_scenarioClassification.js`, or `_retrievalThresholds.js` — retrieval regressions are hard to spot inline
+- **Retrieval/filter changes:** before editing any `_filters.js`, `_filterScoring.js`, `_filterConfig.js`, or `_scenarioClassification.js` — retrieval regressions are hard to spot inline
 - **Security-touching changes:** before any change to auth, CORS, rate limiting, or input validation
 - **Pre-push on high-effort tasks:** before `/verify`, if the branch touches 4+ files or changes core logic
 - **Stuck:** after 2 consecutive tool failures, before changing approach
@@ -116,11 +116,11 @@ Call `advisor()` (no parameters — forwards full context to a stronger reviewer
 
 Consolidated 2026-09-25 from 27 pieces to 13. Everything here is referenced by a hook, a rule, a workflow or the roadmap; if you add one, add its reference too.
 
-Skills (`.claude/skills/`, `/name`): `fix-retrieval-failure` (hand a dashboard failure id to Claude: reproduce, fix, regression case, stop for OK; see `docs/retrieval-health.md`), `verify` (pre-push check; `/verify e2e`), `casedive-audit`, `new-api-endpoint` (mind the 12-function cap), `filter-tune`, `ops-checklist`, `weekly-report`.
+Skills (`.claude/skills/`, `/name`): `verify` (pre-push check; `/verify e2e`), `casedive-audit`, `new-api-endpoint` (mind the 12-function cap), `filter-tune`, `ops-checklist`, `weekly-report`.
 
-Commands (`.claude/commands/`): `/improve-caselaw`, `/retrieval-health` (needs `RETRIEVAL_HEALTH_TOKEN`).
+Commands (`.claude/commands/`): none since Dec 2026 (`/improve-caselaw` and `/retrieval-health` went with the health stack).
 
-Subagents (`.claude/agents/`): `api-invariant-reviewer` (`api/*.js` invariants), `legal-data-validator` (legal data schemas), `retrieval-quality-reviewer` + `retrieval-regression-detector` (after `_filter*`, `_scenarioClassification`, `_retrievalThresholds` changes), `caselaw-curator` (propose-only; never edits corpus/filter/threshold files). Descriptions live in each file.
+Subagents (`.claude/agents/`): `api-invariant-reviewer` (`api/*.js` invariants), `legal-data-validator` (legal data schemas), `retrieval-quality-reviewer` + `retrieval-regression-detector` (after `_filter*` and `_scenarioClassification` changes), `caselaw-curator` (propose-only; never edits corpus/filter/threshold files). Descriptions live in each file.
 
 ## Workflow Rules (from claude-doctor)
 

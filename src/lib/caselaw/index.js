@@ -4,6 +4,7 @@ import { constitutionalCases } from "./constitutional.js";
 import { indigenousCases } from "./indigenous.js";
 import { administrativeCases } from "./administrative.js";
 import { familyCases } from "./family.js";
+import { youthCases } from "./youth.js";
 
 /**
  * The Master Database aggregates all highly-curated Landmark Case Law sets
@@ -19,4 +20,5 @@ export const MASTER_CASE_LAW_DB = [
   ...indigenousCases,
   ...administrativeCases,
   ...familyCases,
+  ...youthCases,
 ];

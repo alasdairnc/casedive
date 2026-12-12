@@ -5,7 +5,6 @@ import { createHash, randomUUID } from "crypto";
 import { initSentry, Sentry } from "./_sentry.js";
 initSentry();
 import { buildSystemPrompt } from "../src/lib/prompts.js";
-import { MASTER_CASE_LAW_DB } from "../src/lib/caselaw/index.js";
 import { rateLimitHeaders, redis } from "./_rateLimit.js";
 import { checkRequestRateLimit } from "./_subscription.js";
 import { runCaseLawRetrieval } from "./_retrievalOrchestrator.js";
@@ -29,9 +28,11 @@ import {
 } from "./_constants.js";
 import { normalizeFilters } from "./_filters.js";
 import {
+  corpusForScenario,
   detectCandidateDomains,
   detectCoreIssue,
   isCandidateCompatibleWithIssue,
+  isYouthScenario,
 } from "./_caseLawRetrieval.js";
 import {
   anchorStatuteItems,
@@ -219,13 +220,14 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f) or
   // open case-law search (o); keep each out of other users' cache. All off
-  // keeps the original "v4".
+  // is plain "v5". v5 (Dec 2026) retired results cached before the corpus,
+  // summary and statute fixes, which would otherwise show for up to 7 days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "");
   return (
-    `cache:analyze:v4${flags}:` +
+    `cache:analyze:v5${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
@@ -498,6 +500,73 @@ function scoreRetrievedCase(scenarioTokens, scenarioIssue, item) {
   return score;
 }
 
+// "s. 380(1)" next to "s. 380(1)(a)" shows the same offence twice. Keep the
+// more specific citation and drop the one that only contains it.
+function sectionKey(citation) {
+  const m = String(citation || "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .match(/(\d+(?:\.\d+)?)((?:\([0-9a-z.]+\))*)/);
+  return m ? m[1] + m[2] : null;
+}
+
+function dropBroaderSectionDuplicates(items) {
+  if (!Array.isArray(items)) return items;
+  const keys = items.map((item) => sectionKey(item?.citation));
+  return items.filter((item, i) => {
+    const key = keys[i];
+    if (!key) return true;
+    return !keys.some(
+      (other, j) =>
+        j !== i &&
+        other &&
+        other.length > key.length &&
+        other.startsWith(key) &&
+        other[key.length] === "(",
+    );
+  });
+}
+
+// s. 267(a) is assault with a weapon; (b) is assault causing bodily harm.
+// The model cited (a) for a bar fight with fists (live, Dec 2026). When
+// neither the scenario nor the item names a weapon but the scenario names an
+// injury, the paragraph is (b).
+const WEAPON_SIGNAL =
+  /\b(weapons?|imitation|replica|knife|knives|blade|box\s*cutter|gun|firearm|pistol|rifle|shotgun|bat|bottle|glass|stab\w*|club|pipe|hammer|machete|axe|brick|rock|stone|crowbar|tire\s+iron|bear\s+spray|pepper\s+spray|taser)\b/i;
+const CHOKING_SIGNAL = /\b(chok\w*|strangl\w*|suffocat\w*)\b/i;
+const INJURY_SIGNAL =
+  /\b(bodily\s+harm|broke|broken|fractur\w*|injur\w*|bleed\w*|bled|stitches|concussion|surgery|hospital\w*|wound\w*|bruis\w*|black\s+eye|lacerat\w*)\b/i;
+
+function correctAssaultParagraph(items, scenario) {
+  if (!Array.isArray(items)) return items;
+  const text = String(scenario || "");
+  if (
+    WEAPON_SIGNAL.test(text) ||
+    CHOKING_SIGNAL.test(text) ||
+    !INJURY_SIGNAL.test(text)
+  )
+    return items;
+  return items.map((item) => {
+    const citation = String(item?.citation || "");
+    if (sectionKey(citation) !== "267(a)") return item;
+    if (WEAPON_SIGNAL.test(`${item?.title || ""} ${item?.summary || ""}`))
+      return item;
+    return {
+      ...item,
+      citation: citation.replace(/267\s*\(\s*a\s*\)/i, "267(b)"),
+    };
+  });
+}
+
+// Curated cases carry their holding as ratio, while summary is the case's
+// search text (holding plus tags and topics), used for ranking above. Users
+// see the holding alone.
+function toDisplayCase(item) {
+  if (!item || typeof item !== "object" || !item.ratio) return item;
+  const { ratio, ...rest } = item;
+  return { ...rest, summary: ratio };
+}
+
 function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
   // Same as retrieval: a denied search or arrest is not a search or arrest.
   const scenario = stripNegatedEvents(rawScenario);
@@ -555,6 +624,9 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 }
 
 export const __testables = {
+  toDisplayCase,
+  correctAssaultParagraph,
+  dropBroaderSectionDuplicates,
   selectTopRetrievedCases,
   matchLandmarkCases,
   modelTimeoutMs,
@@ -582,9 +654,12 @@ function matchLandmarkCases(scenario) {
   const s = stripNegatedEvents(scenario).toLowerCase();
   const scenarioTokens = new Set(tokenizeForRanking(s));
   const matched = [];
+  const corpus = corpusForScenario(scenario);
+  const youth = isYouthScenario(scenario);
 
-  for (const caseLaw of MASTER_CASE_LAW_DB) {
-    let score = 0;
+  for (const caseLaw of corpus) {
+    // A young person's scenario: YCJA cases speak to it whatever the offence.
+    let score = youth && caseLaw.youthOnly ? 10 : 0;
 
     // 1. Literal Substring Matches (High Signal)
     for (const tag of caseLaw.tags) {
@@ -637,7 +712,7 @@ function matchLandmarkCases(scenario) {
   // fuse with the literal ranking. A case only the full-text ranker found
   // must match at least MIN_DISTINCT_TERMS different words.
   const literalCitations = new Set(literal.map((c) => c.citation));
-  const fullText = rankCorpus(s, MASTER_CASE_LAW_DB)
+  const fullText = rankCorpus(s, corpus)
     .filter(
       (r) =>
         literalCitations.has(r.caseLaw.citation) ||
@@ -938,6 +1013,9 @@ export default async function handler(req, res) {
 
     // Phase B retrieval-first path: use retrieved verified case-law as final source.
     const meta = ensureMetaContainer(result);
+    result.criminal_code = dropBroaderSectionDuplicates(
+      correctAssaultParagraph(result.criminal_code, scenario),
+    );
 
     // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section
     // does not exist in the Act, put the verified section text on the rest, and
@@ -1010,7 +1088,7 @@ export default async function handler(req, res) {
             scenario,
             retrievedCases,
             3,
-          );
+          ).map(toDisplayCase);
 
           // CanLII or A2AJ failed fast and retrieval came back empty: an outage,
           // not a relevance miss. Logged as "no_verified" it fed the
