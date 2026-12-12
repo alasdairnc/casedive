@@ -688,13 +688,13 @@ export const RETRIEVAL_FAILURE_SET = [
     maxResults: 3,
     landmarkMatches: [
       {
-        citation: "R v Smith, 2015 SCC 34",
-        title: "R v Smith",
+        citation: "R v Lloyd, 2016 SCC 13",
+        title: "R v Lloyd",
         ratio:
           "Trafficking analysis under the Controlled Drugs and Substances Act.",
         tags: ["CDSA", "trafficking", "drug"],
         topics: ["drug offences", "trafficking"],
-        year: 2015,
+        year: 2016,
       },
     ],
   },
@@ -963,12 +963,12 @@ export const RETRIEVAL_FAILURE_SET = [
     maxResults: 0,
     landmarkMatches: [
       {
-        citation: "R v Smith, 2015 SCC 34",
-        title: "R v Smith",
+        citation: "R v Lloyd, 2016 SCC 13",
+        title: "R v Lloyd",
         ratio: "Drug trafficking analysis under the CDSA.",
         tags: ["cdsa", "trafficking", "drug"],
         topics: ["drug offences", "trafficking"],
-        year: 2015,
+        year: 2016,
       },
     ],
   },
