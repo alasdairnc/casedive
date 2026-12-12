@@ -76,3 +76,28 @@ describe("ResultCard verification badge", () => {
     expect(onCardClick).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ResultCard official section title", () => {
+  it("shows a verified statute section's official title", () => {
+    render(
+      <ThemeProvider>
+        <ResultCard
+          item={{
+            citation: "Youth Criminal Justice Act, s. 20(1)",
+            summary: "Accountability principles for young persons.",
+          }}
+          type="civil_law"
+          verification={{
+            status: "verified",
+            url: "https://laws-lois.justice.gc.ca/eng/acts/y-1.5/section-20.html",
+            title: "Certain proceedings may be taken before justices",
+          }}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByText("Certain proceedings may be taken before justices"),
+    ).toBeTruthy();
+  });
+});
