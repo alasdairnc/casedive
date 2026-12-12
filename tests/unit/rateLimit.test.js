@@ -142,6 +142,77 @@ describe("rate limiter", () => {
     expect(ip).toBe("4.4.4.4");
   });
 
+  // casedive.ca sits behind Cloudflare: the platform header holds a shared
+  // Cloudflare edge address, so every visitor on that edge shared 5/hour.
+  it("uses cf-connecting-ip when the request came through a Cloudflare edge", async () => {
+    resetRateLimitEnv();
+    process.env.VERCEL_ENV = "production";
+
+    const { getClientIp } = await loadRateLimitModule();
+    for (const edge of ["104.23.243.4", "172.69.6.175", "2606:4700::6810:1"]) {
+      expect(
+        getClientIp({
+          headers: {
+            "x-vercel-forwarded-for": edge,
+            "cf-connecting-ip": "203.0.113.9",
+          },
+          socket: {},
+        }),
+      ).toBe("203.0.113.9");
+    }
+  });
+
+  it("ignores cf-connecting-ip on a request that did not come through Cloudflare", async () => {
+    resetRateLimitEnv();
+    process.env.VERCEL_ENV = "production";
+
+    const { getClientIp } = await loadRateLimitModule();
+    const ip = getClientIp({
+      headers: {
+        "x-vercel-forwarded-for": "4.4.4.4",
+        "cf-connecting-ip": "203.0.113.9",
+      },
+      socket: {},
+    });
+
+    expect(ip).toBe("4.4.4.4");
+  });
+
+  it("keeps the edge address when cf-connecting-ip is missing or malformed", async () => {
+    resetRateLimitEnv();
+    process.env.VERCEL_ENV = "production";
+
+    const { getClientIp } = await loadRateLimitModule();
+    expect(
+      getClientIp({
+        headers: { "x-vercel-forwarded-for": "104.23.243.4" },
+        socket: {},
+      }),
+    ).toBe("104.23.243.4");
+    expect(
+      getClientIp({
+        headers: {
+          "x-vercel-forwarded-for": "104.23.243.4",
+          "cf-connecting-ip": "rl:analyze:victim:0",
+        },
+        socket: {},
+      }),
+    ).toBe("104.23.243.4");
+  });
+
+  it("recognises Cloudflare edge addresses and nothing else", async () => {
+    resetRateLimitEnv();
+    const { isCloudflareIp } = await loadRateLimitModule();
+    expect(isCloudflareIp("104.16.0.1")).toBe(true);
+    expect(isCloudflareIp("104.31.255.255")).toBe(false);
+    expect(isCloudflareIp("172.71.255.255")).toBe(true);
+    expect(isCloudflareIp("172.72.0.0")).toBe(false);
+    expect(isCloudflareIp("2a06:98c7:ffff::1")).toBe(true);
+    expect(isCloudflareIp("2a06:98c8::1")).toBe(false);
+    expect(isCloudflareIp("8.8.8.8")).toBe(false);
+    expect(isCloudflareIp("not-an-ip")).toBe(false);
+  });
+
   it("falls back to socket address when x-vercel-forwarded-for is absent", async () => {
     resetRateLimitEnv();
     process.env.VERCEL_ENV = "production";
