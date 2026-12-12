@@ -45,7 +45,9 @@ describe("held-out set integrity", () => {
     for (const s of [...RETRIEVAL_HELD_OUT_SET, ...RETRIEVAL_HELD_OUT_SET_2]) {
       for (const tier of ["relevant", "acceptable", "wrong"]) {
         for (const citation of s[tier] || []) {
-          expect(corpusKeys.has(citationKey(citation)), `${s.id}.${tier}`).toBe(true);
+          expect(corpusKeys.has(citationKey(citation)), `${s.id}.${tier}`).toBe(
+            true,
+          );
         }
       }
     }
@@ -53,7 +55,9 @@ describe("held-out set integrity", () => {
 });
 
 describe("gold set integrity", () => {
-  const corpusKeys = new Set(MASTER_CASE_LAW_DB.map((c) => citationKey(c.citation)));
+  const corpusKeys = new Set(
+    MASTER_CASE_LAW_DB.map((c) => citationKey(c.citation)),
+  );
 
   it("has unique ids and non-empty scenarios", () => {
     const ids = RETRIEVAL_GOLD_SET.map((s) => s.id);
@@ -136,10 +140,9 @@ describe("classifyScenario", () => {
 
 describe("summarizeGold", () => {
   it("aggregates hit rate, precision and wrong count", () => {
-    const a = classifyScenario(
-      { id: "a", relevant: ["2009 SCC 32"] },
-      [{ citation: "2009 SCC 32", title: "Grant" }],
-    );
+    const a = classifyScenario({ id: "a", relevant: ["2009 SCC 32"] }, [
+      { citation: "2009 SCC 32", title: "Grant" },
+    ]);
     const b = classifyScenario(
       { id: "b", relevant: ["2004 SCC 52"], wrong: ["[1973] SCR 313"] },
       [{ citation: "[1973] SCR 313", title: "Calder" }],
@@ -156,17 +159,19 @@ describe("summarizeGold", () => {
 // Measured 2026-10-08 on feat/retrieval-gold-eval (50 criminal-law scenarios,
 // 91-case corpus after the first lane fills): hit 71.1%, strong 73.8%,
 // recall@3 70.2%, precision 74.6%, empty-when-right 100%, wrong 7, dupes 0.
+// Raised 2026-12-12 after the digital-privacy gate and the Lloyd correction:
+// hit 80.4%, strong 81.4%, recall@3 76.7%, precision 76.7%, wrong 5.
 describe("retrieval against the gold set (offline)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const { summary, fetchCalls } = await runGoldEval();
 
     expect(fetchCalls).toBe(0);
-    expect(summary.hitRate).toBeGreaterThanOrEqual(0.71);
-    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.73);
-    expect(summary.recallAtK).toBeGreaterThanOrEqual(0.7);
-    expect(summary.precision).toBeGreaterThanOrEqual(0.74);
+    expect(summary.hitRate).toBeGreaterThanOrEqual(0.82);
+    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.83);
+    expect(summary.recallAtK).toBeGreaterThanOrEqual(0.76);
+    expect(summary.precision).toBeGreaterThanOrEqual(0.79);
     expect(summary.emptyOkRate).toBe(1);
-    expect(summary.wrongCount).toBeLessThanOrEqual(7);
+    expect(summary.wrongCount).toBeLessThanOrEqual(2);
     expect(summary.duplicateCount).toBe(0);
   });
 });
@@ -180,10 +185,10 @@ describe("held-out and negative replay (offline)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const held = await runGoldEval({ scenarios: RETRIEVAL_HELD_OUT_SET });
     expect(held.fetchCalls).toBe(0);
-    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.6);
-    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.38);
-    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.34);
-    expect(held.summary.precision).toBeGreaterThanOrEqual(0.49);
+    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.84);
+    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.61);
+    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.57);
+    expect(held.summary.precision).toBeGreaterThanOrEqual(0.72);
     expect(held.summary.wrongCount).toBe(0);
 
     const negatives = await runFailureNegatives();
@@ -215,20 +220,26 @@ describe("model replay (recorded fixtures)", () => {
       ...RETRIEVAL_NEAR_MISS_NEGATIVES_2,
     ].map((s) => s.scenario);
     const missing = texts.filter((t) => !fixtures.scenarios[t]);
-    expect(missing, "record these with scripts/record-retrieval-fixtures.js").toEqual([]);
+    expect(
+      missing,
+      "record these with scripts/record-retrieval-fixtures.js",
+    ).toEqual([]);
   });
 
   it("does not regress", { timeout: 180_000 }, async () => {
     const dev = await runGoldEval({ fixtures });
     expect(dev.fetchCalls).toBe(0);
-    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.77);
-    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.8);
-    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.77);
-    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.72);
-    expect(dev.summary.wrongCount).toBeLessThanOrEqual(7);
+    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.86);
+    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.9);
+    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.83);
+    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.76);
+    expect(dev.summary.wrongCount).toBeLessThanOrEqual(2);
     expect(dev.summary.duplicateCount).toBe(0);
 
-    const held = await runGoldEval({ scenarios: RETRIEVAL_HELD_OUT_SET, fixtures });
+    const held = await runGoldEval({
+      scenarios: RETRIEVAL_HELD_OUT_SET,
+      fixtures,
+    });
     expect(held.fetchCalls).toBe(0);
     expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.76);
     expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.53);
@@ -236,7 +247,10 @@ describe("model replay (recorded fixtures)", () => {
     expect(held.summary.precision).toBeGreaterThanOrEqual(0.69);
     expect(held.summary.wrongCount).toBe(0);
 
-    const held2 = await runGoldEval({ scenarios: RETRIEVAL_HELD_OUT_SET_2, fixtures });
+    const held2 = await runGoldEval({
+      scenarios: RETRIEVAL_HELD_OUT_SET_2,
+      fixtures,
+    });
     expect(held2.fetchCalls).toBe(0);
     expect(held2.summary.hitRate).toBeGreaterThanOrEqual(0.8);
     expect(held2.summary.strongHitRate).toBeGreaterThanOrEqual(0.73);

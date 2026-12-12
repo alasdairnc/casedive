@@ -40,7 +40,7 @@ pre-model retrieval pass in `analyze.js` never searches on scenario words alone.
 `retrieval meta` reports `openSearchCandidates`. The health store has no slot for
 it, so the candidates count under `ai` in `candidateSourceMix`.
 
-The cache key gains an `o` (`cache:analyze:v4o:`), so flag-on results never reach
+The cache key gains an `o` (`cache:analyze:v5o:`), so flag-on results never reach
 flag-off users. Flip the flag and old keys simply stop being read.
 
 ## Coverage and limits

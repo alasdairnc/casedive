@@ -623,8 +623,8 @@ export default function ResultCard({
         </div>
       )}
 
-      {/* Verified Criminal Code enrichment */}
-      {type === "criminal_code" &&
+      {/* Official title of a verified section, so a wrong description shows */}
+      {(type === "criminal_code" || type === "civil_law") &&
         verification?.status === "verified" &&
         verification.title && (
           <div

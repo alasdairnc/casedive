@@ -8,6 +8,10 @@ export const criminalCases = [
     topics: ["Charter", "s. 11(b)", "Trial Delay", "Stay of Proceedings"],
     tags: [
       "unreasonable delay",
+      "trial delay",
+      "delay",
+      "stayed",
+      "too long",
       "time limits",
       "ceilings",
       "institutional delay",
@@ -69,9 +73,9 @@ export const criminalCases = [
       "s. 8",
     ],
     facts:
-      "Police detained a suspect for investigation and conducted a protective pat-down search, finding evidence linked to a break and enter.",
+      "Police detained a suspect while investigating a break and enter and conducted a protective pat-down search, during which an officer reached into his pocket and found marijuana.",
     ratio:
-      "Recognizes a limited common-law power of investigative detention based on reasonable suspicion, with a narrowly tailored protective search for officer safety where justified.",
+      "Recognizes a limited common-law power of investigative detention based on reasonable suspicion of a link to a recent crime, with a protective pat-down only where officer safety justifies it. Reaching into the pocket went beyond that pat-down, so the marijuana was excluded and the acquittal restored.",
   },
   {
     citation: "2009 SCC 33",
@@ -89,6 +93,20 @@ export const criminalCases = [
   // ── CHARTER: SECTION 8 (SEARCH & SEIZURE) ─────────────────
   {
     citation: "2017 SCC 59",
+    // Digital-privacy case: offered only when the scenario mentions the technology.
+    onlyIfScenarioMentions: [
+      "text",
+      "texts",
+      "text message",
+      "text messages",
+      "texting",
+      "messages",
+      "phone",
+      "phones",
+      "cellphone",
+      "cell phone",
+      "smartphone",
+    ],
     title: "R. v. Marakah",
     year: 2017,
     court: "SCC",
@@ -106,6 +124,16 @@ export const criminalCases = [
   },
   {
     citation: "2013 SCC 60",
+    // Digital-privacy case: offered only when the scenario mentions the technology.
+    onlyIfScenarioMentions: [
+      "computer",
+      "computers",
+      "laptop",
+      "tablet",
+      "hard drive",
+      "device",
+      "devices",
+    ],
     title: "R. v. Vu",
     year: 2013,
     court: "SCC",
@@ -196,6 +224,66 @@ export const criminalCases = [
       "Self-defence under s. 34 requires a contextual reasonableness assessment of the accused's perception of threat and proportionality of the force used.",
   },
 
+  // ── FRAUD (s. 380) ────────────────────────────────────────
+  {
+    citation: "[1993] 2 SCR 5",
+    title: "R. v. Théroux",
+    year: 1993,
+    court: "SCC",
+    topics: ["Fraud", "Mens Rea", "Deprivation"],
+    tags: [
+      "fraud",
+      "s. 380",
+      "dishonesty",
+      "deceit",
+      "investors",
+      "misrepresentation",
+    ],
+    facts:
+      "The accused, through his company, took deposits from people buying homes in a residential project after telling them the deposits were insured when they were not. The company failed and most depositors lost their money.",
+    ratio:
+      "Fraud needs a dishonest act (deceit, falsehood or other fraudulent means) that causes deprivation, which includes putting the victim's economic interests at risk. The mental element is subjective knowledge of the dishonest act and that it could cause that deprivation; a belief that the victims would not lose in the end is no defence.",
+  },
+  {
+    citation: "[1993] 2 SCR 29",
+    title: "R. v. Zlatic",
+    year: 1993,
+    court: "SCC",
+    topics: ["Fraud", "Other Fraudulent Means"],
+    tags: [
+      "fraud",
+      "s. 380",
+      "other fraudulent means",
+      "dishonesty",
+      "misuse of funds",
+      "gambling",
+    ],
+    facts:
+      "The accused bought merchandise on credit from suppliers for his business, then took the proceeds and gambled them away, leaving the suppliers unpaid.",
+    ratio:
+      "Other fraudulent means covers any means a reasonable person would see as dishonest, even without a lie. Using money that others rely on for an unauthorized purpose that puts their interests at risk can be fraud.",
+  },
+  {
+    citation: "[1978] 2 SCR 1175",
+    title: "R. v. Olan",
+    year: 1978,
+    court: "SCC",
+    topics: ["Fraud", "Deprivation"],
+    tags: [
+      "fraud",
+      "defraud",
+      "s. 380",
+      "dishonesty",
+      "deprivation",
+      "risk of prejudice",
+      "economic interests",
+    ],
+    facts:
+      "The accused took control of a company and had it trade its sound investments for debentures of another company they controlled, which were of doubtful value.",
+    ratio:
+      "To defraud has two elements, dishonesty and deprivation. Deprivation is met by detriment, prejudice or risk of prejudice to the victim's economic interests; no actual loss has to be proven.",
+  },
+
   // ── SENTENCING & GLADUE RIGHTS ────────────────────────────
   {
     citation: "[1999] 1 SCR 688",
@@ -234,11 +322,17 @@ export const criminalCases = [
     year: 2005,
     court: "SCC",
     topics: ["Impaired Driving", "Charter", "s. 10(b)"],
-    tags: ["right to counsel", "breathalyzer", " roadside screening", "ASD"],
+    tags: [
+      "right to counsel",
+      "breathalyzer",
+      "roadside screening",
+      "ASD",
+      "forthwith",
+    ],
     facts:
-      "The accused was stopped at a roadside checkpoint. The officer demanded a breath sample without first informing the accused of his right to counsel under s. 10(b) of the Charter.",
+      "After a roadside screening (ASD) demand the accused gave no sample at the roadside. Only later, at the detachment and after speaking to counsel, did he give a screening sample; it registered a fail and was used to justify breathalyzer demands.",
     ratio:
-      "While roadside screening demands (ASD) implicitly limit the right to counsel, the limit is justified under s. 1 of the Charter. However, if police delay the breath test significantly, the justification evaporates and the accused must be provided their s. 10(b) rights.",
+      '"Forthwith" in the roadside screening provision means immediately. A screening sample given later at the detachment was not a valid one, so it could not justify the breathalyzer demand, and the acquittal was upheld.',
   },
   {
     citation: "2012 SCC 57",
@@ -261,25 +355,26 @@ export const criminalCases = [
       "Upheld most legislative limits restricting challenges to breathalyzer accuracy, reaffirming that the state's interest in preventing drunk driving justifies stringent evidentiary presumptions against the accused, provided the machine is properly maintained and operated.",
   },
   {
-    citation: "2015 SCC 34",
-    title: "R. v. Smith",
-    year: 2015,
+    // Was listed as "R. v. Smith, 2015 SCC 34" until Dec 2026, but that
+    // citation is the medical cannabis (s. 7) case; the content below is Lloyd.
+    citation: "2016 SCC 13",
+    title: "R. v. Lloyd",
+    year: 2016,
     court: "SCC",
-    topics: ["Drug Trafficking", "CDSA", "Sentencing"],
+    topics: ["Drug Trafficking", "CDSA", "Sentencing", "s. 12"],
     tags: [
       "cdsa",
       "trafficking",
+      "possession for the purpose of trafficking",
       "mandatory minimum",
       "section 5",
-      "possession",
-      "intent",
-      "fentanyl",
+      "cruel and unusual punishment",
       "cocaine",
     ],
     facts:
-      "The accused challenged mandatory minimum sentences attached to drug trafficking offences under the CDSA.",
+      "The accused was convicted of possession for the purpose of trafficking and, because of a prior drug conviction within ten years, faced the one-year mandatory minimum in CDSA s. 5(3)(a)(i)(D).",
     ratio:
-      "Mandatory minimum punishments in drug-trafficking contexts under CDSA s. 5 can violate constitutional protections where they are grossly disproportionate in reasonably foreseeable applications; trafficking analysis still turns on possession and intent evidence.",
+      "The one-year mandatory minimum for trafficking by an offender with a prior designated drug conviction violates s. 12 of the Charter because it can catch conduct, such as sharing a small amount with a friend, where a year in jail would be grossly disproportionate.",
   },
 
   // ── DISCLOSURE & EVIDENCE ─────────────────────────────────
@@ -329,6 +424,19 @@ export const criminalCases = [
   {
     citation: "[1980] 2 SCR 331",
     title: "R. v. McLaughlin",
+    onlyIfScenarioMentions: [
+      "computer",
+      "computers",
+      "laptop",
+      "data",
+      "program",
+      "programs",
+      "files",
+      "hacked",
+      "hacking",
+      "password",
+      "account",
+    ],
     year: 1980,
     court: "SCC",
     topics: ["Theft", "Criminal Code", "Computers"],
@@ -347,6 +455,18 @@ export const criminalCases = [
   {
     citation: "[1988] 1 SCR 963",
     title: "R. v. Stewart",
+    onlyIfScenarioMentions: [
+      "confidential",
+      "information",
+      "data",
+      "trade secret",
+      "list",
+      "names",
+      "customer",
+      "employee list",
+      "secret",
+      "secrets",
+    ],
     year: 1988,
     court: "SCC",
     topics: ["Theft", "Property", "Confidential Information"],
@@ -499,6 +619,21 @@ export const criminalCases = [
   // ── SECTION 8: DIGITAL PRIVACY (INTERNET & PHONES) ────────
   {
     citation: "2014 SCC 43",
+    // Digital-privacy case: offered only when the scenario mentions the technology.
+    onlyIfScenarioMentions: [
+      "internet",
+      "online",
+      "ip address",
+      "isp",
+      "website",
+      "download",
+      "downloaded",
+      "uploaded",
+      "file sharing",
+      "peer-to-peer",
+      "subscriber",
+      "email",
+    ],
     title: "R. v. Spencer",
     year: 2014,
     court: "SCC",
@@ -518,6 +653,15 @@ export const criminalCases = [
   },
   {
     citation: "2014 SCC 77",
+    // Digital-privacy case: offered only when the scenario mentions the technology.
+    onlyIfScenarioMentions: [
+      "phone",
+      "phones",
+      "cellphone",
+      "cell phone",
+      "smartphone",
+      "mobile",
+    ],
     title: "R. v. Fearon",
     year: 2014,
     court: "SCC",

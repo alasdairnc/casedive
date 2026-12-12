@@ -14,6 +14,7 @@ import {
   resolveCorpusCase,
 } from "../src/lib/canlii.js";
 import { MASTER_CASE_LAW_DB } from "../src/lib/caselaw/index.js";
+import { detectYouth } from "./_statuteGrounding.js";
 import { MIN_DISTINCT_TERMS, rankCorpus } from "./_corpusRanker.js";
 import { findLandmarkSeeds } from "../src/lib/landmarkCases.js";
 import {
@@ -742,6 +743,23 @@ export function detectCoreIssue(scenario) {
         "force",
       ]),
     },
+    fraud: {
+      tests: [
+        /\b(fraud\w*|defraud\w*|ponzi|embezzl\w*|false\s+pretences?|fake\s+investment|investment\s+scam|scamm?(ed|er|ers)?)\b/,
+      ],
+      primary: "fraud",
+      subIssues: new Set([
+        "fraud",
+        "defraud",
+        "s. 380",
+        "dishonesty",
+        "deceit",
+        "deprivation",
+        "investment",
+        "investors",
+        "misrepresentation",
+      ]),
+    },
     theft: {
       tests: [
         /\b(theft|steal\w*|stole|stolen|shoplift\w*|merchandise|without\s+paying)\b/,
@@ -849,6 +867,7 @@ export function detectCoreIssue(scenario) {
     "charter_detention",
     "break_and_enter",
     "robbery",
+    "fraud",
     "theft",
     "drug_trafficking",
     "sexual_assault",
@@ -920,6 +939,10 @@ export function detectCandidateDomains(candidate) {
     out.add("charter_search_seizure");
   if (/\b(detention|detained|arbitrary|grant|s\.?\s*9|9\s*\))\b/.test(haystack))
     out.add("charter_detention");
+  // Only the corpus's YCJA cases name the Act; they reach the pool only for a
+  // young person's scenario (corpusForScenario), whatever the offence.
+  if (/\b(youth\s+criminal\s+justice\s+act|ycja)\b/.test(haystack))
+    out.add("youth");
   if (
     /\b(impaired|breath|breathalyzer|over\s*80|roadside|checkstop|drunk\s+driving)\b/.test(
       haystack,
@@ -952,6 +975,7 @@ export function detectCandidateDomains(candidate) {
     )
   )
     out.add("break_and_enter");
+  if (/\b(fraud\w*|defraud\w*|s\.?\s*380)\b/.test(haystack)) out.add("fraud");
   if (/\b(criminal\s+harassment|stalk|s\.?\s*264)\b/.test(haystack))
     out.add("criminal_harassment");
   if (/\b(uttering\s+threats|threatening|s\.?\s*264\.1)\b/.test(haystack))
@@ -1033,6 +1057,7 @@ function isClearlyNonCriminalScenario(scenario) {
     "sexual_assault",
     "peace_bond",
     "break_and_enter",
+    "fraud",
     "criminal_harassment",
     "uttering_threats",
     "sentencing",
@@ -1123,6 +1148,7 @@ export function isCandidateCompatibleWithIssue(issuePrimary, candidateDomains) {
     "sexual_assault",
     "peace_bond",
     "break_and_enter",
+    "fraud",
     "criminal_harassment",
     "uttering_threats",
   ]);
@@ -1148,6 +1174,9 @@ export function isCandidateCompatibleWithIssue(issuePrimary, candidateDomains) {
     if (hasCriminalSignal) return true;
     return !hasOnlyNonCriminalSignals;
   }
+
+  // A YCJA case speaks to any offence a young person is charged with.
+  if (hasDomains && candidateDomains.has("youth")) return true;
 
   // For specific issues, keep strictness where broad landmark leakage is common.
   if (!hasDomains) {
@@ -1186,6 +1215,7 @@ export function isCandidateCompatibleWithIssue(issuePrimary, candidateDomains) {
     charter_section1: new Set(["charter_section1"]),
     robbery: new Set(["robbery", "theft", "assault"]),
     theft: new Set(["theft", "robbery"]),
+    fraud: new Set(["fraud", "theft"]),
     assault_bodily_harm: new Set(["assault", "domestic"]),
     assault_weapon: new Set(["assault", "domestic"]),
     domestic_assault: new Set(["domestic", "assault"]),
@@ -1357,6 +1387,13 @@ function filterBySemanticRelevance(scenario, candidates) {
       })
     : [];
 
+  const youthScenario = isYouthScenario(scenario);
+  const youthCase = (candidate) =>
+    youthScenario &&
+    (
+      candidate?.candidateDomains || [...detectCandidateDomains(candidate)]
+    ).includes("youth");
+
   // Phase 2: demote incompatible domains instead of hard-dropping them.
   const compatibilityRanked = withoutDelayLeaks.map((candidate) => {
     const domains = detectCandidateDomains(candidate);
@@ -1384,6 +1421,10 @@ function filterBySemanticRelevance(scenario, candidates) {
       /\b(counsel|lawyer|10\(b\)|10\s*b|right\s+to\s+counsel)\b/.test(
         scenarioNorm,
       );
+
+    // YCJA cases are about how a young person is dealt with, not about the
+    // offence, so the offence's concept rules don't apply to them.
+    if (youthCase(candidate)) return true;
 
     const domainRule = ISSUE_DOMAIN_RULES[issue.primary];
     if (domainRule) {
@@ -1515,6 +1556,8 @@ function filterBySemanticRelevance(scenario, candidates) {
       const semanticMatches = [...issue.allowed].filter((sub) =>
         termMatchesText(sub, summary),
       );
+      if (semanticMatches.length === 0 && youthCase(c))
+        semanticMatches.push("youth criminal justice act");
       if (semanticMatches.length === 0) return null;
 
       const dedupedMatches = dedupeStrings(semanticMatches).slice(0, 3);
@@ -1785,6 +1828,35 @@ function passesLegalHardGates(scenario, issue, candidate) {
   return domains.has("family_law") === issueIsFamily;
 }
 
+// The corpus a scenario may draw on. YCJA cases (`youthOnly`) are offered
+// only when the scenario names a young person and no adult age: an adult
+// accused, or an adult harming a youth, never gets youth sentencing law.
+export function isYouthScenario(scenario) {
+  const youth = detectYouth(scenario);
+  return youth.detected && !youth.ambiguous;
+}
+
+export function corpusForScenario(scenario) {
+  const youth = isYouthScenario(scenario);
+  const text = String(scenario || "").toLowerCase();
+  return MASTER_CASE_LAW_DB.filter(
+    (entry) => (youth || !entry?.youthOnly) && scenarioMentionsAny(text, entry),
+  );
+}
+
+// Cases about one technology (phones, the internet, computers) are offered
+// only when the scenario mentions it: a "warrantless search" of a car is not
+// an ISP-records case. `onlyIfScenarioMentions` lists the trigger words.
+function scenarioMentionsAny(lowerText, entry) {
+  const words = entry?.onlyIfScenarioMentions;
+  if (!Array.isArray(words) || words.length === 0) return true;
+  return words.some((w) =>
+    new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(
+      lowerText,
+    ),
+  );
+}
+
 function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
   if (isClearlyNonCriminalScenario(scenario)) return [];
 
@@ -1799,7 +1871,7 @@ function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
   );
 
   const scored = [];
-  for (const entry of MASTER_CASE_LAW_DB || []) {
+  for (const entry of corpusForScenario(scenario)) {
     if (!entry?.citation) continue;
     const text = normalizeForMatch(
       `${entry.title || ""} ${entry.ratio || ""} ${(entry.tags || []).join(" ")} ${(entry.topics || []).join(" ")}`,

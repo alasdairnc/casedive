@@ -2,7 +2,7 @@
  * Internal filter quality dashboard
  * GET /api/filter-quality
  *
- * Requires RETRIEVAL_HEALTH_TOKEN for auth (same as /api/retrieval-health).
+ * Requires RETRIEVAL_HEALTH_TOKEN for auth (the env var name predates the removed retrieval-health dashboard).
  * Shows current filter configuration, test success rate, and tuning status.
  */
 
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
   );
   if (respondRateLimit(res, rlResult)) return;
 
-  // Check auth token (same as retrieval-health)
+  // Check auth token
   const token = req.headers.authorization?.replace(/^Bearer\s+/, "");
   const expectedToken = process.env.RETRIEVAL_HEALTH_TOKEN;
 
