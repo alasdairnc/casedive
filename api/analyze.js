@@ -220,13 +220,14 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f) or
   // open case-law search (o); keep each out of other users' cache. All off
-  // keeps the original "v4".
+  // is plain "v5". v5 (Dec 2026) retired results cached before the corpus,
+  // summary and statute fixes, which would otherwise show for up to 7 days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "");
   return (
-    `cache:analyze:v4${flags}:` +
+    `cache:analyze:v5${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
@@ -526,6 +527,37 @@ function dropBroaderSectionDuplicates(items) {
   });
 }
 
+// s. 267(a) is assault with a weapon; (b) is assault causing bodily harm.
+// The model cited (a) for a bar fight with fists (live, Dec 2026). When
+// neither the scenario nor the item names a weapon but the scenario names an
+// injury, the paragraph is (b).
+const WEAPON_SIGNAL =
+  /\b(weapons?|imitation|replica|knife|knives|blade|box\s*cutter|gun|firearm|pistol|rifle|shotgun|bat|bottle|glass|stab\w*|club|pipe|hammer|machete|axe|brick|rock|stone|crowbar|tire\s+iron|bear\s+spray|pepper\s+spray|taser)\b/i;
+const CHOKING_SIGNAL = /\b(chok\w*|strangl\w*|suffocat\w*)\b/i;
+const INJURY_SIGNAL =
+  /\b(bodily\s+harm|broke|broken|fractur\w*|injur\w*|bleed\w*|bled|stitches|concussion|surgery|hospital\w*|wound\w*|bruis\w*|black\s+eye|lacerat\w*)\b/i;
+
+function correctAssaultParagraph(items, scenario) {
+  if (!Array.isArray(items)) return items;
+  const text = String(scenario || "");
+  if (
+    WEAPON_SIGNAL.test(text) ||
+    CHOKING_SIGNAL.test(text) ||
+    !INJURY_SIGNAL.test(text)
+  )
+    return items;
+  return items.map((item) => {
+    const citation = String(item?.citation || "");
+    if (sectionKey(citation) !== "267(a)") return item;
+    if (WEAPON_SIGNAL.test(`${item?.title || ""} ${item?.summary || ""}`))
+      return item;
+    return {
+      ...item,
+      citation: citation.replace(/267\s*\(\s*a\s*\)/i, "267(b)"),
+    };
+  });
+}
+
 // Curated cases carry their holding as ratio, while summary is the case's
 // search text (holding plus tags and topics), used for ranking above. Users
 // see the holding alone.
@@ -593,6 +625,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 
 export const __testables = {
   toDisplayCase,
+  correctAssaultParagraph,
   dropBroaderSectionDuplicates,
   selectTopRetrievedCases,
   matchLandmarkCases,
@@ -980,7 +1013,9 @@ export default async function handler(req, res) {
 
     // Phase B retrieval-first path: use retrieved verified case-law as final source.
     const meta = ensureMetaContainer(result);
-    result.criminal_code = dropBroaderSectionDuplicates(result.criminal_code);
+    result.criminal_code = dropBroaderSectionDuplicates(
+      correctAssaultParagraph(result.criminal_code, scenario),
+    );
 
     // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section
     // does not exist in the Act, put the verified section text on the rest, and

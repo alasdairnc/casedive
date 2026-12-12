@@ -1837,8 +1837,24 @@ export function isYouthScenario(scenario) {
 }
 
 export function corpusForScenario(scenario) {
-  if (isYouthScenario(scenario)) return MASTER_CASE_LAW_DB;
-  return MASTER_CASE_LAW_DB.filter((entry) => !entry?.youthOnly);
+  const youth = isYouthScenario(scenario);
+  const text = String(scenario || "").toLowerCase();
+  return MASTER_CASE_LAW_DB.filter(
+    (entry) => (youth || !entry?.youthOnly) && scenarioMentionsAny(text, entry),
+  );
+}
+
+// Cases about one technology (phones, the internet, computers) are offered
+// only when the scenario mentions it: a "warrantless search" of a car is not
+// an ISP-records case. `onlyIfScenarioMentions` lists the trigger words.
+function scenarioMentionsAny(lowerText, entry) {
+  const words = entry?.onlyIfScenarioMentions;
+  if (!Array.isArray(words) || words.length === 0) return true;
+  return words.some((w) =>
+    new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(
+      lowerText,
+    ),
+  );
 }
 
 function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
