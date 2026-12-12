@@ -1,6 +1,6 @@
 import fs from "node:fs";
 
-// Stubs promoted from production by `npm run retrieval:promote`. They are data,
+// Stubs promoted from production (the promote script was removed in Dec 2026). They are data,
 // not code, so user-supplied scenario text never lands in a source file. Each
 // is marked knownFailure until a human fills in the labels and removes the mark.
 const PROMOTED_FIXTURE = new URL(

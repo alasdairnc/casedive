@@ -30,9 +30,6 @@ const CriminalCodeExplorer = lazy(
   () => import("./components/CriminalCodeExplorer.jsx"),
 );
 const AuthModal = lazy(() => import("./components/AuthModal.jsx"));
-const RetrievalHealthDashboard = lazy(
-  () => import("./components/RetrievalHealthDashboard.jsx"),
-);
 
 // NOTE: Sensitive user scenario data is no longer stored in localStorage. AdSense script context is restricted.
 const EXAMPLE_SCENARIOS = [
@@ -264,16 +261,6 @@ function SiteFooter({ t }) {
 
 function AppInner() {
   const t = useTheme();
-  const [pathname, setPathname] = useState(() =>
-    typeof window !== "undefined" ? window.location.pathname : "/",
-  );
-
-  useEffect(() => {
-    const onPop = () => setPathname(window.location.pathname);
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
   const {
     user,
     token,
@@ -350,19 +337,6 @@ function AppInner() {
     clearHistory,
     rerunQuery,
   } = useCloudSync(user, token);
-
-  if (pathname === "/internal/retrieval-health") {
-    return (
-      <Suspense fallback={null}>
-        <RetrievalHealthDashboard
-          onNavigateHome={() => {
-            window.history.pushState({}, "", "/");
-            setPathname("/");
-          }}
-        />
-      </Suspense>
-    );
-  }
 
   const analyzeScenario = async (overrideQuery, overrideFilters) => {
     const activeQuery =
