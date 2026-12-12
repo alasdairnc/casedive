@@ -1403,5 +1403,35 @@ export const RETRIEVAL_FAILURE_SET = [
       },
     ],
   },
+  {
+    id: "homepage_youth_example",
+    // The homepage "Youth offender" example. Its only case was an adult
+    // sentencing appeal (R v Wright) until the corpus had YCJA cases.
+    scenario:
+      "A 17-year-old was apprehended shoplifting $800 in clothing from a retail store. It is a first offence with no prior record.",
+    expectedPrimary: "theft",
+    expectedResult: "nonzero_required",
+    shouldInclude: ["B.W.P."],
+    shouldExclude: ["Jordan", "sexual assault"],
+    expectedKeywords: ["youth"],
+    minResults: 1,
+    maxResults: 3,
+    landmarkMatches: [
+      {
+        citation: "2006 SCC 27",
+        title: "R. v. B.W.P.; R. v. B.V.N.",
+        ratio:
+          "Parliament deliberately left deterrence out of the YCJA's sentencing principles; a youth sentence must be proportionate and aim at rehabilitation and reintegration.",
+        tags: [
+          "youth criminal justice act",
+          "ycja",
+          "young person",
+          "youth sentence",
+        ],
+        topics: ["Youth Criminal Justice Act", "Youth Sentencing"],
+        year: 2006,
+      },
+    ],
+  },
   ...loadPromotedFailures(),
 ];

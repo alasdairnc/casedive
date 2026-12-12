@@ -5,7 +5,6 @@ import { createHash, randomUUID } from "crypto";
 import { initSentry, Sentry } from "./_sentry.js";
 initSentry();
 import { buildSystemPrompt } from "../src/lib/prompts.js";
-import { MASTER_CASE_LAW_DB } from "../src/lib/caselaw/index.js";
 import { rateLimitHeaders, redis } from "./_rateLimit.js";
 import { checkRequestRateLimit } from "./_subscription.js";
 import { runCaseLawRetrieval } from "./_retrievalOrchestrator.js";
@@ -29,9 +28,11 @@ import {
 } from "./_constants.js";
 import { normalizeFilters } from "./_filters.js";
 import {
+  corpusForScenario,
   detectCandidateDomains,
   detectCoreIssue,
   isCandidateCompatibleWithIssue,
+  isYouthScenario,
 } from "./_caseLawRetrieval.js";
 import {
   anchorStatuteItems,
@@ -620,9 +621,12 @@ function matchLandmarkCases(scenario) {
   const s = stripNegatedEvents(scenario).toLowerCase();
   const scenarioTokens = new Set(tokenizeForRanking(s));
   const matched = [];
+  const corpus = corpusForScenario(scenario);
+  const youth = isYouthScenario(scenario);
 
-  for (const caseLaw of MASTER_CASE_LAW_DB) {
-    let score = 0;
+  for (const caseLaw of corpus) {
+    // A young person's scenario: YCJA cases speak to it whatever the offence.
+    let score = youth && caseLaw.youthOnly ? 10 : 0;
 
     // 1. Literal Substring Matches (High Signal)
     for (const tag of caseLaw.tags) {
@@ -675,7 +679,7 @@ function matchLandmarkCases(scenario) {
   // fuse with the literal ranking. A case only the full-text ranker found
   // must match at least MIN_DISTINCT_TERMS different words.
   const literalCitations = new Set(literal.map((c) => c.citation));
-  const fullText = rankCorpus(s, MASTER_CASE_LAW_DB)
+  const fullText = rankCorpus(s, corpus)
     .filter(
       (r) =>
         literalCitations.has(r.caseLaw.citation) ||
