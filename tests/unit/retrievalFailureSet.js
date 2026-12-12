@@ -1,6 +1,6 @@
 import fs from "node:fs";
 
-// Stubs promoted from production by `npm run retrieval:promote`. They are data,
+// Stubs promoted from production (the promote script was removed in Dec 2026). They are data,
 // not code, so user-supplied scenario text never lands in a source file. Each
 // is marked knownFailure until a human fills in the labels and removes the mark.
 const PROMOTED_FIXTURE = new URL(
@@ -688,13 +688,13 @@ export const RETRIEVAL_FAILURE_SET = [
     maxResults: 3,
     landmarkMatches: [
       {
-        citation: "R v Smith, 2015 SCC 34",
-        title: "R v Smith",
+        citation: "R v Lloyd, 2016 SCC 13",
+        title: "R v Lloyd",
         ratio:
           "Trafficking analysis under the Controlled Drugs and Substances Act.",
         tags: ["CDSA", "trafficking", "drug"],
         topics: ["drug offences", "trafficking"],
-        year: 2015,
+        year: 2016,
       },
     ],
   },
@@ -963,12 +963,12 @@ export const RETRIEVAL_FAILURE_SET = [
     maxResults: 0,
     landmarkMatches: [
       {
-        citation: "R v Smith, 2015 SCC 34",
-        title: "R v Smith",
+        citation: "R v Lloyd, 2016 SCC 13",
+        title: "R v Lloyd",
         ratio: "Drug trafficking analysis under the CDSA.",
         tags: ["cdsa", "trafficking", "drug"],
         topics: ["drug offences", "trafficking"],
-        year: 2015,
+        year: 2016,
       },
     ],
   },
@@ -1400,6 +1400,36 @@ export const RETRIEVAL_FAILURE_SET = [
         tags: ["fraud", "s. 380", "dishonesty", "deceit", "investors"],
         topics: ["Fraud", "Mens Rea", "Deprivation"],
         year: 1993,
+      },
+    ],
+  },
+  {
+    id: "homepage_youth_example",
+    // The homepage "Youth offender" example. Its only case was an adult
+    // sentencing appeal (R v Wright) until the corpus had YCJA cases.
+    scenario:
+      "A 17-year-old was apprehended shoplifting $800 in clothing from a retail store. It is a first offence with no prior record.",
+    expectedPrimary: "theft",
+    expectedResult: "nonzero_required",
+    shouldInclude: ["B.W.P."],
+    shouldExclude: ["Jordan", "sexual assault"],
+    expectedKeywords: ["youth"],
+    minResults: 1,
+    maxResults: 3,
+    landmarkMatches: [
+      {
+        citation: "2006 SCC 27",
+        title: "R. v. B.W.P.; R. v. B.V.N.",
+        ratio:
+          "Parliament deliberately left deterrence out of the YCJA's sentencing principles; a youth sentence must be proportionate and aim at rehabilitation and reintegration.",
+        tags: [
+          "youth criminal justice act",
+          "ycja",
+          "young person",
+          "youth sentence",
+        ],
+        topics: ["Youth Criminal Justice Act", "Youth Sentencing"],
+        year: 2006,
       },
     ],
   },

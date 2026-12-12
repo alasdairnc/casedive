@@ -2,7 +2,7 @@
 // scripts/expand-caselaw.js
 // Propose-only caselaw corpus EXPANSION ("make the knowledge more expansive").
 //
-// This is the counterpart to the relevance loop (improve-caselaw.js). It never
+// This is the corpus-expansion loop. It never
 // edits the corpus. It discovers candidate Canadian cases, VERIFIES every
 // candidate citation against the CanLII API, dedupes against the existing
 // corpus, and writes a dated, human-gated proposal digest.
@@ -36,23 +36,25 @@ async function loadExistingIdentityKeys() {
     if (citation) keys.add(buildCitationIdentityKey(citation));
   };
   try {
-    const { MASTER_CASE_LAW_DB } = await import(
-      "../src/lib/caselaw/index.js"
-    );
+    const { MASTER_CASE_LAW_DB } = await import("../src/lib/caselaw/index.js");
     for (const c of MASTER_CASE_LAW_DB || []) {
       // caselaw/* entries store the neutral cite alone (e.g. "2016 SCC 27")
       add(c.citation);
       if (c.title && c.citation) add(`${c.title}, ${c.citation}`);
     }
   } catch (err) {
-    process.stderr.write(`warn: could not load MASTER_CASE_LAW_DB: ${err.message}\n`);
+    process.stderr.write(
+      `warn: could not load MASTER_CASE_LAW_DB: ${err.message}\n`,
+    );
   }
   try {
     const mod = await import("../src/lib/landmarkCases.js");
     const LANDMARK_CASES = mod.LANDMARK_CASES || mod.default || [];
     for (const c of LANDMARK_CASES) add(c.citation);
   } catch (err) {
-    process.stderr.write(`warn: could not load LANDMARK_CASES: ${err.message}\n`);
+    process.stderr.write(
+      `warn: could not load LANDMARK_CASES: ${err.message}\n`,
+    );
   }
   return keys;
 }
@@ -69,13 +71,13 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = argv[i + 1];
-    if (arg === "--out-dir" && next) (out.outDir = next), (i += 1);
+    if (arg === "--out-dir" && next) ((out.outDir = next), (i += 1));
     else if (arg === "--limit" && next)
-      (out.limit = Math.max(1, Math.min(200, Number(next) || 40))), (i += 1);
-    else if (arg === "--input" && next) (out.input = next), (i += 1);
+      ((out.limit = Math.max(1, Math.min(200, Number(next) || 40))), (i += 1));
+    else if (arg === "--input" && next) ((out.input = next), (i += 1));
     else if (arg === "--from-failures" && next)
-      (out.fromFailures = next), (i += 1);
-    else if (arg === "--queries" && next) (out.queries = next), (i += 1);
+      ((out.fromFailures = next), (i += 1));
+    else if (arg === "--queries" && next) ((out.queries = next), (i += 1));
   }
   return out;
 }
@@ -107,8 +109,7 @@ function gapTopicsFromFailures(failuresPath) {
   if (!failuresPath || !fs.existsSync(failuresPath)) return [];
   try {
     const payload = JSON.parse(fs.readFileSync(failuresPath, "utf8"));
-    const events =
-      payload.events || payload.failures || payload.samples || [];
+    const events = payload.events || payload.failures || payload.samples || [];
     const topics = new Map();
     for (const ev of events) {
       const q = (ev.query || ev.q || ev.prompt || "").toString().trim();
@@ -178,7 +179,11 @@ function candidatesFromInput(inputPath) {
       .map((c) =>
         typeof c === "string"
           ? { citation: c, source: "input" }
-          : { citation: c.citation, title: c.title, source: c.source || "input" },
+          : {
+              citation: c.citation,
+              title: c.title,
+              source: c.source || "input",
+            },
       )
       .filter((c) => c.citation);
   } catch {
@@ -221,7 +226,8 @@ export function bucketVerdicts(verified, existingKeys) {
   const unresolved = [];
   for (const v of verified) {
     if (v.status === "verified") {
-      if (existingKeys.has(buildCitationIdentityKey(v.citation))) duplicates.push(v);
+      if (existingKeys.has(buildCitationIdentityKey(v.citation)))
+        duplicates.push(v);
       else proposals.push(v);
     } else if (v.status === "not_found") {
       rejected.push(v);
@@ -249,7 +255,8 @@ function renderDigest({
   hasFirecrawlKey,
 }) {
   let status;
-  if (proposals.length > 0) status = "🟡 PROPOSALS READY (human review required)";
+  if (proposals.length > 0)
+    status = "🟡 PROPOSALS READY (human review required)";
   else if (!hasCanliiKey && candidates.length > 0)
     status = "🔑 UNVERIFIED — set CANLII_API_KEY to gate candidates";
   else if (candidates.length === 0) status = "🟢 NO CANDIDATES (idle)";
@@ -268,8 +275,12 @@ function renderDigest({
   L.push("");
   L.push("## 1. Inputs");
   L.push(`- Existing corpus citations indexed (dedup): **${existingCount}**`);
-  L.push(`- CanLII verification: **${hasCanliiKey ? "enabled" : "DISABLED (no CANLII_API_KEY)"}**`);
-  L.push(`- Firecrawl discovery: **${hasFirecrawlKey ? "enabled" : "disabled (no FIRECRAWL_API_KEY)"}**`);
+  L.push(
+    `- CanLII verification: **${hasCanliiKey ? "enabled" : "DISABLED (no CANLII_API_KEY)"}**`,
+  );
+  L.push(
+    `- Firecrawl discovery: **${hasFirecrawlKey ? "enabled" : "disabled (no FIRECRAWL_API_KEY)"}**`,
+  );
   L.push(`- Gap topics from production failures: **${gapTopics.length}**`);
   if (discoveryNote) L.push(`- ⚠ ${discoveryNote}`);
   L.push(`- Raw candidates gathered: **${candidates.length}**`);
@@ -305,16 +316,22 @@ function renderDigest({
       L.push(`- \`${r.citation}\` — **not_found** — source: ${r.source}`);
     }
     L.push("");
-    L.push("> Never add these. CanLII has no such case for these parties — exactly the fabrication signal the corpus must block.");
+    L.push(
+      "> Never add these. CanLII has no such case for these parties — exactly the fabrication signal the corpus must block.",
+    );
   }
   L.push("");
 
-  L.push("## 4. ⚠ Unresolved — could NOT be verified this run (NOT a fabrication signal)");
+  L.push(
+    "## 4. ⚠ Unresolved — could NOT be verified this run (NOT a fabrication signal)",
+  );
   if (!unresolved || unresolved.length === 0) {
     L.push("- _None._");
   } else {
     for (const u of unresolved) {
-      L.push(`- \`${u.citation}\` — **${u.status}**${u.error ? ` (${u.error})` : ""} — source: ${u.source}`);
+      L.push(
+        `- \`${u.citation}\` — **${u.status}**${u.error ? ` (${u.error})` : ""} — source: ${u.source}`,
+      );
     }
     L.push("");
     L.push(
@@ -347,7 +364,9 @@ function renderDigest({
 
   L.push("## Human next steps");
   if (!hasCanliiKey) {
-    L.push("1. **Set `CANLII_API_KEY`** — without it nothing can be verified or proposed.");
+    L.push(
+      "1. **Set `CANLII_API_KEY`** — without it nothing can be verified or proposed.",
+    );
   }
   L.push(
     `${hasCanliiKey ? "1" : "2"}. Review section 2 proposals; write real corpus entries for the ones that fit CaseDive's scope.`,
@@ -355,7 +374,9 @@ function renderDigest({
   L.push(
     `${hasCanliiKey ? "2" : "3"}. Run \`legal-data-validator\` + \`npm run test:guardrails\` before committing any new case.`,
   );
-  L.push(`${hasCanliiKey ? "3" : "4"}. Re-run anytime with \`npm run expand:caselaw\`.`);
+  L.push(
+    `${hasCanliiKey ? "3" : "4"}. Re-run anytime with \`npm run expand:caselaw\`.`,
+  );
   L.push("");
   return L.join("\n");
 }
@@ -373,7 +394,10 @@ async function main() {
   const gapTopics = gapTopicsFromFailures(args.fromFailures);
   const queries = [
     ...gapTopics,
-    ...args.queries.split(";").map((s) => s.trim()).filter(Boolean),
+    ...args.queries
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean),
   ];
 
   const seen = new Set();
@@ -428,7 +452,15 @@ async function main() {
   fs.writeFileSync(
     jsonPath,
     JSON.stringify(
-      { dateTag, proposals, rejected, unresolved, duplicates, gapTopics, candidateCount: limited.length },
+      {
+        dateTag,
+        proposals,
+        rejected,
+        unresolved,
+        duplicates,
+        gapTopics,
+        candidateCount: limited.length,
+      },
       null,
       2,
     ),
@@ -447,7 +479,9 @@ async function main() {
 import { fileURLToPath } from "url";
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
-    process.stderr.write(`expand-caselaw failed: ${err.stack || err.message}\n`);
+    process.stderr.write(
+      `expand-caselaw failed: ${err.stack || err.message}\n`,
+    );
     process.exit(1);
   });
 }

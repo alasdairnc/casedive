@@ -15,25 +15,19 @@ casedive/
 |  |- _logging.js             # Structured request/API/error logs
 |  |- _rateLimit.js           # Sliding-window limiter (Redis + in-memory fallback)
 |  |- _requestDedup.js        # In-memory in-flight deduplication for concurrent identical requests
-|  |- _retrievalEvents.js     # One classifier + counters for retrieval events (operational/error/failure)
-|  |- _retrievalHealthStore.js # Health store: lifetime counters hash, capped recent list, redacted failure queue
-|  |- _retrievalImprovements.js # Deterministic tuning suggestions from the open failure queue
-|  |- _scenarioRedaction.js   # Redact + fingerprint scenario text kept for failed searches
 |  |- _retrievalMetrics.js    # Structured retrieval telemetry payload/log helper
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case-law
-|  |- _retrievalThresholds.js # Retrieval threshold evaluator + deduped alert emission
 |  |- _sentry.js              # Sentry init wrapper (no-ops if SENTRY_DSN not set)
 |  |- _textUtils.js           # Shared text normalization + stop-word sets for retrieval/ranking
 |  |- analyze.js              # POST /api/analyze — main AI legal analysis handler
 |  |- case-summary.js         # POST /api/case-summary — structured case summary via Anthropic
 |  |- export-pdf.js           # POST /api/export-pdf — branded PDF export
 |  |- filter-quality.js       # GET /api/filter-quality — internal filter dashboard (auth-gated)
-|  |- retrieval-health.js     # GET/POST /api/retrieval-health — health snapshot, failure queue, triage (auth-gated)
 |  \- verify.js               # POST /api/verify — citation verification (max 10 citations)
 |- src/
 |  |- components/             # Header, FiltersPanel, SearchArea, StagedLoading, Results,
 |  |                          # ResultCard, SuggestionLink, CaseSummaryModal, SearchHistory,
-|  |                          # BookmarksPanel, CriminalCodeExplorer, RetrievalHealthDashboard,
+|  |                          # BookmarksPanel, CriminalCodeExplorer,
 |  |                          # ErrorMessage, Select
 |  |- hooks/                  # useSearchHistory, useBookmarks, useCriminalCodeSearch, useTypewriter
 |  |- lib/
@@ -50,7 +44,7 @@ casedive/
 |  |  \- caselaw/             # Live case-law DB merged via index.js → MASTER_CASE_LAW_DB
 |  |- App.jsx, main.jsx, index.css
 |- tests/ (e2e/, unit/, live/)
-|- scripts/ (evaluate-retrieval-failures, tune-filters, performance-monitor, security-probe, Criminal Code merge scripts + shared _criminalCodeDataWriter)
+|- scripts/ (evaluate-retrieval-failures, tune-filters, security-probe, Criminal Code merge scripts + shared _criminalCodeDataWriter)
 ```
 
 ## Response Format
