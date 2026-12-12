@@ -17,6 +17,10 @@ import { RETRIEVAL_NEAR_MISS_NEGATIVES } from "../tests/unit/retrievalNearMissNe
 import { RETRIEVAL_FAILURE_SET } from "../tests/unit/retrievalFailureSet.js";
 import { RETRIEVAL_NEAR_MISS_NEGATIVES_2 } from "../tests/unit/retrievalNearMissNegatives2.js";
 import {
+  COVERAGE_NEGATIVES,
+  RETRIEVAL_COVERAGE_SET,
+} from "../tests/unit/retrievalCoverageSet.js";
+import {
   checkReplayFidelity,
   loadFixtures,
   runFailureNegatives,
@@ -173,6 +177,19 @@ const h2 = heldOut2.summary;
 console.log(
   `Held-out batch 2 (${h2.scenarios} frozen, aggregate only): hit ${pct(h2.hitRate)}, strong ${pct(h2.strongHitRate)}, recall@3 ${pct(h2.recallAtK)}, precision ${pct(h2.precision)}, wrong ${h2.wrongCount}`,
 );
+
+// Coverage set: leading SCC cases for common questions (no model recording).
+const coverage = await runGoldEval({ scenarios: RETRIEVAL_COVERAGE_SET });
+const cv = coverage.summary;
+const coverageNeg = await runFailureNegatives({
+  scenarios: COVERAGE_NEGATIVES,
+});
+console.log(
+  `\nCoverage (${cv.scenarios} scenarios): hit ${pct(cv.hitRate)}, strong ${pct(cv.strongHitRate)}, recall@3 ${pct(cv.recallAtK)}, precision ${pct(cv.precision)}, wrong ${cv.wrongCount}; look-alikes ${coverageNeg.leakCount} of ${coverageNeg.total} leak`,
+);
+for (const r of coverage.results.filter((x) => x.verdict !== "HIT")) {
+  console.log(`   [${r.verdict}] ${r.id}: ${names(r.returned)}`);
+}
 
 // The six homepage examples: every visitor tries these first, so each must be
 // a clean HIT (tests/unit/retrievalHomepage.test.js). Corpus path only: they
