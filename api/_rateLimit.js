@@ -190,12 +190,103 @@ export function rateLimitHeaders(result) {
   return headers;
 }
 
+// Cloudflare's published edge ranges (cloudflare.com/ips, read 2026-12-12).
+// casedive.ca is proxied through Cloudflare, so x-vercel-forwarded-for holds a
+// Cloudflare edge address shared by many visitors, not the visitor's own.
+const CLOUDFLARE_IPV4_CIDRS = [
+  "173.245.48.0/20",
+  "103.21.244.0/22",
+  "103.22.200.0/22",
+  "103.31.4.0/22",
+  "141.101.64.0/18",
+  "108.162.192.0/18",
+  "190.93.240.0/20",
+  "188.114.96.0/20",
+  "197.234.240.0/22",
+  "198.41.128.0/17",
+  "162.158.0.0/15",
+  "104.16.0.0/13",
+  "104.24.0.0/14",
+  "172.64.0.0/13",
+  "131.0.72.0/22",
+];
+const CLOUDFLARE_IPV6_CIDRS = [
+  "2400:cb00::/32",
+  "2606:4700::/32",
+  "2803:f800::/32",
+  "2405:b500::/32",
+  "2405:8100::/32",
+  "2a06:98c0::/29",
+  "2c0f:f248::/32",
+];
+
+const IPV4_SHAPE = /^(\d{1,3}\.){3}\d{1,3}$/;
+const IP_SHAPE = /^(\d{1,3}\.){3}\d{1,3}$|^[a-fA-F0-9:]+$/;
+
+function ipv4ToInt(ip) {
+  const parts = ip.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((n) => !(n >= 0 && n <= 255))) {
+    return null;
+  }
+  return (
+    ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]
+  );
+}
+
+function ipv6ToBigInt(ip) {
+  const halves = ip.toLowerCase().split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - tail.length;
+  if (missing < 0 || (halves.length === 1 && missing !== 0)) return null;
+  const groups = [...head, ...Array(missing).fill("0"), ...tail];
+  let value = 0n;
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+    value = (value << 16n) + BigInt(parseInt(group, 16));
+  }
+  return value;
+}
+
+function inCidr(ip, cidr) {
+  const [base, bitsText] = cidr.split("/");
+  const bits = Number(bitsText);
+  if (IPV4_SHAPE.test(ip)) {
+    if (!IPV4_SHAPE.test(base)) return false;
+    const a = ipv4ToInt(ip);
+    const b = ipv4ToInt(base);
+    if (a === null || b === null) return false;
+    const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+    return (a & mask) >>> 0 === (b & mask) >>> 0;
+  }
+  if (IPV4_SHAPE.test(base)) return false;
+  const a = ipv6ToBigInt(ip);
+  const b = ipv6ToBigInt(base);
+  if (a === null || b === null) return false;
+  const shift = BigInt(128 - bits);
+  return a >> shift === b >> shift;
+}
+
+export function isCloudflareIp(ip) {
+  if (typeof ip !== "string" || !IP_SHAPE.test(ip)) return false;
+  const list = IPV4_SHAPE.test(ip)
+    ? CLOUDFLARE_IPV4_CIDRS
+    : CLOUDFLARE_IPV6_CIDRS;
+  return list.some((cidr) => inCidr(ip, cidr));
+}
+
 // Resolve the client IP used as the rate-limit bucket key.
 //
 // Security: only trust headers that the client cannot forge through the
 // Cloudflare → Vercel proxy chain:
 //   1. x-vercel-forwarded-for — set by Vercel edge, not passable by clients
 //   2. req.socket.remoteAddress — kernel-level TCP source address
+//   3. cf-connecting-ip — ONLY when the hop above is a Cloudflare edge
+//      address. Cloudflare overwrites that header with the visitor's IP, so
+//      it can't be forged through Cloudflare; a request sent straight to the
+//      Vercel URL doesn't come from a Cloudflare address, so its header is
+//      ignored.
 // x-real-ip and x-forwarded-for are NOT trusted: Cloudflare does not strip
 // client-sent X-Real-IP, so a client can mint unlimited fresh rate-limit
 // buckets by rotating that header (confirmed in black-box audit 2026-06).
@@ -206,15 +297,17 @@ export function getClientIp(req) {
   const firstHop = (value) =>
     typeof value === "string" ? value.split(",")[0]?.trim() : null;
 
-  const ip =
+  const hop =
     firstHop(headers["x-vercel-forwarded-for"]) || req.socket?.remoteAddress;
 
+  if (isCloudflareIp(hop)) {
+    const visitor = firstHop(headers["cf-connecting-ip"]);
+    if (typeof visitor === "string" && IP_SHAPE.test(visitor)) return visitor;
+  }
+
   // Basic validation: must look like an IPv4 or IPv6 address
-  if (
-    typeof ip === "string" &&
-    /^(\d{1,3}\.){3}\d{1,3}$|^[a-fA-F0-9:]+$/.test(ip)
-  ) {
-    return ip;
+  if (typeof hop === "string" && IP_SHAPE.test(hop)) {
+    return hop;
   }
   return "unknown";
 }
