@@ -196,6 +196,66 @@ export const criminalCases = [
       "Self-defence under s. 34 requires a contextual reasonableness assessment of the accused's perception of threat and proportionality of the force used.",
   },
 
+  // ── FRAUD (s. 380) ────────────────────────────────────────
+  {
+    citation: "[1993] 2 SCR 5",
+    title: "R. v. Théroux",
+    year: 1993,
+    court: "SCC",
+    topics: ["Fraud", "Mens Rea", "Deprivation"],
+    tags: [
+      "fraud",
+      "s. 380",
+      "dishonesty",
+      "deceit",
+      "investors",
+      "misrepresentation",
+    ],
+    facts:
+      "The accused, through his company, took deposits from people buying homes in a residential project after telling them the deposits were insured when they were not. The company failed and most depositors lost their money.",
+    ratio:
+      "Fraud needs a dishonest act (deceit, falsehood or other fraudulent means) that causes deprivation, which includes putting the victim's economic interests at risk. The mental element is subjective knowledge of the dishonest act and that it could cause that deprivation; a belief that the victims would not lose in the end is no defence.",
+  },
+  {
+    citation: "[1993] 2 SCR 29",
+    title: "R. v. Zlatic",
+    year: 1993,
+    court: "SCC",
+    topics: ["Fraud", "Other Fraudulent Means"],
+    tags: [
+      "fraud",
+      "s. 380",
+      "other fraudulent means",
+      "dishonesty",
+      "misuse of funds",
+      "gambling",
+    ],
+    facts:
+      "The accused bought merchandise on credit from suppliers for his business, then took the proceeds and gambled them away, leaving the suppliers unpaid.",
+    ratio:
+      "Other fraudulent means covers any means a reasonable person would see as dishonest, even without a lie. Using money that others rely on for an unauthorized purpose that puts their interests at risk can be fraud.",
+  },
+  {
+    citation: "[1978] 2 SCR 1175",
+    title: "R. v. Olan",
+    year: 1978,
+    court: "SCC",
+    topics: ["Fraud", "Deprivation"],
+    tags: [
+      "fraud",
+      "defraud",
+      "s. 380",
+      "dishonesty",
+      "deprivation",
+      "risk of prejudice",
+      "economic interests",
+    ],
+    facts:
+      "The accused took control of a company and had it trade its sound investments for debentures of another company they controlled, which were of doubtful value.",
+    ratio:
+      "To defraud has two elements, dishonesty and deprivation. Deprivation is met by detriment, prejudice or risk of prejudice to the victim's economic interests; no actual loss has to be proven.",
+  },
+
   // ── SENTENCING & GLADUE RIGHTS ────────────────────────────
   {
     citation: "[1999] 1 SCR 688",

@@ -1378,5 +1378,30 @@ export const RETRIEVAL_FAILURE_SET = [
       },
     ],
   },
+  {
+    id: "homepage_fraud_example",
+    // The homepage "Fraud over $5,000" example. It returned no case law
+    // until the corpus had fraud cases and the classifier a fraud issue.
+    scenario:
+      "An accused allegedly defrauded an elderly victim of $90,000 through a fake investment scheme, collecting payments over 18 months before the victim discovered the fraud.",
+    expectedPrimary: "fraud",
+    expectedResult: "nonzero_required",
+    shouldInclude: ["Théroux"],
+    shouldExclude: ["Barton", "Jordan", "sexual assault"],
+    expectedKeywords: ["fraud"],
+    minResults: 1,
+    maxResults: 3,
+    landmarkMatches: [
+      {
+        citation: "[1993] 2 SCR 5",
+        title: "R. v. Théroux",
+        ratio:
+          "Fraud needs a dishonest act that causes deprivation, including risk to the victim's economic interests, with subjective knowledge of both.",
+        tags: ["fraud", "s. 380", "dishonesty", "deceit", "investors"],
+        topics: ["Fraud", "Mens Rea", "Deprivation"],
+        year: 1993,
+      },
+    ],
+  },
   ...loadPromotedFailures(),
 ];

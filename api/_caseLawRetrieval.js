@@ -742,6 +742,23 @@ export function detectCoreIssue(scenario) {
         "force",
       ]),
     },
+    fraud: {
+      tests: [
+        /\b(fraud\w*|defraud\w*|ponzi|embezzl\w*|false\s+pretences?|fake\s+investment|investment\s+scam|scamm?(ed|er|ers)?)\b/,
+      ],
+      primary: "fraud",
+      subIssues: new Set([
+        "fraud",
+        "defraud",
+        "s. 380",
+        "dishonesty",
+        "deceit",
+        "deprivation",
+        "investment",
+        "investors",
+        "misrepresentation",
+      ]),
+    },
     theft: {
       tests: [
         /\b(theft|steal\w*|stole|stolen|shoplift\w*|merchandise|without\s+paying)\b/,
@@ -849,6 +866,7 @@ export function detectCoreIssue(scenario) {
     "charter_detention",
     "break_and_enter",
     "robbery",
+    "fraud",
     "theft",
     "drug_trafficking",
     "sexual_assault",
@@ -952,6 +970,7 @@ export function detectCandidateDomains(candidate) {
     )
   )
     out.add("break_and_enter");
+  if (/\b(fraud\w*|defraud\w*|s\.?\s*380)\b/.test(haystack)) out.add("fraud");
   if (/\b(criminal\s+harassment|stalk|s\.?\s*264)\b/.test(haystack))
     out.add("criminal_harassment");
   if (/\b(uttering\s+threats|threatening|s\.?\s*264\.1)\b/.test(haystack))
@@ -1033,6 +1052,7 @@ function isClearlyNonCriminalScenario(scenario) {
     "sexual_assault",
     "peace_bond",
     "break_and_enter",
+    "fraud",
     "criminal_harassment",
     "uttering_threats",
     "sentencing",
@@ -1123,6 +1143,7 @@ export function isCandidateCompatibleWithIssue(issuePrimary, candidateDomains) {
     "sexual_assault",
     "peace_bond",
     "break_and_enter",
+    "fraud",
     "criminal_harassment",
     "uttering_threats",
   ]);
@@ -1186,6 +1207,7 @@ export function isCandidateCompatibleWithIssue(issuePrimary, candidateDomains) {
     charter_section1: new Set(["charter_section1"]),
     robbery: new Set(["robbery", "theft", "assault"]),
     theft: new Set(["theft", "robbery"]),
+    fraud: new Set(["fraud", "theft"]),
     assault_bodily_harm: new Set(["assault", "domestic"]),
     assault_weapon: new Set(["assault", "domestic"]),
     domestic_assault: new Set(["domestic", "assault"]),

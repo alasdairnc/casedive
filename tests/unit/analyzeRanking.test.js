@@ -83,6 +83,33 @@ describe("selectTopRetrievedCases reads a case's domains from the case", () => {
   });
 });
 
+const FRAUD_EXAMPLE =
+  "An accused allegedly defrauded an elderly victim of $90,000 through a fake investment scheme, collecting payments over 18 months before the victim discovered the fraud.";
+
+describe("fraud example", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows the leading fraud cases for the homepage fraud example, end to end", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
+    );
+    const { cases } = await retrieveVerifiedCaseLaw({
+      scenario: FRAUD_EXAMPLE,
+      filters: normalizeFilters({}),
+      landmarkMatches: __testables.matchLandmarkCases(FRAUD_EXAMPLE),
+      apiKey: "offline",
+      maxResults: 10,
+    });
+    const titles = __testables
+      .selectTopRetrievedCases(FRAUD_EXAMPLE, cases, 3)
+      .map((c) => c.title);
+
+    expect(titles).toContain("R. v. Théroux");
+    expect(titles).not.toContain("R. v. Barton");
+  });
+});
+
 describe("case summaries shown to users", () => {
   afterEach(() => vi.unstubAllGlobals());
 
