@@ -313,6 +313,10 @@
     "/v1/caseBrowse/en/csc-scc/1991canlii57/": {
       "status": 200,
       "title": "Cuddy Chicks Ltd. v. Ontario (Labour Relations Board)"
+    },
+    "/v1/caseBrowse/en/csc-scc/2015scc34/": {
+      "status": 200,
+      "title": "R. v. Smith"
     }
   },
   "scenarios": {
