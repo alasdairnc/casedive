@@ -12,7 +12,6 @@ const WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const REDIS_TIMEOUT_MS = RATE_LIMIT_REDIS_TIMEOUT_MS;
 // Token-gated internal dashboard. Auto-refresh polls every 30s (120/h) and
 // triage POSTs share the budget, so 100/h returned 429s mid-session.
-const RETRIEVAL_HEALTH_MAX_REQUESTS = 600;
 const BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS = 60;
 
 export let redis = null;
@@ -34,10 +33,8 @@ if (redisUrl && redisToken) {
 // Fallback in-memory store for development
 const store = new Map();
 
-function getLimitForEndpoint(endpoint) {
-  return endpoint === "retrieval-health"
-    ? RETRIEVAL_HEALTH_MAX_REQUESTS
-    : MAX_REQUESTS;
+function getLimitForEndpoint() {
+  return MAX_REQUESTS;
 }
 
 function shouldAllowInMemoryFallback() {
