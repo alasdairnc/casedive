@@ -498,6 +498,33 @@ function scoreRetrievedCase(scenarioTokens, scenarioIssue, item) {
   return score;
 }
 
+// "s. 380(1)" next to "s. 380(1)(a)" shows the same offence twice. Keep the
+// more specific citation and drop the one that only contains it.
+function sectionKey(citation) {
+  const m = String(citation || "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .match(/(\d+(?:\.\d+)?)((?:\([0-9a-z.]+\))*)/);
+  return m ? m[1] + m[2] : null;
+}
+
+function dropBroaderSectionDuplicates(items) {
+  if (!Array.isArray(items)) return items;
+  const keys = items.map((item) => sectionKey(item?.citation));
+  return items.filter((item, i) => {
+    const key = keys[i];
+    if (!key) return true;
+    return !keys.some(
+      (other, j) =>
+        j !== i &&
+        other &&
+        other.length > key.length &&
+        other.startsWith(key) &&
+        other[key.length] === "(",
+    );
+  });
+}
+
 // Curated cases carry their holding as ratio, while summary is the case's
 // search text (holding plus tags and topics), used for ranking above. Users
 // see the holding alone.
@@ -565,6 +592,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 
 export const __testables = {
   toDisplayCase,
+  dropBroaderSectionDuplicates,
   selectTopRetrievedCases,
   matchLandmarkCases,
   modelTimeoutMs,
@@ -948,6 +976,7 @@ export default async function handler(req, res) {
 
     // Phase B retrieval-first path: use retrieved verified case-law as final source.
     const meta = ensureMetaContainer(result);
+    result.criminal_code = dropBroaderSectionDuplicates(result.criminal_code);
 
     // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section
     // does not exist in the Act, put the verified section text on the rest, and

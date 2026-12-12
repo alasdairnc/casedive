@@ -297,3 +297,37 @@ describe("selectTopRetrievedCases landmark bonus", () => {
     ]);
   });
 });
+
+describe("dropBroaderSectionDuplicates", () => {
+  const drop = __testables.dropBroaderSectionDuplicates;
+
+  it("keeps s. 380(1)(a) and drops s. 380(1)", () => {
+    const items = [
+      { citation: "s. 380(1)(a)" },
+      { citation: "s. 380(1)" },
+      { citation: "s. 322(1)" },
+    ];
+    expect(drop(items).map((i) => i.citation)).toEqual([
+      "s. 380(1)(a)",
+      "s. 322(1)",
+    ]);
+  });
+
+  it("keeps sibling paragraphs and different sections", () => {
+    const items = [
+      { citation: "s. 348(1)(a)" },
+      { citation: "s. 348(1)(b)" },
+      { citation: "s. 34" },
+      { citation: "s. 348" },
+    ];
+    expect(drop(items).map((i) => i.citation)).toEqual([
+      "s. 348(1)(a)",
+      "s. 348(1)(b)",
+      "s. 34",
+    ]);
+  });
+
+  it("leaves anything that is not a list alone", () => {
+    expect(drop(undefined)).toBeUndefined();
+  });
+});
