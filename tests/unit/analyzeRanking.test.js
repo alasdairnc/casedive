@@ -83,6 +83,40 @@ describe("selectTopRetrievedCases reads a case's domains from the case", () => {
   });
 });
 
+describe("case summaries shown to users", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows each curated case's holding without its tags and topics", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
+    );
+    const { cases } = await retrieveVerifiedCaseLaw({
+      scenario: BREAK_AND_ENTER_EXAMPLE,
+      filters: normalizeFilters({}),
+      landmarkMatches: __testables.matchLandmarkCases(BREAK_AND_ENTER_EXAMPLE),
+      apiKey: "offline",
+      maxResults: 10,
+    });
+    const shown = __testables
+      .selectTopRetrievedCases(BREAK_AND_ENTER_EXAMPLE, cases, 3)
+      .map(__testables.toDisplayCase);
+
+    expect(shown.length).toBeGreaterThan(0);
+    for (const item of shown) {
+      const source = cases.find((c) => c.citation === item.citation);
+      expect(source.ratio).toBeTruthy();
+      expect(item.summary).toBe(source.ratio);
+      expect(item).not.toHaveProperty("ratio");
+    }
+  });
+
+  it("leaves a case without a holding as it was", () => {
+    const item = { citation: "R v X, 2020 SCC 1", summary: "From CanLII." };
+    expect(__testables.toDisplayCase(item)).toEqual(item);
+  });
+});
+
 describe("selectTopRetrievedCases fallback", () => {
   it("keeps ranked candidates when strict overlap filter excludes all results", () => {
     const scenario = "i was hit over the back of the head with a baseball bat";

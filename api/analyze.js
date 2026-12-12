@@ -498,6 +498,15 @@ function scoreRetrievedCase(scenarioTokens, scenarioIssue, item) {
   return score;
 }
 
+// Curated cases carry their holding as ratio, while summary is the case's
+// search text (holding plus tags and topics), used for ranking above. Users
+// see the holding alone.
+function toDisplayCase(item) {
+  if (!item || typeof item !== "object" || !item.ratio) return item;
+  const { ratio, ...rest } = item;
+  return { ...rest, summary: ratio };
+}
+
 function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
   // Same as retrieval: a denied search or arrest is not a search or arrest.
   const scenario = stripNegatedEvents(rawScenario);
@@ -555,6 +564,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 }
 
 export const __testables = {
+  toDisplayCase,
   selectTopRetrievedCases,
   matchLandmarkCases,
   modelTimeoutMs,
@@ -1010,7 +1020,7 @@ export default async function handler(req, res) {
             scenario,
             retrievedCases,
             3,
-          );
+          ).map(toDisplayCase);
 
           // CanLII or A2AJ failed fast and retrieval came back empty: an outage,
           // not a relevance miss. Logged as "no_verified" it fed the

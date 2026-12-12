@@ -7,8 +7,19 @@ describe("sanitizeMatchedTextForDisplay", () => {
       "Landmark Case Law Database | Semantic matches: charter, breath | token_overlap:5, issue:impaired_driving | court_level:scc";
 
     expect(sanitizeMatchedTextForDisplay(raw)).toBe(
-      "Landmark Case Law Database | Semantic matches: charter, breath",
+      "Shared topics: charter, breath",
     );
+  });
+
+  it("drops internal source labels", () => {
+    expect(sanitizeMatchedTextForDisplay("Landmark Case Law Database")).toBe(
+      "",
+    );
+    expect(
+      sanitizeMatchedTextForDisplay(
+        "Landmark RAG Match | Semantic matches: bodily harm",
+      ),
+    ).toBe("Shared topics: bodily harm");
   });
 
   it("strips known debug telemetry labels", () => {

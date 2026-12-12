@@ -1869,6 +1869,7 @@ function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
       summary: [entry.ratio, ...(entry.tags || []), ...(entry.topics || [])]
         .filter(Boolean)
         .join(" "),
+      ratio: entry.ratio || "",
       url: "",
       matchedTerm: "Local issue fallback",
       court: parsed?.courtCode || entry.court,
@@ -1917,6 +1918,7 @@ function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
         ]
           .filter(Boolean)
           .join(" "),
+        ratio: genericFallback.ratio || "",
         url: "",
         matchedTerm: "Local generic fallback",
         court: parsed?.courtCode || genericFallback.court,
@@ -2767,6 +2769,7 @@ export async function retrieveVerifiedCaseLaw({
           ]
             .filter(Boolean)
             .join(" "),
+          ratio: resolved.ratio || "",
           url: "",
           matchedTerm: "AI suggestion",
           court: resolved.court,
@@ -2891,6 +2894,7 @@ export async function retrieveVerifiedCaseLaw({
         ]
           .filter(Boolean)
           .join(" "),
+        ratio: landmark.ratio || "",
         url: "",
         matchedTerm: "Landmark RAG Match",
         court: parsed?.courtCode || landmark.court,
@@ -3036,6 +3040,8 @@ export async function retrieveVerifiedCaseLaw({
         citation: candidate.citation,
         title: candidate.title || null,
         summary: candidate.summary,
+        // The case's own holding, for display; summary above is search text.
+        ...(candidate.ratio ? { ratio: candidate.ratio } : {}),
         court: candidate.court,
         year: candidate.year,
         url_canlii: landmarkUrl,
