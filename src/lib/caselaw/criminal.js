@@ -69,9 +69,9 @@ export const criminalCases = [
       "s. 8",
     ],
     facts:
-      "Police detained a suspect for investigation and conducted a protective pat-down search, finding evidence linked to a break and enter.",
+      "Police detained a suspect while investigating a break and enter and conducted a protective pat-down search, during which an officer reached into his pocket and found marijuana.",
     ratio:
-      "Recognizes a limited common-law power of investigative detention based on reasonable suspicion, with a narrowly tailored protective search for officer safety where justified.",
+      "Recognizes a limited common-law power of investigative detention based on reasonable suspicion of a link to a recent crime, with a protective pat-down only where officer safety justifies it. Reaching into the pocket went beyond that pat-down, so the marijuana was excluded and the acquittal restored.",
   },
   {
     citation: "2009 SCC 33",
@@ -318,11 +318,17 @@ export const criminalCases = [
     year: 2005,
     court: "SCC",
     topics: ["Impaired Driving", "Charter", "s. 10(b)"],
-    tags: ["right to counsel", "breathalyzer", " roadside screening", "ASD"],
+    tags: [
+      "right to counsel",
+      "breathalyzer",
+      "roadside screening",
+      "ASD",
+      "forthwith",
+    ],
     facts:
-      "The accused was stopped at a roadside checkpoint. The officer demanded a breath sample without first informing the accused of his right to counsel under s. 10(b) of the Charter.",
+      "After a roadside screening (ASD) demand the accused gave no sample at the roadside. Only later, at the detachment and after speaking to counsel, did he give a screening sample; it registered a fail and was used to justify breathalyzer demands.",
     ratio:
-      "While roadside screening demands (ASD) implicitly limit the right to counsel, the limit is justified under s. 1 of the Charter. However, if police delay the breath test significantly, the justification evaporates and the accused must be provided their s. 10(b) rights.",
+      '"Forthwith" in the roadside screening provision means immediately. A screening sample given later at the detachment was not a valid one, so it could not justify the breathalyzer demand, and the acquittal was upheld.',
   },
   {
     citation: "2012 SCC 57",
