@@ -166,12 +166,12 @@ describe("retrieval against the gold set (offline)", () => {
     const { summary, fetchCalls } = await runGoldEval();
 
     expect(fetchCalls).toBe(0);
-    expect(summary.hitRate).toBeGreaterThanOrEqual(0.8);
-    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.81);
+    expect(summary.hitRate).toBeGreaterThanOrEqual(0.82);
+    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.83);
     expect(summary.recallAtK).toBeGreaterThanOrEqual(0.76);
-    expect(summary.precision).toBeGreaterThanOrEqual(0.76);
+    expect(summary.precision).toBeGreaterThanOrEqual(0.79);
     expect(summary.emptyOkRate).toBe(1);
-    expect(summary.wrongCount).toBeLessThanOrEqual(5);
+    expect(summary.wrongCount).toBeLessThanOrEqual(2);
     expect(summary.duplicateCount).toBe(0);
   });
 });
@@ -185,9 +185,9 @@ describe("held-out and negative replay (offline)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const held = await runGoldEval({ scenarios: RETRIEVAL_HELD_OUT_SET });
     expect(held.fetchCalls).toBe(0);
-    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.6);
-    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.38);
-    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.34);
+    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.84);
+    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.61);
+    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.57);
     expect(held.summary.precision).toBeGreaterThanOrEqual(0.72);
     expect(held.summary.wrongCount).toBe(0);
 
@@ -229,11 +229,11 @@ describe("model replay (recorded fixtures)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const dev = await runGoldEval({ fixtures });
     expect(dev.fetchCalls).toBe(0);
-    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.77);
-    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.8);
-    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.77);
-    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.72);
-    expect(dev.summary.wrongCount).toBeLessThanOrEqual(5);
+    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.86);
+    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.9);
+    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.83);
+    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.76);
+    expect(dev.summary.wrongCount).toBeLessThanOrEqual(2);
     expect(dev.summary.duplicateCount).toBe(0);
 
     const held = await runGoldEval({
