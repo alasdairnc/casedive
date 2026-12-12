@@ -39,7 +39,7 @@ export const C = {
   ipeelee: "2012 SCC 13",
   woods: "2005 SCC 42",
   stOngeLamoureux: "2012 SCC 57",
-  smith: "2015 SCC 34",
+  lloyd: "2016 SCC 13",
   stinchcombe: "[1991] 3 SCR 326",
   oakes: "[1986] 1 SCR 103",
   mclaughlin: "[1980] 2 SCR 331",
@@ -165,14 +165,14 @@ export const RETRIEVAL_GOLD_SET = [
     id: "drug_cocaine_trafficking",
     scenario:
       "Police found 50 grams of cocaine in my car. They're charging me with trafficking. What happens next?",
-    relevant: [C.smith, C.sekhon],
-    gap: "Smith is a marijuana/s. 7 case and Sekhon is a border-importation case; no street-level possession-for-the-purpose authority.",
+    relevant: [C.lloyd, C.sekhon],
+    gap: "Lloyd is a sentencing case and Sekhon is a border-importation case; no street-level possession-for-the-purpose authority.",
   },
   {
     id: "drug_fentanyl_trafficking",
     scenario:
       "Found with fentanyl pills. Police say it's for trafficking. What's the legal status?",
-    relevant: [C.smith],
+    relevant: [C.lloyd],
     acceptable: [C.nur, C.sekhon],
   },
   {

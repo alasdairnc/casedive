@@ -13,7 +13,6 @@
       "Bash(npm run dev:api)",
       "Bash(npm run preview)",
       "Bash(npm run docs:*)",
-      "Bash(npm run perf:monitor)",
       "Bash(npm run security:scan)",
       "Bash(npm run security:scan:all)",
       "Bash(npm run security:hooks)",
