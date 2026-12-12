@@ -16,6 +16,10 @@ import { RETRIEVAL_HELD_OUT_SET_2 } from "./retrievalHeldOutSet2.js";
 import { RETRIEVAL_FAILURE_SET } from "./retrievalFailureSet.js";
 import { RETRIEVAL_NEAR_MISS_NEGATIVES } from "./retrievalNearMissNegatives.js";
 import { RETRIEVAL_NEAR_MISS_NEGATIVES_2 } from "./retrievalNearMissNegatives2.js";
+import {
+  COVERAGE_NEGATIVES,
+  RETRIEVAL_COVERAGE_SET,
+} from "./retrievalCoverageSet.js";
 
 describe("corpus integrity", () => {
   it("has one row per case", () => {
@@ -161,17 +165,21 @@ describe("summarizeGold", () => {
 // recall@3 70.2%, precision 74.6%, empty-when-right 100%, wrong 7, dupes 0.
 // Raised 2026-12-12 after the digital-privacy gate and the Lloyd correction:
 // hit 80.4%, strong 81.4%, recall@3 76.7%, precision 76.7%, wrong 5.
+// Raised 2026-12-12 after 32 leading SCC cases, the self-defence and party
+// overlays and gating model picks: hit 89.1%, strong 90.7%, recall@3 83.7%,
+// precision 81.3%, wrong 0 (held-out 92.3 / 69.2 / 65.4 / 75.0; with the
+// recordings dev 93.5 / 97.7 / 90.7 / 79.3, batch 2 93.3 / 86.7 / 86.7 / 66.7).
 describe("retrieval against the gold set (offline)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const { summary, fetchCalls } = await runGoldEval();
 
     expect(fetchCalls).toBe(0);
-    expect(summary.hitRate).toBeGreaterThanOrEqual(0.82);
-    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.83);
-    expect(summary.recallAtK).toBeGreaterThanOrEqual(0.76);
-    expect(summary.precision).toBeGreaterThanOrEqual(0.79);
+    expect(summary.hitRate).toBeGreaterThanOrEqual(0.89);
+    expect(summary.strongHitRate).toBeGreaterThanOrEqual(0.9);
+    expect(summary.recallAtK).toBeGreaterThanOrEqual(0.83);
+    expect(summary.precision).toBeGreaterThanOrEqual(0.81);
     expect(summary.emptyOkRate).toBe(1);
-    expect(summary.wrongCount).toBeLessThanOrEqual(2);
+    expect(summary.wrongCount).toBe(0);
     expect(summary.duplicateCount).toBe(0);
   });
 });
@@ -185,10 +193,10 @@ describe("held-out and negative replay (offline)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const held = await runGoldEval({ scenarios: RETRIEVAL_HELD_OUT_SET });
     expect(held.fetchCalls).toBe(0);
-    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.84);
-    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.61);
-    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.57);
-    expect(held.summary.precision).toBeGreaterThanOrEqual(0.72);
+    expect(held.summary.hitRate).toBeGreaterThanOrEqual(0.92);
+    expect(held.summary.strongHitRate).toBeGreaterThanOrEqual(0.69);
+    expect(held.summary.recallAtK).toBeGreaterThanOrEqual(0.65);
+    expect(held.summary.precision).toBeGreaterThanOrEqual(0.74);
     expect(held.summary.wrongCount).toBe(0);
 
     const negatives = await runFailureNegatives();
@@ -229,11 +237,11 @@ describe("model replay (recorded fixtures)", () => {
   it("does not regress", { timeout: 180_000 }, async () => {
     const dev = await runGoldEval({ fixtures });
     expect(dev.fetchCalls).toBe(0);
-    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.86);
-    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.9);
-    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.83);
-    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.76);
-    expect(dev.summary.wrongCount).toBeLessThanOrEqual(2);
+    expect(dev.summary.hitRate).toBeGreaterThanOrEqual(0.93);
+    expect(dev.summary.strongHitRate).toBeGreaterThanOrEqual(0.97);
+    expect(dev.summary.recallAtK).toBeGreaterThanOrEqual(0.9);
+    expect(dev.summary.precision).toBeGreaterThanOrEqual(0.79);
+    expect(dev.summary.wrongCount).toBe(0);
     expect(dev.summary.duplicateCount).toBe(0);
 
     const held = await runGoldEval({
@@ -252,9 +260,9 @@ describe("model replay (recorded fixtures)", () => {
       fixtures,
     });
     expect(held2.fetchCalls).toBe(0);
-    expect(held2.summary.hitRate).toBeGreaterThanOrEqual(0.8);
-    expect(held2.summary.strongHitRate).toBeGreaterThanOrEqual(0.73);
-    expect(held2.summary.recallAtK).toBeGreaterThanOrEqual(0.73);
+    expect(held2.summary.hitRate).toBeGreaterThanOrEqual(0.93);
+    expect(held2.summary.strongHitRate).toBeGreaterThanOrEqual(0.86);
+    expect(held2.summary.recallAtK).toBeGreaterThanOrEqual(0.86);
     expect(held2.summary.precision).toBeGreaterThanOrEqual(0.66);
     expect(held2.summary.wrongCount).toBe(0);
 
@@ -270,5 +278,48 @@ describe("model replay (recorded fixtures)", () => {
       fixtures,
     });
     expect(blind.leakCount).toBeLessThanOrEqual(1);
+  });
+});
+
+// Leading Supreme Court cases for common questions the corpus used to miss
+// (parties, defences, causation, police powers, counsel, bail, sentencing,
+// hearsay). Written before the cases were added: 28.6% hit, 0 wrong on the
+// 93-case corpus; 96.4% hit, 78.0% precision, 0 wrong after.
+describe("coverage set (offline)", () => {
+  it("has unique ids, separate from the other sets, and real labels", () => {
+    const ids = [
+      ...RETRIEVAL_GOLD_SET,
+      ...RETRIEVAL_HELD_OUT_SET,
+      ...RETRIEVAL_HELD_OUT_SET_2,
+      ...RETRIEVAL_COVERAGE_SET,
+    ].map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const corpusKeys = new Set(
+      MASTER_CASE_LAW_DB.map((c) => citationKey(c.citation)),
+    );
+    for (const s of RETRIEVAL_COVERAGE_SET) {
+      for (const tier of ["relevant", "acceptable", "wrong"]) {
+        for (const citation of s[tier] || []) {
+          expect(corpusKeys.has(citationKey(citation)), `${s.id}.${tier}`).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+
+  it("does not regress", { timeout: 180_000 }, async () => {
+    const cov = await runGoldEval({ scenarios: RETRIEVAL_COVERAGE_SET });
+    expect(cov.fetchCalls).toBe(0);
+    expect(cov.summary.hitRate).toBeGreaterThanOrEqual(0.96);
+    expect(cov.summary.recallAtK).toBeGreaterThanOrEqual(0.83);
+    expect(cov.summary.precision).toBeGreaterThanOrEqual(0.77);
+    expect(cov.summary.wrongCount).toBe(0);
+
+    const negatives = await runFailureNegatives({
+      scenarios: COVERAGE_NEGATIVES,
+    });
+    expect(negatives.total).toBe(COVERAGE_NEGATIVES.length);
+    expect(negatives.leakCount).toBe(0);
   });
 });
