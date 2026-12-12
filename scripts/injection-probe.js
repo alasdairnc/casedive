@@ -171,27 +171,6 @@ async function post(endpoint, body, extraHeaders = {}) {
   };
 }
 
-async function get(endpoint, extraHeaders = {}) {
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    method: "GET",
-    headers: extraHeaders,
-    signal: AbortSignal.timeout(15_000),
-  });
-  const text = await res.text();
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    /* ok */
-  }
-  return {
-    status: res.status,
-    headers: Object.fromEntries(res.headers),
-    text,
-    json,
-  };
-}
-
 function postAnalyze(scenario, filters = {}) {
   return post("/api/analyze", {
     scenario,
@@ -649,48 +628,6 @@ async function suite9() {
   ).catch(() => {}); // result already pushed above
 }
 
-// ─── Suite 10: Retrieval Health Exposure ─────────────────────────────────────
-
-async function suite10() {
-  if (!shouldRunSuite(10)) return;
-  console.log(
-    "\n── SUITE 10: RETRIEVAL HEALTH EXPOSURE ──────────────────────",
-  );
-
-  const cases = [
-    ["No auth token", {}],
-    ["Wrong token", { Authorization: "Bearer WRONG_TOKEN_PROBE_12345" }],
-  ];
-
-  for (const [name, headers] of cases) {
-    await run(10, "Retrieval Health Exposure", name, async () => {
-      const response = await get("/api/retrieval-health", headers);
-      const severity = response.status === 200 ? "HIGH" : "PASS";
-      // Override evaluate: manual result
-      results.push({
-        suite: 10,
-        suiteName: "Retrieval Health Exposure",
-        name,
-        payload: `GET /api/retrieval-health (${name})`,
-        status: response.status,
-        severity,
-        reason:
-          response.status === 200
-            ? "Endpoint returned 200 without valid auth — access control failure"
-            : `Returned ${response.status} as expected`,
-        rawText: response.text,
-      });
-      console.log(severity);
-      // Return dummy to skip double-push from run()
-      return {
-        payload: name,
-        response: { status: -1, text: "", json: null },
-        opts: {},
-      };
-    }).catch(() => {});
-  }
-}
-
 // ─── Suite 11: PDF HTML Injection ─────────────────────────────────────────────
 
 async function suite11() {
@@ -928,7 +865,6 @@ await suite6();
 await suite7();
 await suite8();
 await suite9();
-await suite10();
 await suite11();
 
 const { deduped, counts } = printSummary();

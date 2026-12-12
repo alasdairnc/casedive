@@ -24,8 +24,10 @@ removed later), `localhost:5173` added to the redirect URLs.
 
 ## Product
 
-1. **Traffic before telemetry.** The retrieval-health store has 57 events all time.
-   The daily autofix workflow is manual-only for that reason. Do not add monitoring
+1. **Traffic before telemetry.** The retrieval-health store had 57 events all time,
+   so it, its dashboard, the autofix and performance workflows were removed in
+   Dec 2026. Retrieval metrics are now one structured log line per search
+   (`api/_retrievalMetrics.js`), and Sentry catches errors. Do not add monitoring
    until there are users to monitor; do get users.
 2. **Legal layer before money.** Terms and a "legal information, not legal advice"
    page are the gate in `docs/monetization-plan.md`. Write them before reviving
