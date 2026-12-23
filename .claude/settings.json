@@ -58,7 +58,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/precompact-context.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/precompact-context.mjs"],
             "statusMessage": "Saving compaction context..."
           }
         ]
@@ -70,7 +71,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/block-protected-writes.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-protected-writes.mjs"]
           }
         ]
       },
@@ -79,7 +81,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/block-dangerous-bash.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-dangerous-bash.mjs"]
           }
         ]
       }
@@ -90,12 +93,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/post-edit-reviews.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/post-edit-reviews.mjs"],
             "statusMessage": "Checking review triggers..."
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/js-syntax-check.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/js-syntax-check.mjs"],
             "statusMessage": "Checking JS syntax..."
           }
         ]
@@ -106,7 +111,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/stop-sensitive-check.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-sensitive-check.mjs"]
           },
           {
             "type": "command",

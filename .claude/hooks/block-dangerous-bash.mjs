@@ -30,6 +30,16 @@ const dangerous = [
   [/\|\s*sh/, 'pipes into a shell'],
 ];
 
+// Merging to main deploys casedive.ca. On my Mac I turn on auto-merge myself, but
+// a cloud session runs unattended, so there it opens the PR and I merge it.
+if (process.env.CLAUDE_CODE_REMOTE === 'true') {
+  dangerous.push(
+    [/\bgh\s+pr\s+merge\b/, 'merging deploys the live site; leave the PR open'],
+    [/\bgh\s+api\b[^;&|\n]*(?:\/merges?\b|mergePullRequest|enablePullRequestAutoMerge)/, 'merging deploys the live site; leave the PR open'],
+    [git('push', `${ARGS}[\\s:](?:refs/heads/)?main${END}`), 'main deploys the live site; push a branch'],
+  );
+}
+
 for (const [re, why] of dangerous) {
   if (re.test(cmd)) {
     console.error(`Blocked (${why}): ${cmd.slice(0, 80)}`);
