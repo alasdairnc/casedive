@@ -1,5 +1,6 @@
 import { useTheme } from "../lib/ThemeContext.jsx";
 import { isValidUrl } from "../lib/validateUrl.js";
+import { parseCitation } from "../lib/canlii.js";
 import { useId, useState } from "react";
 import {
   CASE_LAW_REPORT_REASONS,
@@ -89,6 +90,14 @@ function BadgeLink({ href, color, icon, label, t }) {
   );
 }
 
+// "unverified" covers several reasons a citation could not be confirmed. Only
+// cases from before neutral citations (2000) are expected to miss on CanLII, so
+// a recent one must not be passed off as merely old.
+function isPre2000Case(item) {
+  const year = Number(parseCitation(item?.citation)?.year || item?.year);
+  return year > 0 && year < 2000;
+}
+
 function VerificationBadge({ verification, item, t, type }) {
   if (!verification) return null;
   const { status, url, searchUrl } = verification;
@@ -134,17 +143,19 @@ function VerificationBadge({ verification, item, t, type }) {
   }
 
   if (status === "unverified") {
-    const safeUrl =
-      itemUrl ||
-      (isValidUrl(searchUrl) && searchUrl) ||
-      (isValidUrl(url) && url);
+    const isSection = type === "criminal_code";
+    const links = isSection ? [url, searchUrl] : [itemUrl, searchUrl, url];
+    const safeUrl = links.find((link) => isValidUrl(link));
     if (!safeUrl) return null;
+    let label = "Not confirmed — check CanLII";
+    if (isSection) label = "Section not confirmed — check Justice Laws";
+    else if (isPre2000Case(item)) label = "Pre-2000 — verify on CanLII";
     return (
       <BadgeLink
         href={safeUrl}
         color={t.textTertiary}
         icon={"\u2192"}
-        label="Pre-2000 — verify on CanLII"
+        label={label}
         t={t}
       />
     );
