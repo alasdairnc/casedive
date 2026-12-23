@@ -107,6 +107,12 @@
           {
             "type": "command",
             "command": "node .claude/hooks/stop-sensitive-check.mjs"
+          },
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
+            "statusMessage": "Running scripts/check.sh in cloud sessions..."
           }
         ]
       }
