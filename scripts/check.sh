@@ -13,6 +13,8 @@ unset ANTHROPIC_API_KEY CANLII_API_KEY FIRECRAWL_API_KEY SENTRY_DSN \
   SUPABASE_URL SUPABASE_SERVICE_KEY \
   UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN \
   KV_REST_API_URL KV_REST_API_TOKEN
+# Nor the ones in .env files, which Claude isn't allowed to read.
+export IGNORE_ENV_FILES=1
 
 # npm writes node_modules/.package-lock.json on every install, so an older copy
 # means the lockfile changed since then.

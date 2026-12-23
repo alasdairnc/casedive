@@ -24,7 +24,14 @@ const retrievalCache = new Map();
 
 function readEnvFileKey(filePath, keyName) {
   if (!fs.existsSync(filePath)) return "";
-  const content = fs.readFileSync(filePath, "utf-8");
+  let content;
+  try {
+    content = fs.readFileSync(filePath, "utf-8");
+  } catch (error) {
+    // Claude's sandbox can't read .env files. Same as having no key.
+    if (error.code === "EPERM" || error.code === "EACCES") return "";
+    throw error;
+  }
   const lines = content.split(/\r?\n/);
   for (const rawLine of lines) {
     const line = rawLine.trim();

@@ -139,6 +139,8 @@ function buildOfflineAnalyzeResponse(scenario) {
 export default defineConfig(() => {
   // API keys use process.env directly in dev middleware (Node.js can access all env vars)
   return {
+    // scripts/check.sh sets this, so its build never contains real values.
+    envDir: process.env.IGNORE_ENV_FILES ? false : undefined,
     plugins: [
       react(),
       {
