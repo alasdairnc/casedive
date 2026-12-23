@@ -3165,7 +3165,7 @@ export async function retrieveVerifiedCaseLaw({
     } else if (toVerify[i].existenceProven) {
       // A court source returned it, but CanLII's lookup cannot confirm it
       // (pre-2000 and SCR-only citations). Keep it, flagged unverified, with a
-      // CanLII search link; the client re-checks and never hides "unverified".
+      // CanLII search link; the client re-checks but keeps showing these.
       const c = toVerify[i];
       verifiedCases.push({
         ...toCaseLawItem(c, null),

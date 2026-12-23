@@ -9,6 +9,19 @@ import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
 import { scrollBehavior } from "../lib/scroll.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
 
+// Whether a suggested case is shown, on the page and in the PDF. Until the
+// check answers, everything is.
+function isCaseShown(item, verifications) {
+  if (item.verificationStatus === "verified") return true;
+  const status = verifications[item.citation]?.status;
+  if (!status) return true;
+  // Open case-law search got this one from a court source, so it exists even if
+  // CanLII has no record of it.
+  if (item.verificationStatus === "unverified" && status === "not_found")
+    return true;
+  return status === "verified" || status === "unverified";
+}
+
 // Muted count badge beside a section heading or jump link. Jump links pass
 // `outlined`: their hover fill is the same colour as the pill.
 function CountPill({ count, t, outlined = false }) {
@@ -375,7 +388,9 @@ export default function Results({
           scenario,
           summary: data.summary,
           criminal_code: data.criminal_code,
-          case_law: data.case_law,
+          case_law: data.case_law?.filter((item) =>
+            isCaseShown(item, verifications),
+          ),
           civil_law: data.civil_law,
           charter: data.charter,
           analysis: data.analysis,
@@ -453,19 +468,7 @@ export default function Results({
     let verificationBanner = null;
 
     if (key === "case_law" && Object.keys(verifications).length > 0) {
-      items = rawItems.filter((item) => {
-        if (item.verificationStatus === "verified") return true;
-        const v = verifications[item.citation];
-        if (!v) return true;
-        if (
-          v.status === "not_found" ||
-          v.status === "unparseable" ||
-          v.status === "unknown_court" ||
-          v.status === "error"
-        )
-          return false;
-        return v.status === "verified" || v.status === "unverified";
-      });
+      items = rawItems.filter((item) => isCaseShown(item, verifications));
       const verified = rawItems.filter(
         (item) =>
           item.verificationStatus === "verified" ||

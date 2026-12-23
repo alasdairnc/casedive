@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import Results from "../../src/components/Results.jsx";
 import { ThemeProvider } from "../../src/lib/ThemeContext.jsx";
 
@@ -88,5 +88,42 @@ describe("Results citation checks", () => {
     await calls[0].answer(verified(FIRST));
 
     expect(screen.getByText("Verified on CanLII")).toBeTruthy();
+  });
+});
+
+describe("Results cases CanLII has no record of", () => {
+  const MISSING = "R v Example, 2015 SCC 9999";
+
+  it("leaves a hidden case out of the PDF too", async () => {
+    const calls = mockVerify();
+    const data = resultFor(SECOND);
+    data.case_law.push(resultFor(MISSING).case_law[0]);
+    render(view(data));
+    await calls[0].answer({
+      ...verified(SECOND),
+      [MISSING]: { status: "not_found" },
+    });
+
+    expect(screen.queryAllByText(MISSING)).toHaveLength(0);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
+    });
+    const [, init] = globalThis.fetch.mock.calls.find(
+      ([url]) => url === "/api/export-pdf",
+    );
+    expect(JSON.parse(init.body).case_law.map((c) => c.citation)).toEqual([
+      SECOND,
+    ]);
+  });
+
+  it("keeps a case a court source returned, even if CanLII has no record", async () => {
+    const calls = mockVerify();
+    const data = resultFor(MISSING);
+    data.case_law[0].verificationStatus = "unverified";
+    render(view(data));
+    await calls[0].answer({ [MISSING]: { status: "not_found" } });
+
+    expect(screen.getAllByText(MISSING).length).toBeGreaterThan(0);
   });
 });
