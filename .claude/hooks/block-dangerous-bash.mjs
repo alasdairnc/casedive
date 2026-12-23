@@ -1,22 +1,38 @@
 #!/usr/bin/env node
-// PreToolUse guard for Bash — blocks obviously dangerous command patterns.
+// PreToolUse guard for Bash: blocks commands that destroy work or can't be undone.
 // Exit 2 + stderr tells Claude Code to block the tool call.
+// It only reads the command's text, so it catches mistakes, not deliberate evasion.
 import { readPayload, commandFrom } from './_lib.mjs';
 
 const cmd = commandFrom(await readPayload());
 
+// `git`, any global options (-C dir, -c key=val, --no-pager), then the subcommand
+// and the rest of that one command.
+const git = (subcommand, rest) =>
+  new RegExp(
+    `\\bgit(?:\\s+(?:-[cC]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+${subcommand}(?=\\s|$)${rest}`,
+  );
+const ARGS = '[^;&|\\n]*';
+const END = `(?=[\\s;&|"')]|$)`;
+
 const dangerous = [
-  /rm\s+-rf/,
-  /git\s+push\s+--force/,
-  /git\s+reset\s+--hard/,
-  /chmod\s+777/,
-  /\|\s*bash/,
-  /\|\s*sh/,
+  [/rm\s+-rf/, 'recursive force delete'],
+  [git('push', `${ARGS}\\s(?:--force|-[a-zA-Z]*f[a-zA-Z]*${END}|\\+\\S)`), 'force push'],
+  [git('reset', `${ARGS}\\s--hard`), 'throws away uncommitted work'],
+  [git('clean', `(?!${ARGS}\\s(?:--dry-run|-[a-zA-Z]*n))${ARGS}\\s(?:--force|-[a-zA-Z]*f)`), 'deletes untracked files'],
+  [git('checkout', `${ARGS}\\s(?:--${END}|\\.${END}|--force|-f${END})`), 'throws away uncommitted work'],
+  [git('switch', `${ARGS}\\s(?:--discard-changes|--force|-f${END})`), 'throws away uncommitted work'],
+  // Unstaging (`git restore --staged x`) keeps the edits, so it stays allowed.
+  [git('restore', `(?:${ARGS}\\s(?:--worktree|-[a-zA-Z]*W)|(?!${ARGS}\\s(?:--staged|-[a-zA-Z]*S)))`), 'throws away uncommitted work'],
+  [git('stash', `\\s+(?:drop|clear)${END}`), 'deletes stashed work'],
+  [/chmod\s+777/, 'world-writable permissions'],
+  [/\|\s*bash/, 'pipes into a shell'],
+  [/\|\s*sh/, 'pipes into a shell'],
 ];
 
-for (const re of dangerous) {
+for (const [re, why] of dangerous) {
   if (re.test(cmd)) {
-    console.error(`Blocked: dangerous command pattern detected: ${cmd.slice(0, 80)}`);
+    console.error(`Blocked (${why}): ${cmd.slice(0, 80)}`);
     process.exit(2);
   }
 }
