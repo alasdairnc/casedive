@@ -105,6 +105,35 @@ export const COURT_API_MAP = {
 // Keep COURT_DB_MAP as alias for backwards compat
 export const COURT_DB_MAP = COURT_API_MAP;
 
+// Courts where a CanLII 404 means the case is not there. Checked against the
+// live API on 2026-12-22. Left out on purpose: ONSC (Divisional Court cases use
+// the same code but sit in another database, "onscdc"), and codes whose
+// COURT_API_MAP id CanLII does not have (ABQB, SKQB, NLSC and others), because
+// real cases from those courts answer 404 too.
+const COURTS_WITH_RELIABLE_404 = new Set([
+  "SCC", "CSC", "FCA", "FCT",
+  "ONCA", "ONCJ",
+  "BCCA", "BCSC", "BCPC",
+  "ABCA", "ABKB",
+  "QCCA", "QCCS", "QCCQ",
+  "MBCA", "MBPC",
+  "SKCA", "SKPC",
+  "NSCA", "NSSC", "NSPC",
+  "NBCA", "NLCA", "NUCJ",
+  "YKCA", "YKSC",
+]);
+
+/**
+ * Whether a CanLII 404 for this parsed citation means there is no such case.
+ * Pre-2000 cases often sit under ids we can't build, so a miss says nothing.
+ */
+export function isReliable404(parsed) {
+  return (
+    Number(parsed?.year) >= 2000 &&
+    COURTS_WITH_RELIABLE_404.has(parsed.courtCode)
+  );
+}
+
 function normalizeCitationInput(citation) {
   return String(citation || "")
     .replace(/\s+/g, " ")

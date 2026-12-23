@@ -17,6 +17,7 @@ import {
   buildApiUrl,
   buildCaseUrl,
   buildSearchUrl,
+  isReliable404,
   partiesMatch,
 } from "../src/lib/canlii.js";
 import {
@@ -88,7 +89,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Maximum 10 citations per request." });
   }
 
-  const cacheKey = `cache:verify:${createHash("sha256").update(JSON.stringify(citations)).digest("hex")}`;
+  // v2: a 404 on a recent case is now "not_found"; older entries say "unverified".
+  const cacheKey = `cache:verify:v2:${createHash("sha256").update(JSON.stringify(citations)).digest("hex")}`;
   if (redis) {
     try {
       const cached = await withRedisTimeout(
@@ -327,8 +329,11 @@ export default async function handler(req, res) {
       );
 
       if (apiRes.status === 404) {
-        // Pre-2000 cases use legacy CanLII IDs — constructed URL won't resolve, use search instead
-        results[citation] = { status: "unverified", searchUrl };
+        // The client hides "not_found", so only say it when the miss is reliable.
+        results[citation] = {
+          status: isReliable404(parsed) ? "not_found" : "unverified",
+          searchUrl,
+        };
         return;
       }
       if (!apiRes.ok) {
