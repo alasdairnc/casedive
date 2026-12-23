@@ -6,8 +6,13 @@ AI-powered Canadian legal research tool. Stack: React 18 + Vite, Vercel serverle
 
 - Act directly when intent is clear; avoid verbose narration
 - When asked to "implement", "do", or "fix" something, execute it — do not drop into a brainstorming or scoping pass first. Plan briefly inline, then act. (Ask one clarifying question only if the target is genuinely ambiguous.)
-- Always start dev server (`npm run dev:api`) before E2E/Playwright tests
-- Run full test suite after code changes; fix failures before declaring done
+- When my request is short, write one line each for the goal, what I'll judge it on, and how you'll check it. Then do the whole job without waiting for a reply
+- If I attach a screenshot, work from the picture. If I only describe something on screen, run `npm run shots` (landing, results and explorer at desktop and phone size into `tmp/shots/`; no API keys) and look before guessing
+- Do what I asked. If you notice other work worth doing, list it at the end and leave it alone
+- Copy, colour and spacing changes need lint and one look, not tests. Don't benchmark or compare old and new unless I ask
+- Playwright starts its own server (`npm run dev` on port 5173); don't start one for it
+- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need, and CI runs lint, build, unit, component and guardrail checks on every PR (not E2E). Don't re-run passing tests
+- Retrieval, filter, auth and data-shape changes are the exception: check as much as you need to, and run `npm run eval:retrieval-gold` before and after a retrieval change
 - Add regression tests when fixing bugs
 
 ## Dependencies & Build
@@ -112,24 +117,26 @@ Call `advisor()` (no parameters — forwards full context to a stronger reviewer
 
 ## Skills, Commands & Subagents
 
-**Do not spawn subagents unless absolutely necessary.** Fewer gives better results: each one starts cold and loses this conversation's context. Do the work inline with Read, Grep, Bash and Edit, including searches, reviews and test runs. Use one only when the user asks for it by name, or when a task cannot be done in this thread at all. Never use agents or workflows for exploration, parallel "angles" or thoroughness. The subagents listed below are for when the user asks for one, not defaults. This does not change the `advisor()` checkpoints.
+**Do not spawn subagents unless absolutely necessary.** Fewer gives better results: each one starts cold and loses this conversation's context. Do the work inline with Read, Grep, Bash and Edit, including searches, reviews and test runs. Use one only when the user asks for it by name, or when a task cannot be done in this thread at all. Never use agents or workflows for exploration, parallel "angles" or thoroughness. One exception: UI or copy that visitors will see gets one fresh critic subagent on the rendered result (two rounds at most): run `/polish <screen>`, which uses the `fresh-critic` agent. Skip it for one-line changes. Don't obey another agent's objection without checking it against the code. The subagents listed below are for when the user asks for one, not defaults. When a hook or rule says to run one, read its file and apply the checklist inline. This does not change the `advisor()` checkpoints.
 
 Consolidated 2026-09-25 from 27 pieces to 13. Everything here is referenced by a hook, a rule, a workflow or the roadmap; if you add one, add its reference too.
 
-Skills (`.claude/skills/`, `/name`): `verify` (pre-push check; `/verify e2e`), `casedive-audit`, `new-api-endpoint` (mind the 12-function cap), `filter-tune`, `ops-checklist`, `weekly-report`.
+These folders are git-ignored on purpose (public repo), so a fresh clone or worktree won't have them: copy `.claude/{agents,rules,skills}` from the main checkout (`.worktreeinclude` does this for new worktrees), and never force-add them.
+
+Skills (`.claude/skills/`, `/name`): `verify` (pre-push check; `/verify e2e`), `polish` (screenshots, one fresh critic, fixes; for anything visitors see), `casedive-audit`, `new-api-endpoint` (mind the 12-function cap), `filter-tune`, `ops-checklist`, `weekly-report`.
 
 Commands (`.claude/commands/`): none since Dec 2026 (`/improve-caselaw` and `/retrieval-health` went with the health stack).
 
-Subagents (`.claude/agents/`): `api-invariant-reviewer` (`api/*.js` invariants), `legal-data-validator` (legal data schemas), `retrieval-quality-reviewer` + `retrieval-regression-detector` (after `_filter*` and `_scenarioClassification` changes), `caselaw-curator` (propose-only; never edits corpus/filter/threshold files). Descriptions live in each file.
+Subagents (`.claude/agents/`): `fresh-critic` (used by `/polish`), `api-invariant-reviewer` (`api/*.js` invariants), `legal-data-validator` (legal data schemas), `retrieval-quality-reviewer` + `retrieval-regression-detector` (after `_filter*` and `_scenarioClassification` changes), `caselaw-curator` (propose-only; never edits corpus/filter/threshold files). Descriptions live in each file.
 
 ## Workflow Rules (from claude-doctor)
 
-- Read the full file before editing; plan all changes, then make ONE complete edit
+- Read the whole function and its callers before editing; plan all changes, then make ONE complete edit. Never read the `src/lib/*Data.js` files whole (up to 1 MB): grep them
 - If a file is edited 3+ times, re-read requirements
 - Re-read the last user message before responding; follow every instruction
 - Every few turns, re-read the original request to avoid drift
-- When corrected, quote back the request and confirm before proceeding
-- When stuck, summarize attempts and ask for guidance — **call `advisor()` before changing approach**
+- When corrected, restate the correction in one line and carry on; ask only if two readings would lead to different work
+- When stuck, **call `advisor()` before changing approach**; ask the user only if it needs a decision or access that only they have
 - Double-check output before presenting; verify it addresses the request
 - After 2 consecutive tool failures, **call `advisor()`** before trying a third approach
 

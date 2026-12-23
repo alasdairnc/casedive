@@ -1,0 +1,9 @@
+# Gitignored files Claude Code copies into each new worktree (uses .gitignore syntax).
+# No .env files on purpose: copy those by hand when a worktree needs them.
+.claude/agents/
+.claude/commands/
+.claude/rules/
+.claude/skills/
+docs/security.md
+docs/filtering/
+docs/operations/
