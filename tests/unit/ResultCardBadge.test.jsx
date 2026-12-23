@@ -77,6 +77,65 @@ describe("ResultCard verification badge", () => {
   });
 });
 
+describe("ResultCard badge for a citation that could not be confirmed", () => {
+  const SEARCH_URL = "https://www.canlii.org/en/#search/text=example";
+
+  function renderUnverified({ type = "case_law", verification, ...item }) {
+    render(
+      <ThemeProvider>
+        <ResultCard
+          item={{ summary: "Example summary.", ...item }}
+          type={type}
+          verification={{
+            status: "unverified",
+            searchUrl: SEARCH_URL,
+            ...verification,
+          }}
+        />
+      </ThemeProvider>,
+    );
+    return screen.getByRole("link");
+  }
+
+  it.each([
+    ["a neutral citation", "R v Example, 2010 SCC 9999", "2010"],
+    ["the first year after the cut-off", "R v Example, 2000 SCC 9999", "2000"],
+    ["an SCR citation", "R v Example, [2001] 1 SCR 9999", "2001"],
+    ["a citation that disagrees with the year field", "R v Example, 2010 SCC 9999", "1995"],
+    ["a case with no readable year", "R v Example", undefined],
+  ])("does not call %s pre-2000", (_label, citation, year) => {
+    const link = renderUnverified({ citation, year });
+
+    expect(link.textContent).toContain("Not confirmed — check CanLII");
+    expect(link.textContent).not.toMatch(/pre-2000/i);
+    expect(link.getAttribute("href")).toBe(SEARCH_URL);
+  });
+
+  it.each([
+    ["an SCR citation", "R v Example, [1990] 2 SCR 9999", undefined],
+    ["a CanLII citation", "R v Example, 1999 CanLII 9999 (SCC)", undefined],
+    ["the year field when the citation can't be read", "R v Example", "1988"],
+  ])("keeps the pre-2000 label for %s", (_label, citation, year) => {
+    const link = renderUnverified({ citation, year });
+
+    expect(link.textContent).toContain("Pre-2000 — verify on CanLII");
+  });
+
+  it("sends an unconfirmed Criminal Code section to Justice Laws", () => {
+    const url = "https://laws-lois.justice.gc.ca/eng/acts/c-46/section-9999.html";
+    const link = renderUnverified({
+      type: "criminal_code",
+      citation: "s. 9999",
+      verification: { url },
+    });
+
+    expect(link.textContent).toContain(
+      "Section not confirmed — check Justice Laws",
+    );
+    expect(link.getAttribute("href")).toBe(url);
+  });
+});
+
 describe("ResultCard official section title", () => {
   it("shows a verified statute section's official title", () => {
     render(

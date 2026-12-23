@@ -181,22 +181,38 @@ describe("verify handler", () => {
     expect(res.body["2016 SCC 27"]).toMatchObject({ status: "error" });
   });
 
-  it("returns unverified when CanLII responds 404 for parsed citation", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      status: 404,
-      ok: false,
-      headers: { get: vi.fn(() => "application/json") },
-      json: vi.fn(),
+  describe("when CanLII responds 404", () => {
+    async function verifyMissing(citation) {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        status: 404,
+        ok: false,
+        headers: { get: vi.fn(() => "application/json") },
+        json: vi.fn(),
+      });
+      const res = createRes();
+      await handler(createReq({ body: { citations: [citation] } }), res);
+      expect(res.statusCode).toBe(200);
+      return res.body[citation];
+    }
+
+    it.each(["2016 SCC 27", "R v Example, 2000 SCC 9999", "2005 CanLII 9999 (ONCA)"])(
+      "reports a recent case as not found: %s",
+      async (citation) => {
+        const result = await verifyMissing(citation);
+        expect(result).toMatchObject({ status: "not_found" });
+        expect(result).not.toHaveProperty("url");
+      },
+    );
+
+    it.each([
+      ["a pre-2000 case", "R v Example, 1999 CanLII 9999 (SCC)"],
+      ["a court whose database we can't look up", "R v Example, 2012 ABQB 9999"],
+      ["a court code shared by two databases", "R v Example, 2012 ONSC 9999"],
+    ])("stays undecided for %s", async (_label, citation) => {
+      expect(await verifyMissing(citation)).toMatchObject({
+        status: "unverified",
+      });
     });
-
-    const req = createReq({ body: { citations: ["2016 SCC 27"] } });
-    const res = createRes();
-
-    await handler(req, res);
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body["2016 SCC 27"]).toMatchObject({ status: "unverified" });
-    expect(res.body["2016 SCC 27"]).not.toHaveProperty("url");
   });
 
   it("handles mixed citation batches across verified and error branches", async () => {

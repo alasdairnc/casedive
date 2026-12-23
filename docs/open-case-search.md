@@ -29,7 +29,8 @@ full-text API (`https://api.a2aj.ca/search`). This module queries it.
 4. A hit CanLII can confirm shows as verified. A hit it cannot (pre-2000 and
    SCR-only citations such as Smith v Jones, `[1999] 1 SCR 455`) is kept with
    `verificationStatus: "unverified"` and a CanLII search link. A court source
-   returned it, so it exists; the client re-checks and never hides "unverified".
+   returned it, so it exists; the client re-checks it but keeps showing it even
+   when CanLII has no record.
 5. Every open-search card says to check on CanLII that the case is still good law.
 
 Guards: a passage must match at least 2 query words; citations that do not parse
