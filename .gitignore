@@ -43,5 +43,6 @@ docs/skills/
 docs/archive/operations/
 .claude/agents/
 .claude/commands/
-.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
 .claude/rules/
