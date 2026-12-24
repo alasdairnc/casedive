@@ -19,6 +19,25 @@ export const ANALYZE_MAX_TOKENS = 1800;
 export const ANTHROPIC_MODEL_ID =
   process.env.ANTHROPIC_MODEL_ID || "claude-haiku-4-5-20251001";
 
+// Case finder (CASE_FINDER=on, docs/case-finder.md). Sonnet writes the answer,
+// Haiku picks and reads cases. Both think before answering and can't be told not
+// to, so the token caps are well above what the visible reply needs.
+export const CASE_FINDER_WRITER = {
+  model: "claude-sonnet-5-6",
+  maxTokens: 8000,
+  effort: "low",
+  // Leaves time for today's model to answer if this one fails.
+  timeoutMs: 28_000,
+};
+export const CASE_FINDER_READER = {
+  model: "claude-haiku-5-5",
+  maxTokens: 4000,
+  effort: "low",
+  timeoutMs: 15_000,
+};
+export const A2AJ_BASE_URL = "https://api.a2aj.ca";
+export const A2AJ_TIMEOUT_MS = 6_000;
+
 export const API_REDIS_TIMEOUT_MS = 500;
 
 // Redis timeouts are endpoint-specific because threshold checks must fail fast.
