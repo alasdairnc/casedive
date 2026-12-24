@@ -97,6 +97,29 @@ answer key never counts as wrong, so off-topic picks show up only there.
 It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 
+### Results, 24 December 2026
+
+All 143 scenarios, on the subscription:
+
+| Check | Result | Target |
+| --- | --- | --- |
+| Right case shown | 84 of 87 | 9 in 10 |
+| Best case shown | 78 of 87 | none set |
+| Look-alikes refused | 16 of 16 | all but 1 |
+| Scenarios with a case the key calls wrong | 3 | 0 |
+
+- One of the 3 is a real mistake: R v Stewart, on confidential information, for
+  a stolen chair. The other two are copyright and tribunal questions, which the
+  key treats as out of scope because the tool was criminal law only.
+- 106 of the 222 cases shown aren't in the key. Claude read them against their
+  questions, not a person. Most fit. Seven don't: Golden and Hunter for an
+  employer's locker search, Mann for a concert guard, Jackman for airline staff,
+  Russell for a towed car, Steele for a robbery victim, and O'Brien for a vague
+  question. The last four came from the keyword search in step 4, which showed a
+  case for 12 scenarios.
+- The prompt for picking from our list was chosen using these scenarios, so
+  expect new questions to do somewhat worse.
+
 ## Before turning it on
 
 1. Full evaluation: no wrong case shown, at least 9 in 10 of the scenarios that
@@ -118,4 +141,4 @@ check that it refuses them.
   A2AJ allows more. Ask A2AJ for a higher limit before promoting the site.
 - About 3 cents a search uncached, against under 1 cent today, and slower:
   a median of 15 seconds against 10 in the December 2026 test.
-- That test was 16 questions with an answer key no lawyer has checked.
+- No lawyer has checked the answer key.
