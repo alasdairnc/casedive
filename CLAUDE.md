@@ -14,7 +14,7 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 ## Testing
 
 - `bash scripts/check.sh` is the test command: lint, build, unit and component tests, and the retrieval corpus, with no keys needed. CI and the cloud Stop hook run it too, so it decides what passes
-- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component and guardrails on every PR, but not E2E. Don't re-run passing tests
+- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component, guardrails and E2E in all three browsers on every PR. Don't re-run passing tests
 - Copy, colour and spacing changes need lint and one look, not tests. Don't benchmark or compare old and new unless I ask
 - Retrieval, filter, auth and data-shape changes are the exception: check as much as you need to. Run `npm run eval:retrieval-gold` before and after a retrieval change, and the full unit suite after changing a data shape or API contract
 - Add a regression test when fixing a bug

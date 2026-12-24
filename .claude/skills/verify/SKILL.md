@@ -6,8 +6,8 @@ description: The pre-push check, scoped to what changed. Docs-only changes get d
 # /verify
 
 Look at what changed first, then run only the checks that change can break.
-CI runs lint, build, unit, component and guardrail checks on every PR, but not
-E2E. There is no pre-push hook, so this is the only check before pushing.
+CI runs lint, build, unit, component, guardrail and E2E checks on every PR.
+There is no pre-push hook, so this is the only check before pushing.
 
 This file is the one skill in git, because cloud sessions start from a fresh
 clone. The repo is public: keep private notes out of it.
