@@ -12,13 +12,17 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 unset ANTHROPIC_API_KEY CANLII_API_KEY FIRECRAWL_API_KEY SENTRY_DSN \
   SUPABASE_URL SUPABASE_SERVICE_KEY \
   UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN \
-  KV_REST_API_URL KV_REST_API_TOKEN
+  KV_REST_API_URL KV_REST_API_TOKEN \
+  VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY VITE_SENTRY_DSN
 # Nor the ones in .env files, which Claude isn't allowed to read.
 export IGNORE_ENV_FILES=1
 
 # npm writes node_modules/.package-lock.json on every install, so an older copy
-# means the lockfile changed since then.
-if [ ! -f node_modules/.package-lock.json ] ||
+# means the lockfile changed since then. A symlink belongs to another checkout
+# (worktrees do this), so installing through it would change that one.
+if [ -L node_modules ]; then
+  echo "node_modules is a symlink, so nothing was installed."
+elif [ ! -f node_modules/.package-lock.json ] ||
   [ package-lock.json -nt node_modules/.package-lock.json ]; then
   echo "== Install"
   npm ci --no-audit --no-fund

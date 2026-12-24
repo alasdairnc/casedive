@@ -46,6 +46,8 @@ function walk(suite, trail) {
     const name = [...trail, spec.title].join(" › ");
     for (const run of spec.tests) {
       const key = `[${run.projectName}] ${name}`;
+      // A later report must not hide an earlier failure.
+      if (results.has(key)) problems.push(`Reported twice: ${key}`);
       if (run.status === "flaky") flaky.push(key);
       // test.fail() reports a failing test as "expected".
       results.set(key, run.expectedStatus === "failed" ? "marked as failing" : run.status);
