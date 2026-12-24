@@ -7,6 +7,12 @@ initSentry();
 import { buildSystemPrompt } from "../src/lib/prompts.js";
 import { rateLimitHeaders, redis } from "./_rateLimit.js";
 import { checkRequestRateLimit } from "./_subscription.js";
+import { callAnthropic } from "./_anthropic.js";
+import {
+  findCases,
+  isCaseFinderEnabled,
+  pickFromCorpus,
+} from "./_caseFinder.js";
 import { runCaseLawRetrieval } from "./_retrievalOrchestrator.js";
 import { logRetrievalMetrics } from "./_retrievalMetrics.js";
 import {
@@ -18,13 +24,11 @@ import {
 import {
   API_REDIS_TIMEOUT_MS,
   ANALYZE_CACHE_TTL_SECONDS,
-  ANTHROPIC_MESSAGES_URL,
-  ANTHROPIC_MODEL_ID,
-  ANALYZE_MAX_TOKENS,
   ANALYZE_MIN_RETRY_MS,
   ANALYZE_MODEL_TIMEOUT_MS,
   ANALYZE_POST_MODEL_RESERVE_MS,
   ANALYZE_TOTAL_BUDGET_MS,
+  CASE_FINDER_WRITER,
 } from "./_constants.js";
 import { normalizeFilters } from "./_filters.js";
 import {
@@ -220,14 +224,16 @@ function hasDegradedCaseLaw(result) {
 }
 
 function cacheKey(scenario, filters) {
-  // Flag-on results carry statute grounding (g), full-text case ranking (f) or
-  // open case-law search (o); keep each out of other users' cache. All off
-  // is plain "v5". v5 (Dec 2026) retired results cached before the corpus,
-  // summary and statute fixes, which would otherwise show for up to 7 days.
+  // Flag-on results carry statute grounding (g), full-text case ranking (f),
+  // open case-law search (o) or the case finder (c); keep each out of other
+  // users' cache. All off is plain "v5". v5 (Dec 2026) retired results cached
+  // before the corpus, summary and statute fixes, which would otherwise show for
+  // up to 7 days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
-    (isOpenCaseSearchEnabled() ? "o" : "");
+    (isOpenCaseSearchEnabled() ? "o" : "") +
+    (isCaseFinderEnabled() ? "c" : "");
   return (
     `cache:analyze:v5${flags}:` +
     createHash("sha256")
@@ -270,54 +276,17 @@ function withRequestId(result, requestId) {
 
 // Time left for one model call: the per-call cap, or what the request budget
 // allows after reserving for the case-law retrieval that follows.
-function modelTimeoutMs(deadline, now = Date.now()) {
+function modelTimeoutMs(
+  deadline,
+  now = Date.now(),
+  cap = ANALYZE_MODEL_TIMEOUT_MS,
+) {
   // Never negative: AbortSignal.timeout() throws a RangeError on a negative delay.
   // At 0 the call aborts at once and the handler answers 504.
   return Math.max(
     0,
-    Math.min(
-      ANALYZE_MODEL_TIMEOUT_MS,
-      deadline - now - ANALYZE_POST_MODEL_RESERVE_MS,
-    ),
+    Math.min(cap, deadline - now - ANALYZE_POST_MODEL_RESERVE_MS),
   );
-}
-
-async function callAnthropic(messages, system, apiKey, timeoutMs) {
-  const response = await fetch(ANTHROPIC_MESSAGES_URL, {
-    signal: AbortSignal.timeout(timeoutMs),
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model: ANTHROPIC_MODEL_ID,
-      max_tokens: ANALYZE_MAX_TOKENS,
-      system: [
-        { type: "text", text: system, cache_control: { type: "ephemeral" } },
-      ],
-      messages,
-    }),
-  });
-
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    const err = new Error(
-      errData.error?.message || `Anthropic API error: ${response.status}`,
-    );
-    err.status = response.status;
-    throw err;
-  }
-
-  const data = await response.json();
-  const text = data.content?.map((b) => b.text || "").join("") || "";
-  return {
-    text: text.replace(/```json|```/g, "").trim(),
-    // "max_tokens" means the JSON was cut off, so a retry is likely to fail too.
-    stopReason: data.stop_reason ?? null,
-    outputTokens: data.usage?.output_tokens ?? null,
-  };
 }
 
 // ── Deterministic retrieval ranking ──────────────────────────────────────────
@@ -642,6 +611,7 @@ export const __testables = {
   matchLandmarkCases,
   modelTimeoutMs,
   analyzeWithRetry,
+  writeAnswer,
 };
 
 // ── Deterministic RAG Token Matching ─────────────────────────────────────────
@@ -743,6 +713,7 @@ async function analyzeWithRetry(
   apiKey,
   retrievedCases = [],
   deadline = Date.now() + ANALYZE_TOTAL_BUDGET_MS,
+  writer = null,
 ) {
   const grounding = buildStatuteGrounding(scenario, filters);
   const system = buildSystemPrompt(filters || {}, {
@@ -763,12 +734,13 @@ async function analyzeWithRetry(
   ];
 
   // First attempt
-  const first = await callAnthropic(
+  const first = await callAnthropic({
     messages,
     system,
     apiKey,
-    modelTimeoutMs(deadline),
-  );
+    ...writer,
+    timeoutMs: modelTimeoutMs(deadline, Date.now(), writer?.timeoutMs),
+  });
   const raw = first.text;
   const usage = {
     stopReason: first.stopReason,
@@ -778,8 +750,9 @@ async function analyzeWithRetry(
     return { result: JSON.parse(raw), raw, matchedLandmarks, grounding, usage };
   } catch {
     // No time left for a second call: give up now rather than run past the
-    // function limit and lose the whole request.
-    if (modelTimeoutMs(deadline) < ANALYZE_MIN_RETRY_MS) {
+    // function limit and lose the whole request. A case-finder writer isn't
+    // retried either; writeAnswer hands over to today's model instead.
+    if (writer || modelTimeoutMs(deadline) < ANALYZE_MIN_RETRY_MS) {
       return {
         result: null,
         raw,
@@ -799,12 +772,12 @@ async function analyzeWithRetry(
       },
     ];
 
-    const retry = await callAnthropic(
-      retryMessages,
+    const retry = await callAnthropic({
+      messages: retryMessages,
       system,
       apiKey,
-      modelTimeoutMs(deadline),
-    );
+      timeoutMs: modelTimeoutMs(deadline),
+    });
     const retryRaw = retry.text;
     // Keep the first call's numbers: a truncated first reply that the retry then
     // fixes is the case that shows max_tokens is binding.
@@ -834,6 +807,39 @@ async function analyzeWithRetry(
       };
     }
   }
+}
+
+/**
+ * The written answer. With the case finder on, Sonnet writes it; if that fails
+ * for any reason, today's model does, and `fellBack` keeps it out of the cache.
+ */
+async function writeAnswer(scenario, filters, apiKey, preCases, deadline) {
+  let fellBack = false;
+  if (isCaseFinderEnabled()) {
+    try {
+      const written = await analyzeWithRetry(
+        scenario,
+        filters,
+        apiKey,
+        preCases,
+        deadline,
+        CASE_FINDER_WRITER,
+      );
+      if (written.result && typeof written.result === "object") {
+        return { ...written, fellBack };
+      }
+      console.warn(
+        `[analyze] case-finder writer gave no usable answer (${written.usage.stopReason})`,
+      );
+    } catch (err) {
+      console.warn(`[analyze] case-finder writer failed: ${err.message}`);
+    }
+    fellBack = true;
+  }
+  return {
+    ...(await analyzeWithRetry(scenario, filters, apiKey, preCases, deadline)),
+    fellBack,
+  };
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────
@@ -990,9 +996,24 @@ export default async function handler(req, res) {
       }
     }
 
+    // Leaves the old rules their usual time if the case finder fails.
+    const finderDeadline =
+      startMs + ANALYZE_TOTAL_BUDGET_MS - ANALYZE_POST_MODEL_RESERVE_MS;
+    const finderPicks =
+      isCaseFinderEnabled() && filters.lawTypes.case_law !== false
+        ? pickFromCorpus({
+            scenario: scenario.trim(),
+            apiKey,
+            deadline: finderDeadline,
+          })
+        : null;
+    // findCases handles a failed pick; this stops an unhandled rejection if the
+    // answer fails first and findCases never runs.
+    finderPicks?.catch(() => {});
+
     const anthropicStartMs = Date.now();
-    const { result, retryRaw, matchedLandmarks, grounding, usage } =
-      await analyzeWithRetry(
+    const { result, retryRaw, matchedLandmarks, grounding, usage, fellBack } =
+      await writeAnswer(
         scenario,
         filters,
         apiKey,
@@ -1006,7 +1027,7 @@ export default async function handler(req, res) {
       "anthropic",
       200,
       anthropicDurationMs,
-      { retried: !!retryRaw, ...usage },
+      { retried: !!retryRaw, ...(fellBack ? { fellBack } : {}), ...usage },
     );
 
     if (!result) {
@@ -1043,7 +1064,49 @@ export default async function handler(req, res) {
       const canliiKey = process.env.CANLII_API_KEY || "";
       const retrievalStartMs = Date.now();
 
-      if (!canliiKey || canliiKey.trim() === "") {
+      let found = null;
+      if (finderPicks) {
+        try {
+          found = await findCases({
+            scenario: scenario.trim(),
+            picks: finderPicks,
+            named: result.case_law,
+            suggestions: result.suggestions,
+            filters,
+            apiKey,
+            deadline: finderDeadline,
+          });
+        } catch (finderErr) {
+          // The old rules below take over.
+          console.warn(`[analyze] case finder failed: ${finderErr.message}`);
+        }
+      }
+
+      if (found) {
+        const reason = computeTelemetryReason({
+          retrievalError:
+            found.meta.upstreamErrors > 0 && found.cases.length === 0,
+          finalCaseLawCount: found.cases.length,
+        });
+        result.case_law = found.cases;
+        meta.case_law = {
+          source: "case_finder",
+          verifiedCount: found.cases.length,
+          reason,
+          retrieval: found.meta,
+        };
+        logRetrievalMetricsAsync({
+          requestId,
+          endpoint: "analyze",
+          source: "retrieval",
+          scenario,
+          filters,
+          reason,
+          retrievalMeta: found.meta,
+          retrievalLatencyMs: Date.now() - retrievalStartMs,
+          finalCaseLawCount: found.cases.length,
+        });
+      } else if (!canliiKey || canliiKey.trim() === "") {
         result.case_law = [];
         meta.case_law = {
           source: "retrieval",
@@ -1208,8 +1271,9 @@ export default async function handler(req, res) {
       });
     }
 
-    // Store in cache (fire-and-forget), unless retrieval was failing.
-    const cacheable = !hasDegradedCaseLaw(result);
+    // Store in cache (fire-and-forget), unless something was failing.
+    const finderFailed = Boolean(finderPicks) && meta.case_law.source !== "case_finder";
+    const cacheable = !hasDegradedCaseLaw(result) && !fellBack && !finderFailed;
     if (redis && cacheable) {
       withRedisTimeout(
         redis.setex(

@@ -251,6 +251,7 @@ const CASE_LAW_EMPTY_SOURCES = new Set([
   "retrieval",
   "retrieval_ranked",
   "retrieval_error",
+  "case_finder",
 ]);
 
 const SECTIONS = [

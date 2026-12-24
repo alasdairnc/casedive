@@ -1,5 +1,6 @@
 // src/lib/canlii.js — CanLII citation utilities
 // Citation parsing, URL building, and API lookup
+import { shortNamesMatch } from "./caseNames.js";
 
 const CANLII_BASE = "https://api.canlii.org/v1";
 const CANLII_WEB = "https://www.canlii.org";
@@ -390,9 +391,12 @@ export function partiesMatch(submittedParties, canliiTitle) {
   const submitted = tokenize(submittedParties);
   const canlii = new Set(tokenize(canliiTitle));
 
-  // If we can't extract tokens from submitted parties, allow through
-  if (submitted.length === 0) return true;
-  return submitted.some((word) => canlii.has(word));
+  if (submitted.some((word) => canlii.has(word))) return true;
+  // Initials and very short surnames ("R v AM", "R v MRM") need their own
+  // comparison; they used to match any title. A name with nothing in it to
+  // compare still passes.
+  const initialsMatch = shortNamesMatch(submittedParties, canliiTitle);
+  return submitted.length === 0 ? (initialsMatch ?? true) : initialsMatch === true;
 }
 
 /**

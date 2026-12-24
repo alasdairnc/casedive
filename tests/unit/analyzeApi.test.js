@@ -1543,3 +1543,103 @@ describe("analyze model time budget", () => {
     );
   });
 });
+
+describe("analyze with the case finder", () => {
+  const SCENARIO = "My trial has been delayed for three years.";
+  const WRITER = "claude-sonnet-5-6";
+  const READER = "claude-haiku-5-5";
+  const PICKED = '{"issue": "exclusion", "corpus_cases": ["R v Grant"]}';
+  const redisStore = () => ({
+    get: vi.fn().mockResolvedValue(null),
+    setex: vi.fn().mockResolvedValue("OK"),
+  });
+  const answer = JSON.stringify({
+    ...JSON.parse(VALID_AI_RESPONSE),
+    case_law: [],
+  });
+
+  // One entry per model: reply text, an HTTP status, or an Error to throw.
+  function mockModels(replies) {
+    globalThis.fetch = vi.fn(async (_url, init) => {
+      const { model } = JSON.parse(init.body);
+      const reply = model in replies ? replies[model] : answer;
+      if (reply instanceof Error) throw reply;
+      if (typeof reply === "number") {
+        return { ok: false, status: reply, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          stop_reason: "end_turn",
+          content: [{ text: reply }],
+        }),
+      };
+    });
+  }
+  const modelsCalled = () =>
+    globalThis.fetch.mock.calls.map(([, init]) => JSON.parse(init.body).model);
+  async function search(body = {}) {
+    const res = createRes();
+    await handler(createReq({ body: { scenario: SCENARIO, ...body } }), res);
+    return res;
+  }
+
+  beforeEach(() => {
+    process.env.CASE_FINDER = "on";
+    mockRedis = redisStore();
+  });
+  afterEach(() => {
+    delete process.env.CASE_FINDER;
+  });
+
+  it("makes the same single call as before when it is off", async () => {
+    delete process.env.CASE_FINDER;
+    mockModels({});
+    await search();
+    expect(modelsCalled()).toEqual(["claude-haiku-4-5-20251001"]);
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    expect(body).not.toHaveProperty("output_config");
+    expect(body.max_tokens).toBe(1800);
+  });
+
+  it("shows what it picked, without the old rules, and caches it", async () => {
+    mockModels({ [READER]: PICKED });
+    const res = await search();
+    expect(res.statusCode).toBe(200);
+    expect(res.body.case_law).toHaveLength(1);
+    expect(res.body.meta.case_law.source).toBe("case_finder");
+    // Once before the model call, for reference context, and not after it.
+    expect(mockRetrieveVerifiedCaseLaw).toHaveBeenCalledTimes(1);
+    expect(mockRedis.setex.mock.calls[0][0]).toMatch(/^cache:analyze:v5c:/);
+  });
+
+  it.each([
+    ["an error", 529],
+    ["unreadable JSON", "Sorry, I can't help."],
+    ["a timeout", new DOMException("timed out", "TimeoutError")],
+  ])("lets today's model answer when Sonnet gives %s", async (_why, reply) => {
+    mockModels({ [WRITER]: reply, [READER]: PICKED });
+    const res = await search();
+    expect(res.statusCode).toBe(200);
+    expect(modelsCalled()).toContain("claude-haiku-4-5-20251001");
+    expect(res.body.case_law).toHaveLength(1);
+    expect(mockRedis.setex).not.toHaveBeenCalled();
+  });
+
+  it("goes back to today's rules when the finder fails", async () => {
+    mockModels({ [READER]: 529 });
+    const res = await search();
+    expect(res.statusCode).toBe(200);
+    expect(res.body.meta.case_law.source).toBe("retrieval_ranked");
+    expect(mockRetrieveVerifiedCaseLaw).toHaveBeenCalledTimes(2);
+    expect(mockRedis.setex).not.toHaveBeenCalled();
+  });
+
+  it("doesn't look for cases when case law is filtered out", async () => {
+    mockModels({});
+    const res = await search({ filters: { lawTypes: { case_law: false } } });
+    expect(modelsCalled()).toEqual([WRITER]);
+    expect(res.body.case_law).toEqual([]);
+  });
+});
