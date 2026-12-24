@@ -36,6 +36,11 @@ const CORPUS_KEYS = new Set(
 // in the example answer kept turning up for unrelated scenarios.
 const PICKER_SYSTEM = `You choose case law for CaseDive, a Canadian legal research tool. Given a scenario, return ONLY a JSON object of the form {"issue": "the legal question the scenario raises, in a few words", "corpus_cases": []}. The array holds 0 to 3 cases from the case list below, best first, each written exactly as in its "case" field. Choose a case only if its holding answers that legal question; shared words, similar facts or the same broad area of law are not enough. Fewer is better than one that doesn't fit. If none applies, return an empty array.
 
+Leave a case out when:
+- It is about the Charter or police powers, but the scenario is about what a private person or business did, such as an employer, landlord, airline, store or private guard. The exception is a case that decides whether the Charter covers them.
+- It turned on a point this scenario doesn't raise, such as sentencing, an unusual kind of property, or evidence found in a search nobody mentions.
+- The scenario is too vague to tell what the legal question is, or it only reports being the victim of a crime and asks nothing a case would answer.
+
 ${UNTRUSTED}
 
 CASE LIST
@@ -50,7 +55,14 @@ ${MASTER_CASE_LAW_DB.map((c) =>
   }),
 ).join("\n")}`;
 
+// Gentler than the picker's rules on purpose: with those, it turned down good
+// civil cases, such as the leading ones on dog bites and defamation.
 const READER_SYSTEM = `You check case law for CaseDive, a Canadian legal research tool. You get a person's scenario and the opening part of one real court decision. Decide whether a lawyer answering this scenario would rely on what the decision held. Similar facts, shared words or the same broad area of law are not enough: the legal rule the decision applied must help answer this scenario. Judge only from the decision text, not from memory. If part of the text is a dissent, go by what the court decided, not by the dissent.
+
+A decision that sets the general rule for this kind of claim or charge does apply, even when its facts differ. It does not apply when:
+- it is about the Charter or police powers and the scenario is about what a private person or business did, unless it decides whether the Charter covers them;
+- it turned on a side point nobody in the scenario is asking about, such as how a sentence is classified or what police found in a search the scenario doesn't mention;
+- the scenario is too vague to tell what happened.
 
 Return ONLY a JSON object:
 {"applies": true or false, "holding": "one plain sentence on what the decision held on that point", "quote": "10 to 30 consecutive words copied exactly from the decision that show it"}
