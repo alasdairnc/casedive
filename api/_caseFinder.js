@@ -34,7 +34,7 @@ const CORPUS_KEYS = new Set(
 
 // It answers with case names, not IDs: given IDs it mixed them up, and the one
 // in the example answer kept turning up for unrelated scenarios.
-const PICKER_SYSTEM = `You choose case law for CaseDive, a Canadian legal research tool. Given a scenario, return ONLY a JSON object of the form {"issue": "the legal question the scenario raises, in a few words", "corpus_cases": []}. The array holds 0 to 3 cases from the case list below, best first, each written exactly as in its "case" field. Choose a case only if its holding answers that legal question; shared words, similar facts or the same broad area of law are not enough. Fewer is better than one that doesn't fit. If none applies, return an empty array.
+const PICKER_SYSTEM = `You choose case law for CaseDive, a Canadian legal research tool. Given a scenario, return ONLY a JSON object of the form {"issue": "the legal question the scenario raises, in a few words, or an empty string if there is none: the person only reports being the victim of a crime and asks nothing about it, or the scenario is too vague to tell", "corpus_cases": []}. The array holds 0 to 3 cases from the case list below, best first, each written exactly as in its "case" field. Choose a case only if its holding answers that legal question; shared words, similar facts or the same broad area of law are not enough. Fewer is better than one that doesn't fit. If none applies, return an empty array.
 
 Leave a case out when:
 - It is about the Charter or police powers, but the scenario is about what a private person or business did, such as an employer, landlord, airline, store or private guard. The exception is a case that decides whether the Charter covers them.
@@ -115,7 +115,10 @@ function corpusCaseNamed(name) {
   );
 }
 
-/** Cases from the curated list that apply to the scenario, best first. */
+/**
+ * Cases from the curated list that apply to the scenario, best first, and
+ * whether it asks a legal question at all.
+ */
 export async function pickFromCorpus({ scenario, apiKey, deadline }) {
   const reply = await askReader(
     PICKER_SYSTEM,
@@ -125,9 +128,12 @@ export async function pickFromCorpus({ scenario, apiKey, deadline }) {
   if (!Array.isArray(reply.corpus_cases)) {
     throw new Error("case finder: the picker returned no list");
   }
-  return [...new Set(reply.corpus_cases.map(corpusCaseNamed))]
-    .filter(Boolean)
-    .slice(0, MAX_SHOWN);
+  return {
+    cases: [...new Set(reply.corpus_cases.map(corpusCaseNamed))]
+      .filter(Boolean)
+      .slice(0, MAX_SHOWN),
+    asksNothing: reply.issue === "",
+  };
 }
 
 /**
@@ -245,7 +251,7 @@ async function readAll(candidates, { scenario, apiKey, deadline }) {
 
 /**
  * @param {object} args
- * @param {Promise<object[]>} args.picks  pickFromCorpus, started with the writer
+ * @param {Promise<object>} args.picks    pickFromCorpus, started with the writer
  * @param {object[]} args.named           case_law the writer returned
  * @param {object[]} args.suggestions     search terms the writer returned
  * @returns {Promise<{cases: object[], meta: object}>}  throws only when the
@@ -269,15 +275,17 @@ export async function findCases({
     return true;
   };
 
-  const outsideNamed = (Array.isArray(named) ? named : [])
-    .filter((item) => parseCitation(item?.citation))
-    .filter((item) => !resolveCorpusCase(item, MASTER_CASE_LAW_DB))
+  const real = (Array.isArray(named) ? named : []).filter((item) =>
+    parseCitation(item?.citation),
+  );
+  const ourCase = (item) => resolveCorpusCase(item, MASTER_CASE_LAW_DB);
+  // The picker misses some of these, so being named by the writer is enough.
+  const oursNamed = real.map(ourCase).filter(Boolean);
+  const outsideNamed = real
+    .filter((item) => !ourCase(item))
     .slice(0, MAX_NAMED);
   const [picked, read] = await Promise.all([
-    picks.then(
-      (cases) => ({ cases }),
-      (error) => ({ cases: [], error }),
-    ),
+    picks.catch((error) => ({ cases: [], error })),
     readAll(
       outsideNamed.map((item) => ({
         load: () => findDecision(item, deadline),
@@ -289,7 +297,7 @@ export async function findCases({
 
   const allowed = (item) => passesFilters(item, filters);
   let cases = [
-    ...picked.cases.map(fromCorpus),
+    ...[...new Set([...picked.cases, ...oursNamed])].map(fromCorpus),
     ...read.kept.filter(isNew),
   ].filter(allowed);
   let failed = read.failed + (picked.error ? 1 : 0);
@@ -297,7 +305,9 @@ export async function findCases({
   const terms = (Array.isArray(suggestions) ? suggestions : [])
     .map((s) => s?.term)
     .filter((term) => typeof term === "string" && term.trim());
-  const searchUsed = cases.length === 0 && terms.length > 0;
+  // With no question to answer, a search only turns up cases about something else.
+  const searchUsed =
+    cases.length === 0 && terms.length > 0 && !picked.asksNothing;
   let searched = 0;
   if (searchUsed) {
     try {
