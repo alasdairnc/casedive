@@ -11,13 +11,16 @@ Off by default. Set `CASE_FINDER=on` to use it. Code: `api/_caseFinder.js`,
 
 1. Claude Sonnet 5.6 writes the answer and names cases it knows. At the same
    time Claude Haiku 5.5 reads our curated list and picks up to 3 that apply.
+   Cases from our list that Sonnet names are kept too, after Haiku's picks.
 2. Each case Sonnet named that isn't in our list is looked up in
    [A2AJ](https://a2aj.ca), a free index of Canadian decisions. The name, court
    and year all have to match a real decision, or the case is dropped.
 3. Haiku reads the judges' own reasons and says whether a lawyer would rely on
    that case here. If it says no, or can't answer, the case is dropped.
 4. Only if nothing is left, Sonnet's legal search terms are run against A2AJ and
-   the top 3 hits are read the same way.
+   the top 3 hits are read the same way. This is skipped when Haiku finds no
+   legal question: the scenario is too vague, or someone only reports being the
+   victim of a crime.
 5. Up to 3 cases are shown: ours first, then the others.
 
 If Sonnet fails, today's model answers. If the finder fails, today's rules pick
@@ -99,26 +102,32 @@ check that it refuses them.
 
 ### Results, 24 December 2026
 
-All 143 scenarios, on the subscription:
+All 164 scenarios, on the subscription:
 
 | Check | Result | Target |
 | --- | --- | --- |
-| Right case shown | 84 of 87 | 9 in 10 |
-| Best case shown | 78 of 87 | none set |
+| Right case shown | 95 of 97 | 9 in 10 |
+| Best case shown | 89 of 97 | none set |
 | Look-alikes refused | 16 of 16 | all but 1 |
-| Scenarios with a case the key calls wrong | 3 | 0 |
+| Scenarios with a case the key calls wrong | 2 | 0 |
 
-- One of the 3 is a real mistake: R v Stewart, on confidential information, for
-  a stolen chair. The other two are copyright and tribunal questions, which the
-  key treats as out of scope because the tool was criminal law only.
-- 106 of the 222 cases shown aren't in the key. Claude read them against their
-  questions, not a person. Most fit. Seven don't: Golden and Hunter for an
-  employer's locker search, Mann for a concert guard, Jackman for airline staff,
-  Russell for a towed car, Steele for a robbery victim, and O'Brien for a vague
-  question. The last four came from the keyword search in step 4, which showed a
-  case for 12 scenarios.
-- The prompt for picking from our list was chosen using these scenarios, so
-  expect new questions to do somewhat worse.
+- The 2 are copyright and tribunal questions. The key treats them as out of
+  scope because the tool was criminal law only. The cases shown do fit them.
+- The run before this one, on 143 scenarios, scored 84 of 87 and showed seven
+  off-topic cases, such as police search cases for an employer's locker search.
+  The key now counts those seven as wrong, and none came back. On the same 87
+  scenarios the score is now 85.
+- The 2 misses: a therapist who told the police (nothing shown), and a teacher
+  who read a student's phone (R v Marakah, about police and text messages).
+- 102 of the 247 cases shown aren't in the key. Claude read them against their
+  questions using the summaries, not the decisions. Most fit. The weakest are
+  R v Théroux for a stolen phone and credit card, Turcotte v Lewis for suing the
+  man who threw a punch, R v Asante-Mensah for a bouncer, Filice v Complex
+  Services for a firing over a breath test, R v Fearon for a car search, and R v
+  Marakah above.
+- 67 scenarios have no answer in the key, and 43 of them showed nothing.
+- The prompts were adjusted using these scenarios, including the 21 added for
+  this fix, so expect new questions to do somewhat worse.
 
 ## Before turning it on
 
@@ -140,5 +149,5 @@ All 143 scenarios, on the subscription:
   least 40 searches an hour. Past the limit, only our own list is used until
   A2AJ allows more. Ask A2AJ for a higher limit before promoting the site.
 - About 3 cents a search uncached, against under 1 cent today, and slower:
-  a median of 15 seconds against 10 in the December 2026 test.
+  a median of 14 seconds in the December 2026 test, against 10 in an earlier one.
 - No lawyer has checked the answer key.
