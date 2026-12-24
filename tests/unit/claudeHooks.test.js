@@ -60,7 +60,10 @@ describe("Claude Code hooks", () => {
     "gh pr merge 12 --auto --squash",
     "gh api -X PUT repos/o/r/pulls/12/merge",
     "gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge -f merge_method=squash",
+    "gh api -X PUT \\\n  repos/o/r/pulls/12/merge",
+    "gh api graphql -f query='\nmutation { mergePullRequest(input: {}) { clientMutationId } }'",
     "git push origin main",
+    "git push \\\n  origin main",
     "git push origin HEAD:main",
     "git push origin HEAD:refs/heads/main",
   ])("blocks %s in the cloud only", (command) => {

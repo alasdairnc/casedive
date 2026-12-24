@@ -4,7 +4,8 @@
 // It only reads the command's text, so it catches mistakes, not deliberate evasion.
 import { readPayload, commandFrom } from './_lib.mjs';
 
-const cmd = commandFrom(await readPayload());
+// Join lines wrapped with a backslash, so a wrapped command reads as one line.
+const cmd = commandFrom(await readPayload()).replace(/\\\r?\n/g, ' ');
 
 // `git`, any global options (-C dir, -c key=val, --no-pager), then the subcommand
 // and the rest of that one command.
@@ -35,7 +36,9 @@ const dangerous = [
 if (process.env.CLAUDE_CODE_REMOTE === 'true') {
   dangerous.push(
     [/\bgh\s+pr\s+merge\b/, 'merging deploys the live site; leave the PR open'],
-    [/\bgh\s+api\b[^;&|\n]*(?:\/(?:auto[_-])?merges?\b|mergePullRequest|enablePullRequestAutoMerge)/, 'merging deploys the live site; leave the PR open'],
+    [/\bgh\s+api\b[^;&|\n]*\/(?:auto[_-])?merges?\b/, 'merging deploys the live site; leave the PR open'],
+    // A GraphQL query often spans several lines.
+    [/\bgh\s+api\b[\s\S]*(?:mergePullRequest|enablePullRequestAutoMerge)/, 'merging deploys the live site; leave the PR open'],
     [git('push', `${ARGS}[\\s:](?:refs/heads/)?main${END}`), 'main deploys the live site; push a branch'],
   );
 }
