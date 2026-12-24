@@ -59,6 +59,7 @@ describe("Claude Code hooks", () => {
   it.each([
     "gh pr merge 12 --auto --squash",
     "gh api -X PUT repos/o/r/pulls/12/merge",
+    "gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge -f merge_method=squash",
     "git push origin main",
     "git push origin HEAD:main",
     "git push origin HEAD:refs/heads/main",

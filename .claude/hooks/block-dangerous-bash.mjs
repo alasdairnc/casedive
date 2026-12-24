@@ -35,7 +35,7 @@ const dangerous = [
 if (process.env.CLAUDE_CODE_REMOTE === 'true') {
   dangerous.push(
     [/\bgh\s+pr\s+merge\b/, 'merging deploys the live site; leave the PR open'],
-    [/\bgh\s+api\b[^;&|\n]*(?:\/merges?\b|mergePullRequest|enablePullRequestAutoMerge)/, 'merging deploys the live site; leave the PR open'],
+    [/\bgh\s+api\b[^;&|\n]*(?:\/(?:auto[_-])?merges?\b|mergePullRequest|enablePullRequestAutoMerge)/, 'merging deploys the live site; leave the PR open'],
     [git('push', `${ARGS}[\\s:](?:refs/heads/)?main${END}`), 'main deploys the live site; push a branch'],
   );
 }
