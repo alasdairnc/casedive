@@ -87,14 +87,19 @@ npm run eval:case-finder -- --limit 5
 
 Runs the labelled scenarios through the real code and scores the cases shown.
 It never runs in CI. Drop `--limit` for all of them. Progress is saved after
-every scenario, so running the same command again carries on from there. Add
-`--via api` to use the API key; it stops at `--max-usd` (default 5).
+every scenario, so running the same command again carries on from there. It
+stops when the subscription or A2AJ's hourly limit runs out. Add `--via api` to
+use the API key; it stops at `--max-usd` (default 5).
+
+It also gives Haiku some look-alike cases that don't answer the question, to
+check that it refuses them.
 
 ## Before turning it on
 
 1. Full evaluation: no wrong case shown, at least 9 in 10 of the scenarios that
-   have an answer show it, and at most 1 in 10 of the ones that don't show one.
-2. Someone reads every case shown that isn't in the answer key.
+   have an answer show it, and no more than 1 look-alike let through.
+2. Someone reads every case shown that isn't in the answer key, including the
+   ones shown for questions the key has no answer to.
 3. Update `public/privacy.html`: search terms and case names go to A2AJ.
 4. Settle the BC question above.
 5. Set `CASE_FINDER=on` on a Vercel preview, try 10 searches, then production.
@@ -104,6 +109,10 @@ every scenario, so running the same command again carries on from there. Add
 
 - A2AJ has no Quebec, Alberta, Saskatchewan, Manitoba or New Brunswick courts.
   Cases from there show only if they are in our list.
+- A2AJ allows 1,000 requests an hour and 5,000 a day per address, and forbids
+  systematic scraping. One search makes at most 25, so there is room for at
+  least 40 searches an hour. Past the limit, only our own list is used until
+  A2AJ allows more. Ask A2AJ for a higher limit before promoting the site.
 - About 3 cents a search uncached, against under 1 cent today, and slower:
   a median of 15 seconds against 10 in the December 2026 test.
 - That test was 16 questions with an answer key no lawyer has checked.

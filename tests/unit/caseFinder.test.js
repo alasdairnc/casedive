@@ -129,6 +129,23 @@ describe("findDecision", () => {
   });
 });
 
+describe("A2AJ's request limit", () => {
+  it("stops asking once A2AJ says it is over the limit", async () => {
+    vi.resetModules();
+    const fresh = await import("../../api/_a2aj.js");
+    const limited = vi.fn(
+      async () =>
+        new Response("{}", { status: 429, headers: { "retry-after": "3600" } }),
+    );
+    vi.stubGlobal("fetch", limited);
+    const look = () =>
+      fresh.findDecision({ citation: "R v Cody, 2017 SCC 31" }, soon());
+    await expect(look()).rejects.toThrow("429");
+    await expect(look()).rejects.toThrow("request limit");
+    expect(limited).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("pickFromCorpus", () => {
   it("keeps only IDs that are on the list, 3 at most", async () => {
     claude = () => ({ corpus_cases: ["C2", "C9999", "C1", "C2", "C3", "C4"] });

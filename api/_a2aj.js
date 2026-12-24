@@ -29,13 +29,22 @@ const MAX_RESPONSE_BYTES = 3_000_000;
 const SEARCH_TERMS = 3;
 const SEARCH_HITS_PER_TERM = 5;
 
+// A2AJ allows 1,000 requests an hour and 5,000 a day per address. When it says
+// stop, this instance stays away for as long as it asks.
+let pausedUntil = 0;
+
 async function request(path, params, deadline) {
+  if (Date.now() < pausedUntil) throw new Error("A2AJ: over the request limit");
   const timeoutMs = Math.min(A2AJ_TIMEOUT_MS, deadline - Date.now());
   if (timeoutMs <= 0) throw new Error("A2AJ: out of time");
   const response = await fetch(
     `${A2AJ_BASE_URL}/${path}?${new URLSearchParams(params)}`,
     { signal: AbortSignal.timeout(timeoutMs) },
   );
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get("retry-after")) || 60;
+    pausedUntil = Date.now() + Math.min(seconds, 3600) * 1000;
+  }
   if (!response.ok) throw new Error(`A2AJ: HTTP ${response.status}`);
   if (Number(response.headers.get("content-length")) > MAX_RESPONSE_BYTES) {
     throw new Error("A2AJ: response too large");
