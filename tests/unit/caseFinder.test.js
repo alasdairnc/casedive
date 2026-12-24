@@ -147,14 +147,50 @@ describe("A2AJ's request limit", () => {
 });
 
 describe("pickFromCorpus", () => {
-  it("keeps only IDs that are on the list, 3 at most", async () => {
-    claude = () => ({ corpus_cases: ["C2", "C9999", "C1", "C2", "C3", "C4"] });
+  const nameOf = (c) => `${c.title}, ${c.citation}`;
+  const [first, second, third, fourth] = MASTER_CASE_LAW_DB;
+
+  it("keeps only cases that are on the list, 3 at most", async () => {
+    claude = () => ({
+      corpus_cases: [
+        nameOf(second),
+        "R. v. Ruzic, 2001 SCC 24",
+        nameOf(first),
+        nameOf(second),
+        nameOf(third),
+        nameOf(fourth),
+      ],
+    });
+    expect(await pickFromCorpus(base())).toEqual([second, first, third]);
+  });
+
+  it("finds every case on the list by its own name", async () => {
+    for (const entry of MASTER_CASE_LAW_DB) {
+      claude = () => ({ corpus_cases: [nameOf(entry)] });
+      expect(await pickFromCorpus(base())).toEqual([entry]);
+    }
+  });
+
+  it("takes a short name, and drops anything unclear", async () => {
+    claude = () => ({ corpus_cases: ["Marakah", "R v", "C4", "", null, 7] });
     const picks = await pickFromCorpus(base());
-    expect(picks).toEqual([1, 0, 2].map((i) => MASTER_CASE_LAW_DB[i]));
+    expect(picks.map((c) => c.title)).toEqual(["R. v. Marakah"]);
+  });
+
+  // The example answer once held a real ID, and that case was then shown for
+  // unrelated scenarios.
+  it("names no real case in its instructions", async () => {
+    await pickFromCorpus(base());
+    const system = sent.claude[0].system.map((b) => b.text).join("");
+    const instructions = system.split("CASE LIST")[0];
+    expect(instructions).toContain('"corpus_cases": []');
+    for (const entry of MASTER_CASE_LAW_DB) {
+      expect(instructions).not.toContain(entry.title);
+    }
   });
 
   it("fails on a reply that was cut off", async () => {
-    claude = () => ({ corpus_cases: ["C1"], stop: "max_tokens" });
+    claude = () => ({ corpus_cases: [], stop: "max_tokens" });
     await expect(pickFromCorpus(base())).rejects.toThrow("max_tokens");
   });
 

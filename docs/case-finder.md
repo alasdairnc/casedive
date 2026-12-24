@@ -91,6 +91,9 @@ every scenario, so running the same command again carries on from there. It
 stops when the subscription or A2AJ's hourly limit runs out. Add `--via api` to
 use the API key; it stops at `--max-usd` (default 5).
 
+Read the "to read by hand" list as well as the scores. A case that isn't in the
+answer key never counts as wrong, so off-topic picks show up only there.
+
 It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 

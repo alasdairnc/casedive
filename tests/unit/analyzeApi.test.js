@@ -1548,6 +1548,7 @@ describe("analyze with the case finder", () => {
   const SCENARIO = "My trial has been delayed for three years.";
   const WRITER = "claude-sonnet-5-6";
   const READER = "claude-haiku-5-5";
+  const PICKED = '{"issue": "exclusion", "corpus_cases": ["R v Grant"]}';
   const redisStore = () => ({
     get: vi.fn().mockResolvedValue(null),
     setex: vi.fn().mockResolvedValue("OK"),
@@ -1603,7 +1604,7 @@ describe("analyze with the case finder", () => {
   });
 
   it("shows what it picked, without the old rules, and caches it", async () => {
-    mockModels({ [READER]: '{"corpus_cases": ["C1"]}' });
+    mockModels({ [READER]: PICKED });
     const res = await search();
     expect(res.statusCode).toBe(200);
     expect(res.body.case_law).toHaveLength(1);
@@ -1618,7 +1619,7 @@ describe("analyze with the case finder", () => {
     ["unreadable JSON", "Sorry, I can't help."],
     ["a timeout", new DOMException("timed out", "TimeoutError")],
   ])("lets today's model answer when Sonnet gives %s", async (_why, reply) => {
-    mockModels({ [WRITER]: reply, [READER]: '{"corpus_cases": ["C1"]}' });
+    mockModels({ [WRITER]: reply, [READER]: PICKED });
     const res = await search();
     expect(res.statusCode).toBe(200);
     expect(modelsCalled()).toContain("claude-haiku-4-5-20251001");

@@ -35,6 +35,8 @@ export const CASE_FINDER_READER = {
   effort: "low",
   timeoutMs: 15_000,
 };
+// Picking from the whole list needs more thought than reading one decision.
+export const CASE_FINDER_PICKER_EFFORT = "medium";
 export const A2AJ_BASE_URL = "https://api.a2aj.ca";
 export const A2AJ_TIMEOUT_MS = 6_000;
 
