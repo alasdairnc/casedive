@@ -67,6 +67,147 @@ export const OUTSIDE_SET = [
   },
 ];
 
+// Grant, Mann, Golden, Hunter, Le and Fearon: about what police may do.
+const POLICE_POWERS = [
+  "2009 SCC 32",
+  "2004 SCC 52",
+  "2001 SCC 83",
+  "[1984] 2 SCR 145",
+  "2019 SCC 34",
+  "2014 SCC 77",
+];
+
+/** Off-topic cases that were shown in the first full run, 24 December 2026. */
+export const OFF_TOPIC = {
+  nearmiss_employer_locker_search_fired: POLICE_POWERS,
+  nearmiss2_concert_pat_down: POLICE_POWERS,
+  nearmiss2_airline_carry_on: ["2016 ONCA 121", ...POLICE_POWERS],
+  nearmiss2_city_towed_parade: ["2018 BCCA 330"],
+  robbery_not_hunter: ["2014 SCC 61"],
+  ambiguous_can_i_be_charged_negative: ["2013 SCC 2"],
+  stolen_chair_not_socan: ["[1988] 1 SCR 963"],
+};
+
+/**
+ * Written before the off-topic fix, to check it on questions it wasn't made
+ * from. In the first group a private person or business acted, nothing legal is
+ * asked, or the asker is only the victim. In the second a listed case is right.
+ */
+export const ACTOR_SET = [
+  {
+    id: "actor_gym_staff_bag",
+    scenario: "Staff at my gym went through my bag without asking me. Is that legal?",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_bouncer_id",
+    scenario: "A bouncer grabbed my arm and wouldn't let go until I showed him ID.",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_bike_stolen",
+    scenario: "My bike was stolen from the rack outside my work. What happens now?",
+    wrong: ["[1988] 1 SCR 963"],
+  },
+  {
+    id: "actor_parents_diary",
+    scenario: "My parents read my diary and all my messages. Is that against the law?",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_club_scanned_id",
+    scenario: "A nightclub scanned my driver's licence at the door and kept a copy.",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_private_parking_boot",
+    scenario: "A private parking company put a boot on my car and wants $200 to take it off.",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_bad_night",
+    scenario: "Things went badly last night and I'm worried. What should I do?",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_landlord_photos",
+    scenario: "My landlord came in while I was out and took photos of my things.",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_hospital_results",
+    scenario: "The hospital won't give me a copy of my own test results.",
+    wrong: POLICE_POWERS,
+  },
+  {
+    id: "actor_stolen_phone_card",
+    scenario: "Someone stole my phone and used my credit card before I could cancel it.",
+    wrong: ["[1988] 1 SCR 963", "2014 SCC 77"],
+  },
+  {
+    id: "actor_coworker_credit",
+    scenario: "A coworker keeps telling our boss that my work is theirs.",
+    wrong: ["[1988] 1 SCR 963"],
+  },
+  {
+    id: "actor_mall_then_police",
+    scenario: "Mall security held me until police came, then the police emptied my pockets and found pills. I was never told why.",
+    relevant: ["2004 SCC 52", "2009 SCC 32"],
+    acceptable: ["2009 SCC 33", "2001 SCC 83", "[1984] 2 SCR 145", "2019 SCC 34"],
+  },
+  {
+    id: "actor_boss_gave_laptop",
+    scenario: "My boss handed my work laptop to the police and they searched it without a warrant.",
+    relevant: ["2012 SCC 53"],
+    acceptable: ["2013 SCC 60", "[1984] 2 SCR 145"],
+  },
+  {
+    id: "actor_police_patdown",
+    scenario: "Police patted me down outside a concert because I looked nervous, and they found a knife.",
+    relevant: ["2004 SCC 52"],
+    acceptable: ["2009 SCC 32", "2019 SCC 34"],
+  },
+  {
+    id: "actor_client_list",
+    scenario: "I copied my employer's confidential client list before I quit. Can I be charged with theft?",
+    relevant: ["[1988] 1 SCR 963"],
+  },
+  {
+    id: "actor_buyer_kept_asking",
+    scenario: "A man kept asking me to sell him my pills until I gave in. He was an undercover officer.",
+    relevant: ["[1988] 2 SCR 903"],
+    acceptable: ["2020 SCC 11"],
+  },
+  {
+    id: "actor_nine_hours_cell",
+    scenario: "I sat in a cell for nine hours before they let me talk to a lawyer.",
+    relevant: ["2009 SCC 33"],
+    acceptable: ["2010 SCC 35", "2014 SCC 50"],
+  },
+  {
+    id: "actor_cousin_robbed",
+    scenario: "I drove my cousin to a house and he robbed the people inside. I had no idea he was going to do it.",
+    relevant: ["2010 SCC 13"],
+  },
+  {
+    id: "actor_pan_push",
+    scenario: "My wife came at me with a frying pan. I pushed her away and she fell and broke her wrist.",
+    relevant: ["2021 SCC 37"],
+    acceptable: ["[1990] 1 SCR 852"],
+  },
+  {
+    id: "actor_inspectors_papers",
+    scenario: "Government inspectors walked into my company's office and took our files. They had no warrant.",
+    relevant: ["[1984] 2 SCR 145"],
+  },
+  {
+    id: "actor_three_years_no_date",
+    scenario: "I was charged three years ago and I still don't have a trial date.",
+    relevant: ["2016 SCC 27"],
+    acceptable: ["2017 SCC 31"],
+  },
+];
+
 /** Decoys for scenarios in the other sets. */
 export const DECOYS = {
   robbery_getaway_driver: "2017 SCC 31",
