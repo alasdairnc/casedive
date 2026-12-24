@@ -378,6 +378,25 @@ describe("partiesMatch", () => {
   it("returns true for case-insensitive match", () => {
     expect(partiesMatch("R v JORDAN", "R v jordan 2016")).toBe(true);
   });
+
+  // "R v AM" used to match every title, so a wrong number passed as verified.
+  it.each(["R v AM", "R v A.M.", "R v M(A)", "R v Ng"])(
+    "does not match %s to someone else's case",
+    (parties) => {
+      expect(partiesMatch(parties, "R v Cody")).toBe(false);
+    },
+  );
+
+  it.each([
+    ["R v AM", "R. v. A.M."],
+    ["R v M (MR)", "R. v. M. (M.R.)"],
+    ["R v MRM", "R. v. M. (M.R.)"],
+    ["R v Ng", "R. v. Charles Ng"],
+    ["AB v CD", "A.B. v. C.D."],
+    ["R v KV", "R. v. V. (K.)"],
+  ])("matches %s to %s", (parties, title) => {
+    expect(partiesMatch(parties, title)).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------
