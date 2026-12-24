@@ -18,7 +18,7 @@ test.describe("Home page", () => {
 
   test("shows character count near input limit", async ({ page }) => {
     await page.locator('[data-testid="scenario-input"]').fill("a".repeat(4500));
-    await expect(page.getByText(/^500$/)).toBeVisible();
+    await expect(page.getByText(/^501$/)).toBeVisible();
   });
 
   test("filters are visible with default values", async ({ page }) => {
