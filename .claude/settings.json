@@ -7,7 +7,16 @@
       "Bash(npm run setup)",
       "Bash(npm run setup -- --dry-run)",
       "Bash(npm test)",
-      "Bash(npm run test:*)",
+      "Bash(bash scripts/check.sh)",
+      "Bash(npm run lint)",
+      "Bash(npm run test:unit)",
+      "Bash(npm run test:component)",
+      "Bash(npm run test:coverage)",
+      "Bash(npm run test:security)",
+      "Bash(npm run test:guardrails)",
+      "Bash(npm run test:retrieval-failures)",
+      "Bash(npm run eval:retrieval-gold)",
+      "Bash(npm run shots)",
       "Bash(npm run build)",
       "Bash(npm run dev)",
       "Bash(npm run dev:api)",
@@ -17,18 +26,70 @@
       "Bash(npm run security:scan:all)",
       "Bash(npm run security:hooks)",
       "Bash(npx playwright install*)",
-      "Bash(node scripts/*)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git show*)",
-      "Bash(git branch*)",
+      "Bash(git branch --show-current)",
       "Bash(git fetch*)",
       "Bash(git add*)",
-      "Bash(git commit*)",
-      "Bash(git config core.hooksPath*)"
+      "Bash(git commit*)"
     ],
     "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.retrieval-health-token)",
+      "Read(/.vercel/**)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/tests/acceptance/**)",
+      "Edit(/tests/unit/claudeHooks.test.js)",
+      "Bash(git push origin main)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(git push --delete *)",
+      "Bash(git push * --delete *)",
+      "Bash(git branch -D *)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh secret *)",
+      "Bash(npm publish*)",
+      "Bash(vercel)",
+      "Bash(vercel --*)",
+      "Bash(vercel deploy*)",
+      "Bash(vercel redeploy*)",
+      "Bash(vercel promote*)",
+      "Bash(vercel rollback*)",
+      "Bash(vercel remove*)",
+      "Bash(vercel rm *)",
+      "Bash(vercel env *)",
+      "Bash(vercel alias *)",
+      "Bash(vercel domains *)",
+      "Bash(npx vercel*)",
+      "Bash(supabase *)",
+      "Bash(npx supabase*)",
+      "Bash(psql *)",
+      "Bash(redis-cli *)",
+      "mcp__*__merge_pull_request",
+      "mcp__*__enable_pr_auto_merge",
+      "mcp__*__create_deployment",
+      "mcp__*__request_promote",
+      "mcp__*__request_rollback",
+      "mcp__*__assign_alias",
+      "mcp__*__start_rolling_release",
+      "mcp__*__approve_rolling_release_stage",
+      "mcp__*__complete_rolling_release",
+      "mcp__*__create_project_env",
+      "mcp__*__edit_project_env",
+      "mcp__*__get_project_env",
+      "mcp__*__filter_project_envs",
+      "mcp__*__add_project_domain",
+      "mcp__*__replace_domain_dns_records",
+      "mcp__*__update_project",
+      "mcp__*__pause_project",
       "Bash(rm -rf *)",
       "Bash(git push --force*)",
       "Bash(git reset --hard*)",
@@ -58,7 +119,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/precompact-context.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/precompact-context.mjs"],
             "statusMessage": "Saving compaction context..."
           }
         ]
@@ -70,7 +132,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/block-protected-writes.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-protected-writes.mjs"]
           }
         ]
       },
@@ -79,7 +142,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/block-dangerous-bash.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block-dangerous-bash.mjs"]
           }
         ]
       }
@@ -90,12 +154,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/post-edit-reviews.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/post-edit-reviews.mjs"],
             "statusMessage": "Checking review triggers..."
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/js-syntax-check.mjs",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/js-syntax-check.mjs"],
             "statusMessage": "Checking JS syntax..."
           }
         ]
@@ -106,7 +172,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/stop-sensitive-check.mjs"
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-sensitive-check.mjs"]
+          },
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
+            "statusMessage": "Running scripts/check.sh in cloud sessions..."
           }
         ]
       }

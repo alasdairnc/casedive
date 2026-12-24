@@ -13,7 +13,8 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 
 ## Testing
 
-- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component and guardrails on every PR, but not E2E. Don't re-run passing tests
+- `bash scripts/check.sh` is the test command: lint, build, unit and component tests, and the retrieval corpus, with no keys needed. CI and the cloud Stop hook run it too, so it decides what passes
+- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component, guardrails and E2E in all three browsers on every PR. Don't re-run passing tests
 - Copy, colour and spacing changes need lint and one look, not tests. Don't benchmark or compare old and new unless I ask
 - Retrieval, filter, auth and data-shape changes are the exception: check as much as you need to. Run `npm run eval:retrieval-gold` before and after a retrieval change, and the full unit suite after changing a data shape or API contract
 - Add a regression test when fixing a bug
@@ -39,9 +40,18 @@ All scripts are in `package.json`. The ones with a catch:
 - New endpoints need rate limiting, input validation and security headers
 - Use real Canadian legal citations only. People may rely on them
 - Keep the grouped response schema: `criminal_code`, `case_law`, `civil_law`, `charter`
-- Never commit `.env` or secrets, and don't push without my explicit instruction
+- Never commit `.env` or secrets, and don't push without my explicit instruction, because every pushed branch gets a Vercel preview. In a cloud session, being given the task is that instruction, for its own branch only
 - Workflows that spend Claude tokens are off by default: opt-in, with concurrency cancel and a precheck that skips low-value runs
 - Pin major versions; don't auto-bump. Verify the build after any dependency change
+
+## Cloud sessions
+
+These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
+
+- Open the PR and stop. Don't merge it or turn on auto-merge: merging to `main` deploys casedive.ca, and I read cloud PRs first
+- Don't use live services or real keys, or run anything in `supabase/`. User data can't be brought back
+- Don't loosen, skip or delete a check to get a pass. If a check is wrong or you're blocked, leave it failing and say so in the PR, because a false green is worse than an unfinished task
+- gitleaks and the git-ignored agents, rules and skills aren't there. The Secret Scan job on the PR covers gitleaks. Where a hook names a missing reviewer, say in the PR that it didn't run
 
 ## Gotchas
 
@@ -95,7 +105,7 @@ Work inline. Each subagent starts cold and loses this conversation's context, so
 
 One exception: UI or copy that visitors will see gets `/polish <screen>`, which runs one `fresh-critic` (two rounds at most). Skip it for one-line changes. Check any agent's objection against the code before acting on it.
 
-`.claude/{agents,rules,skills}` are git-ignored because the repo is public. A fresh clone won't have them: copy them from the main checkout (`.worktreeinclude` does this for new worktrees) and never force-add them. If you add a skill or agent, reference it from a hook, a rule or a workflow.
+`.claude/{agents,rules,skills}` are git-ignored because the repo is public, except `.claude/skills/verify/`, which cloud sessions need. A fresh clone won't have them: copy them from the main checkout (`.worktreeinclude` does this for new worktrees) and never force-add the rest. If you add a skill or agent, reference it from a hook, a rule or a workflow.
 
 ## Docs
 

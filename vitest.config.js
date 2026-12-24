@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // scripts/check.sh sets this, so tests never see real values.
+  envDir: process.env.IGNORE_ENV_FILES ? false : undefined,
   test: {
     include: ["tests/unit/**/*.test.{js,jsx}"],
     environment: "node",
