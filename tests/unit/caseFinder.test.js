@@ -57,7 +57,7 @@ afterEach(() => vi.unstubAllGlobals());
 const soon = () => Date.now() + 10_000;
 const base = () => ({
   scenario: "My trial has been delayed for three years.",
-  picks: Promise.resolve([]),
+  picks: Promise.resolve({ cases: [] }),
   apiKey: "k",
   deadline: soon(),
 });
@@ -161,20 +161,20 @@ describe("pickFromCorpus", () => {
         nameOf(fourth),
       ],
     });
-    expect(await pickFromCorpus(base())).toEqual([second, first, third]);
+    expect((await pickFromCorpus(base())).cases).toEqual([second, first, third]);
   });
 
   it("finds every case on the list by its own name", async () => {
     for (const entry of MASTER_CASE_LAW_DB) {
       claude = () => ({ corpus_cases: [nameOf(entry)] });
-      expect(await pickFromCorpus(base())).toEqual([entry]);
+      expect((await pickFromCorpus(base())).cases).toEqual([entry]);
     }
   });
 
   it("takes a short name, and drops anything unclear", async () => {
     claude = () => ({ corpus_cases: ["Marakah", "R v", "C4", "", null, 7] });
     const picks = await pickFromCorpus(base());
-    expect(picks.map((c) => c.title)).toEqual(["R. v. Marakah"]);
+    expect(picks.cases.map((c) => c.title)).toEqual(["R. v. Marakah"]);
   });
 
   // The example answer once held a real ID, and that case was then shown for
@@ -187,6 +187,15 @@ describe("pickFromCorpus", () => {
     for (const entry of MASTER_CASE_LAW_DB) {
       expect(instructions).not.toContain(entry.title);
     }
+  });
+
+  it.each([
+    ["", true],
+    ["trial delay", false],
+    [undefined, false],
+  ])("reads issue %j as asking nothing: %s", async (issue, asksNothing) => {
+    claude = () => ({ issue, corpus_cases: [] });
+    expect(await pickFromCorpus(base())).toEqual({ cases: [], asksNothing });
   });
 
   it("fails on a reply that was cut off", async () => {
@@ -235,7 +244,7 @@ describe("findCases", () => {
     const ours = MASTER_CASE_LAW_DB[0];
     const { cases, meta } = await findCases({
       ...base(),
-      picks: Promise.resolve([ours]),
+      picks: Promise.resolve({ cases: [ours] }),
       named,
     });
     expect(cases.map((c) => c.citation)).toEqual([ours.citation, "2017 SCC 31"]);
@@ -247,6 +256,31 @@ describe("findCases", () => {
         "https://www.canlii.org/en/ca/scc/doc/2017/2017scc31/2017scc31.html",
     });
     expect(meta).toMatchObject({ fallbackSearchUsed: false, upstreamErrors: 0 });
+  });
+
+  // The picker sometimes misses a case the writer named, and it was then lost.
+  it("keeps a listed case the writer named, after the picks and only once", async () => {
+    const [ours, other] = MASTER_CASE_LAW_DB;
+    const { cases } = await findCases({
+      ...base(),
+      picks: Promise.resolve({ cases: [ours] }),
+      named: [other, ours].map((c) => ({ citation: `${c.title}, ${c.citation}` })),
+    });
+    expect(cases.map((c) => c.citation)).toEqual([ours.citation, other.citation]);
+    expect(sent.a2aj).toEqual([]);
+  });
+
+  it("doesn't search when no legal question is asked", async () => {
+    a2aj = () => [row()];
+    claude = applies;
+    const { cases, meta } = await findCases({
+      ...base(),
+      picks: Promise.resolve({ cases: [], asksNothing: true }),
+      suggestions: [{ term: '"theft"' }],
+    });
+    expect(cases).toEqual([]);
+    expect(meta.fallbackSearchUsed).toBe(false);
+    expect(sent.a2aj).toEqual([]);
   });
 
   it("searches only when nothing else was found", async () => {

@@ -57,10 +57,13 @@ const set = async (file, name) => (await import(`../tests/unit/${file}.js`))[nam
 
 // ── Scenarios ────────────────────────────────────────────────────────────────
 
-const { DECOYS, OUTSIDE_LABELS, OUTSIDE_SET } = await import("../tests/unit/caseFinderSet.js");
+const { ACTOR_SET, DECOYS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await import(
+  "../tests/unit/caseFinderSet.js"
+);
 const failureSet = await set("retrievalFailureSet", "RETRIEVAL_FAILURE_SET");
 const scenarios = [
   ...OUTSIDE_SET,
+  ...ACTOR_SET,
   ...(await set("retrievalHomepageSet", "RETRIEVAL_HOMEPAGE_SET")),
   ...(await set("retrievalGoldSet", "RETRIEVAL_GOLD_SET")),
   ...(await set("retrievalHeldOutSet", "RETRIEVAL_HELD_OUT_SET")),
@@ -73,7 +76,7 @@ const scenarios = [
   scenario: s.scenario,
   relevant: s.relevant || [],
   acceptable: [...(s.acceptable || []), ...(OUTSIDE_LABELS[s.id] || [])],
-  wrong: s.wrong || [],
+  wrong: [...(s.wrong || []), ...(OFF_TOPIC[s.id] || [])],
   decoy: s.decoy || DECOYS[s.id],
 }));
 
