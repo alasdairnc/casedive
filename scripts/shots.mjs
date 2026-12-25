@@ -8,7 +8,8 @@
  *   npm run shots -- --out tmp/before # another folder
  *
  * Needs no API keys: /api/analyze and /api/verify are answered from the E2E fixture.
- * Uses the dev server on :5173 if one is running, otherwise starts one and stops it after.
+ * Uses this checkout's dev server if one is running, otherwise starts one and stops it after.
+ * The port is 5173, or its own in a git worktree (see _browserEnv.mjs). E2E_PORT overrides it.
  * Also reports sideways scrolling, text under 12px and page errors. Those are hints:
  * someone still has to look at the pictures.
  */
@@ -18,8 +19,10 @@ import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { analyzeResponse } from '../tests/e2e/helpers/analyzeFixture.js';
 import { openNavMenuIfCollapsed } from '../tests/e2e/helpers/nav.js';
+import { chromiumFallback, devPort } from './_browserEnv.mjs';
 
-const URL = 'http://localhost:5173';
+const PORT = devPort();
+const URL = `http://localhost:${PORT}`;
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
   const i = args.indexOf(name);
@@ -84,20 +87,26 @@ const isUp = () =>
 
 async function ensureServer() {
   if (await isUp()) return null;
-  const child = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', '5173', '--strictPort'], {
-    stdio: 'ignore',
-  });
+  // --bypass-lock: Vite would refuse to start just after an E2E run stopped its server.
+  const child = spawn(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort', '--bypass-lock'],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => (output += chunk));
   for (let i = 0; i < 60; i++) {
     if (await isUp()) return child;
+    if (child.exitCode !== null) throw new Error(`The dev server stopped:\n${output}`);
     await new Promise((r) => setTimeout(r, 500));
   }
   child.kill();
-  throw new Error('The dev server did not start on :5173 within 30 seconds.');
+  throw new Error(`The dev server did not start on :${PORT} within 30 seconds.`);
 }
 
 async function launch() {
   try {
-    return await chromium.launch();
+    return await chromium.launch({ executablePath: chromiumFallback(chromium.executablePath()) });
   } catch {
     // Bundled browser missing (common right after a Playwright bump): use installed Chrome.
     return chromium.launch({ channel: 'chrome' });
