@@ -31,6 +31,7 @@
     "caselaw:curate": "npm run expand:caselaw",
     "test:retrieval-failures": "node scripts/evaluate-retrieval-failures.js",
     "eval:retrieval-gold": "node scripts/evaluate-retrieval-gold.js",
+    "eval:workflow": "node scripts/evaluate-workflow.js",
     "eval:case-finder": "node --env-file-if-exists=.env scripts/evaluate-case-finder.mjs",
     "eval:open-search": "node scripts/evaluate-open-search.mjs",
     "test:retrieval-failures:baseline": "node scripts/evaluate-retrieval-failures.js --baseline",
