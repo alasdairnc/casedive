@@ -498,8 +498,8 @@ function AppInner() {
           paddingBottom: 48,
         }}
       >
-        {/* Always here, because screen readers skip a status added with its text. */}
-        <div role="status" style={VISUALLY_HIDDEN}>
+        {/* Always here, because screen readers skip a message added with its text. */}
+        <div aria-live="polite" style={VISUALLY_HIDDEN}>
           {result
             ? loading
               ? "Results are starting to appear. More sections are on the way."

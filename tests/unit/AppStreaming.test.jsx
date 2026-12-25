@@ -91,14 +91,14 @@ describe("App while an answer is being written", () => {
     const card = screen.getByText("s. 348(1)(b)");
     screen.getByText("Not checked yet");
     expect(screen.getByLabelText("Bookmark this citation").disabled).toBe(true);
-    const status = screen.getByRole("status");
-    expect(status.textContent).toMatch(/More sections are on the way/);
+    const spoken = screen.getByText(/More sections are on the way/);
+    expect(spoken.getAttribute("aria-live")).toBe("polite");
 
     await send({ type: "done", result: RESULT });
     screen.getByText("R v Grant");
     expect(screen.queryByText(/Checking case law/)).toBeNull();
-    expect(screen.getByRole("status")).toBe(status);
-    expect(status.textContent).toBe("The answer is finished.");
+    // The same element: a new one wouldn't be announced.
+    expect(screen.getByText("The answer is finished.")).toBe(spoken);
     expect(screen.queryByText("Not checked yet")).toBeNull();
     expect(exportButton.disabled).toBe(false);
     expect(verifyCalls).toBe(1);
