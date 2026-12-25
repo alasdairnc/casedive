@@ -2,8 +2,9 @@
 
 ## Typography
 
-Self-hosted variable fonts (latin subset, woff2) in `public/fonts/`, declared via
-`@font-face` in `src/index.css` and exposed as CSS custom properties:
+Self-hosted variable fonts (latin subset, woff2) in `src/fonts/`, declared via
+`@font-face` in `src/index.css` and exposed as CSS custom properties. Vite puts
+a hash in the filenames, so browsers can cache them for a year:
 
 - Display/headlines/wordmark: Space Grotesk (`--font-display`)
 - Body/UI: Inter (`--font-body`)
