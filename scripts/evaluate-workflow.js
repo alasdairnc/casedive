@@ -34,7 +34,7 @@ if (command === "list") {
   if (install.status !== 0) process.exit(1);
   console.log(`Ready: ${out}
 
-This next command SPENDS TOKENS (it stops at $1):
+This next command SPENDS TOKENS, or plan usage if Claude Code is signed in with a plan (it stops at $1):
 
 cd ${work} && claude -p "$(cat ../prompt.txt)" --permission-mode auto --strict-mcp-config --max-budget-usd 1 --output-format json > ../reply.json
 
