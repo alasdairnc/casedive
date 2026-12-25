@@ -18,12 +18,6 @@
 - `session-failure-evals.md` — The failures that kept coming up in past sessions, how often, and the two evals built from them: retrieval cases and agent task prompts.
 - `adr/` — Architecture decision records: why the function cap, parked billing and the desktop layout are the way they are.
 
-## Filtering
-
-## Operations
-
-## Parked
-
 ## Archive (frozen, reference only)
 
 - `archive/superpowers/` — Agent workflow plans from April–June 2026.

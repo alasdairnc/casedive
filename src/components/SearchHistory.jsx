@@ -2,25 +2,13 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "../lib/ThemeContext.jsx";
 import Button from "./ui/Button.jsx";
 import { CONTENT_MAX_WIDTH, RADIUS } from "../lib/ui.js";
+import { formatDate } from "../lib/formatDate.js";
 
 function formatTime(ts) {
   const d = new Date(ts);
   const h = d.getHours().toString().padStart(2, "0");
   const m = d.getMinutes().toString().padStart(2, "0");
   return `${h}:${m}`;
-}
-
-function formatDate(ts) {
-  const d = new Date(ts);
-  const today = new Date();
-  if (
-    d.getDate() === today.getDate() &&
-    d.getMonth() === today.getMonth() &&
-    d.getFullYear() === today.getFullYear()
-  ) {
-    return "Today";
-  }
-  return d.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 }
 
 export default function SearchHistory({

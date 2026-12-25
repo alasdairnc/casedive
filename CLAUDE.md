@@ -90,16 +90,6 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - Stripe billing is parked: see `docs/adr/0002-park-stripe-billing.md`. `_subscription.js` stays because rate limiting reads it
 - Retrieval health (store, dashboard, alerts, autofix) was removed in Dec 2026. `_retrievalMetrics.js` now only logs one line per search. The Report button and `/api/filter-quality` stay. Revive from the commit before `chore(simplify): remove retrieval-health stack`
 
-## Advisor checkpoints
-
-Call `advisor()`:
-
-- before writing business logic in a new endpoint, once the `api-invariant-reviewer` checklist passes
-- before editing `_filters.js`, `_filterScoring.js`, `_filterConfig.js` or `_scenarioClassification.js`, because retrieval regressions are hard to spot inline
-- before changing auth, CORS, rate limiting or input validation
-- before `/verify`, if the branch touches 4+ files or changes core logic
-- after 2 failed attempts in a row, before changing approach
-
 ## Skills and subagents
 
 Work inline. Each subagent starts cold and loses this conversation's context, so don't spawn one for searching, reviewing, testing or thoroughness. Use one only when I ask for it by name, or when the task can't be done in this thread. When a hook or rule says to run a reviewer, read its file in `.claude/agents/` and apply the checklist inline.
