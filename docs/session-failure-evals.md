@@ -5,7 +5,7 @@ The mistakes that kept coming up while building CaseDive, turned into two evals:
 - **Product:** 28 retrieval cases that run offline and free, inside the existing gold eval.
 - **Workflow:** 7 task prompts that test whether an agent does the right thing in this repo. Running one spends tokens; grading is free.
 
-Neither has fixed anything. They show what is wrong and whether a change helps.
+They fix nothing themselves. They show what is wrong and whether a change helps.
 
 ## What went wrong, and how often
 
@@ -15,7 +15,7 @@ Counts are the number of past sessions where the failure showed up, up to 25 Dec
 
 | Pattern | Sessions | Eval cases | Pass today |
 | --- | --- | --- | --- |
-| The right case is in the corpus but is not shown | 4 | 4 | 0 |
+| The right case is in the corpus but is not shown | 4 | 4 | 1 |
 | An off-topic case is shown because one word matches | 5 | 6 | 2 |
 | The corpus has no case for an ordinary question | 4 | 1 | 0 |
 | A real criminal question is treated as not criminal | 3 | 5 | 1 |
@@ -50,11 +50,11 @@ npm run eval:retrieval-gold                         # prints "Session failures" 
 npx vitest run tests/unit/retrievalSession.test.js  # the pass or fail version, part of check.sh
 ```
 
-**Today: 8 of 28 pass and 20 are known failures.** This is the corpus half only. The live site also uses cases the model suggests, so some of these may work there. Finding out means recording the 28 scenarios, which spends tokens.
+**Today: 9 of 28 pass and 19 are known failures.** It started at 8. This is the corpus half only. The live site also uses cases the model suggests, so some of these may work there. Finding out means recording the 28 scenarios, which spends tokens.
 
-Where the 20 go wrong:
+Where the 19 go wrong:
 
-- **11: the matcher never proposes the right case.** Most have no legal keyword in them ("held up a gas station", "sit in the back of their cruiser").
+- **10: the matcher never proposes the right case.** Most have no legal keyword in them ("held up a gas station", "sit in the back of their cruiser").
 - **5: an off-topic case is shown**, for example a criminal harassment case for a workplace complaint.
 - **2: the right case is found, then dropped** (Jordan on a theft charge, Martineau on a murder charge).
 - **1: the scope gate blocks everything** because the scenario says "coworker".
