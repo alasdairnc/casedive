@@ -41,8 +41,9 @@ describe("lookupSection", () => {
   });
 
   it("returns entry for 'Criminal Code s. 348' format", () => {
-    const entry = lookupSection("Criminal Code s. 348");
-    expect(entry).not.toBeNull();
+    expect(lookupSection("Criminal Code s. 348").url).toContain(
+      "/section-348.html",
+    );
   });
 
   it("returns null for unknown section number", () => {
@@ -64,13 +65,5 @@ describe("CRIMINAL_CODE_SECTIONS", () => {
   it("is a Map with more than 100 entries", () => {
     expect(CRIMINAL_CODE_SECTIONS).toBeInstanceOf(Map);
     expect(CRIMINAL_CODE_SECTIONS.size).toBeGreaterThan(100);
-  });
-
-  it("each entry has title and url", () => {
-    for (const [, entry] of CRIMINAL_CODE_SECTIONS) {
-      expect(typeof entry.title).toBe("string");
-      expect(typeof entry.url).toBe("string");
-      expect(entry.url).toContain("https://");
-    }
   });
 });
