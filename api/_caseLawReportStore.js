@@ -12,14 +12,9 @@ const REPORT_RETENTION_MS = REPORT_RETENTION_S * 1000;
 const MAX_STORED_REPORTS = 1000;
 const memoryReports = [];
 
-function sanitizeText(value, maxLen, { required = false } = {}) {
-  if (typeof value !== "string") {
-    return required ? null : null;
-  }
-
-  const cleaned = value.replace(/\s+/g, " ").trim().slice(0, maxLen);
-  if (!cleaned) return required ? null : null;
-  return cleaned;
+function sanitizeText(value, maxLen) {
+  if (typeof value !== "string") return null;
+  return value.replace(/\s+/g, " ").trim().slice(0, maxLen) || null;
 }
 
 function toNonNegativeInt(value, fallback = 0) {
@@ -65,16 +60,14 @@ function normalizeCaseLawMeta(raw = {}) {
 export function normalizeCaseLawReport(raw = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
 
-  const citation = sanitizeText(raw?.item?.citation, 180, { required: true });
+  const citation = sanitizeText(raw?.item?.citation, 180);
   if (!citation) return null;
 
   const normalized = {
-    reportId: sanitizeText(raw?.reportId, 80, { required: true }),
-    reportedAt: sanitizeText(raw?.reportedAt, 40, { required: true }),
+    reportId: sanitizeText(raw?.reportId, 80),
+    reportedAt: sanitizeText(raw?.reportedAt, 40),
     analysisRequestId: sanitizeText(raw?.analysisRequestId, 120),
-    scenarioSnippet: sanitizeText(raw?.scenarioSnippet, 280, {
-      required: true,
-    }),
+    scenarioSnippet: sanitizeText(raw?.scenarioSnippet, 280),
     filters: normalizeFilters(raw?.filters),
     item: {
       citation,
@@ -87,7 +80,7 @@ export function normalizeCaseLawReport(raw = {}) {
       summary: sanitizeText(raw?.item?.summary, 300),
     },
     resultIndex: toNonNegativeInt(raw?.resultIndex, 0),
-    reason: sanitizeText(raw?.reason, 40, { required: true }),
+    reason: sanitizeText(raw?.reason, 40),
     note: sanitizeText(raw?.note, 300),
     caseLawMeta: normalizeCaseLawMeta(raw?.caseLawMeta),
   };
