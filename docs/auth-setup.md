@@ -6,7 +6,9 @@ The code side:
 
 - `src/lib/supabase.js`: the client, the Google build flag (`authMethods`), the
   redirect URL, and `initialAuthParams` (what an emailed link or a Google
-  redirect put in the URL).
+  redirect put in the URL). The Supabase library itself downloads only when
+  needed (`getSupabase()`): a stored session, an emailed link, or someone
+  signing in here or on another tab.
 - `src/lib/AuthContext.jsx`: `<AuthProvider>`, the one session subscription.
   It also holds `verifySignupCode` and `verifyRecoveryCode`, thin wrappers
   around `supabase.auth.verifyOtp` with type `signup` and `recovery`.
