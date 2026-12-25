@@ -3304,7 +3304,7 @@ export async function retrieveVerifiedCaseLaw({
       retrievalPass,
       semanticFilterDropCount: semanticFilter.dropCount,
       candidateSourceMix,
-      // Counted under `ai` in the mix above; the health store has no slot yet.
+      // Counted under `ai` in the mix above.
       openSearchCandidates,
       reason: cases.length > 0 ? "verified_results" : "no_verified",
     },

@@ -60,7 +60,7 @@ removed later), `localhost:5173` added to the redirect URLs.
    model miss, via A2AJ's free index. Left to do: run `npm run eval:open-search`,
    try the flag on a Vercel preview with scenarios the corpus lacks, then enable.
    Gaps to close later: no QCCA/ABCA/SKCA/MBCA coverage (Chatillon), no
-   treatment data, and the health store has no slot for open-search hits.
+   treatment data.
 
 ## Hygiene rules that keep this list short
 
