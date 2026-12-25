@@ -27,7 +27,12 @@ const dangerous = [
   [git('restore', `(?:${ARGS}\\s(?:--worktree|-[a-zA-Z]*W)|(?!${ARGS}\\s(?:--staged|-[a-zA-Z]*S)))`), 'throws away uncommitted work'],
   [git('stash', `\\s+(?:drop|clear)${END}`), 'deletes stashed work'],
   [/chmod\s+777/, 'world-writable permissions'],
-  [/\|\s*(?:ba)?sh\b/, 'pipes into a shell'],
+  // sh, bash, zsh and so on, by name or path, also behind sudo or env.
+  // The \b keeps `|| show` and `| shasum` allowed.
+  [
+    /\|&?\s*(?:(?:\S*\/)?(?:sudo|env|exec|command|nohup|time)\s+(?:-\S+\s+|\w+=\S*\s+)*){0,3}(?:\S*\/)?(?:ba|z|da|k)?sh\b/,
+    'pipes into a shell',
+  ],
 ];
 
 // Merging to main deploys casedive.ca. On my Mac I turn on auto-merge myself, but
