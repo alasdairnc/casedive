@@ -471,9 +471,7 @@ describe("isClearlyNonCriminalScenario", () => {
     expect(
       nonCriminal("Is dangerous driving causing death a manslaughter charge?"),
     ).toBe(false);
-    expect(nonCriminal("He was tortured in custody by the guards.")).toBe(
-      false,
-    );
+    expect(nonCriminal("He was tortured in custody by the guards.")).toBe(false);
   });
 
   it("still blocks civil, tort and employment scenarios", () => {
@@ -486,9 +484,9 @@ describe("isClearlyNonCriminalScenario", () => {
     expect(
       nonCriminal("I want to bring an action in tort against the store."),
     ).toBe(true);
-    expect(nonCriminal("Several torts were committed by my employer.")).toBe(
-      true,
-    );
+    expect(
+      nonCriminal("Several torts were committed by my employer."),
+    ).toBe(true);
   });
 });
 
