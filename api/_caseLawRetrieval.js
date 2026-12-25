@@ -533,7 +533,8 @@ export function detectCoreIssue(scenario) {
     },
     impaired_motor: {
       tests: [
-        /\b(impaired|ride|drunk|over\s*80|breathalyzer|breath\s+sample|breath\s+demand|refus\w*)\b/,
+        // "Breath test" is also a medical term, so it needs police or roadside context.
+        /\b(impaired|ride|drunk|over\s*80|breathalyzer|breath\s+sample|breath\s+demand|refus\w*)\b|\b(police|officers?|cops?|rcmp|demand\w*|fail\w*)\s+(\w+\s+){0,5}?breath\s+test\b|^(?=.*\bbreath\s+test\b).*\b(roadside|checkpoint|checkstop|pulled\s+over)\b/s,
         /\b(motor|vehicle|drive|driving|stop|stopped|checkpoint|checkstop|pulled\s+over|station)\b/,
       ],
       primary: "impaired_driving",

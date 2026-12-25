@@ -7,6 +7,7 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 - When asked to "implement", "do" or "fix" something, do it. Plan briefly inline; ask one question only if the target is genuinely ambiguous
 - When my request is short, write one line each for the goal, what I'll judge it on, and how you'll check it. Then do the whole job without waiting for a reply
 - When corrected, restate the correction in one line and carry on
+- Before you commit, check which branch you're on. If you didn't create it in this session and I didn't ask you to work on it, another session may be using it: start your own from `origin/main`, and leave edits you didn't make alone
 - Do what I asked. If you notice other work worth doing, list it at the end and leave it alone
 - If I attach a screenshot, work from the picture. If I only describe something on screen, run `npm run shots` (landing, results and explorer at desktop and phone size into `tmp/shots/`; no API keys) and look before guessing
 - Save non-obvious decisions and gotchas to memory as you find them

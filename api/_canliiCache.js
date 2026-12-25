@@ -47,6 +47,49 @@ function ttlForStatus(status) {
   return status === "verified" ? TTL_VERIFIED_S : TTL_NOT_FOUND_S;
 }
 
+// Stores a verdict without making the caller wait or fail.
+function storeVerdict(key, result) {
+  withRedisTimeout(
+    redis.setex(key, ttlForStatus(result.status), JSON.stringify(result)),
+    API_REDIS_TIMEOUT_MS,
+  ).catch(() => {});
+}
+
+/**
+ * The cached "verified" verdicts for these citations, read in one round trip.
+ * api/verify.js checks the cases api/analyze.js looked up seconds earlier, so
+ * most are here. Only "verified" is shared: verify.js words a miss differently
+ * for old cases (isReliable404), and the cache doesn't say which kind it was.
+ *
+ * @param {string[]} citations
+ * @returns {Promise<Map<string, {status: string, url: string, searchUrl: string, title: string}>>}
+ */
+export async function cachedVerifiedCases(citations) {
+  const found = new Map();
+  if (!redis || citations.length === 0) return found;
+  const hits = await withRedisTimeout(
+    redis.mget(...citations.map(verifyCacheKey)),
+    API_REDIS_TIMEOUT_MS,
+  ).catch(() => null);
+  citations.forEach((citation, i) => {
+    try {
+      const raw = hits?.[i];
+      const hit = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (hit?.status === "verified") found.set(citation, hit);
+    } catch {
+      // Unreadable entry: look the case up as usual.
+    }
+  });
+  return found;
+}
+
+/** Keep a verified verdict that api/verify.js looked up itself. */
+export function rememberVerifiedCase(citation, result) {
+  if (redis && result.status === "verified") {
+    storeVerdict(verifyCacheKey(citation), result);
+  }
+}
+
 /**
  * Verify a citation through the CanLII lookup pipeline, reading/writing a Redis
  * cache for stable verdicts. Falls back to a direct lookupCase() call on any
@@ -72,10 +115,7 @@ export async function cachedLookupCase(citation, apiKey) {
   const result = await lookupCase(citation, apiKey);
 
   if (redis && CACHEABLE.has(result.status)) {
-    withRedisTimeout(
-      redis.setex(key, ttlForStatus(result.status), JSON.stringify(result)),
-      API_REDIS_TIMEOUT_MS,
-    ).catch(() => {});
+    storeVerdict(key, result);
   }
 
   return result;

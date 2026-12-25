@@ -8,7 +8,6 @@
 // The Stripe webhook is the source of truth that writes the `subscriptions`
 // table (see supabase/migrations/0001_subscriptions.sql). This module only reads.
 
-import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, getClientIp } from "./_rateLimit.js";
 import { withRedisTimeout } from "./_redisTimeout.js";
 import { API_REDIS_TIMEOUT_MS } from "./_constants.js";
@@ -71,20 +70,24 @@ function isConfigured() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY);
 }
 
-let cachedClient = null;
-function getClient() {
+// supabase-js is about half the import time of the smaller endpoints and only
+// signed-in requests need it, so it loads on the first one.
+let clientPromise = null;
+async function getClient() {
   if (!isConfigured()) return null;
-  if (!cachedClient) {
-    cachedClient = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_KEY,
-    );
-  }
-  return cachedClient;
+  clientPromise ??= import("@supabase/supabase-js")
+    .then(({ createClient }) =>
+      createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY),
+    )
+    .catch((err) => {
+      clientPromise = null;
+      throw err;
+    });
+  return clientPromise;
 }
 
-// Service-role Supabase client (bypasses RLS) for the Stripe webhook to write
-// subscription rows. Returns null when Supabase is unconfigured.
+// Service-role Supabase client (bypasses RLS). Resolves to null when Supabase
+// is unconfigured.
 export function getServiceClient() {
   return getClient();
 }
@@ -127,9 +130,9 @@ function planFromRow(row) {
 // (e.g. creating a Stripe Checkout session). Never throws.
 export async function getAuthedUser(token) {
   if (!token) return null;
-  const supabase = getClient();
-  if (!supabase) return null;
   try {
+    const supabase = await getClient();
+    if (!supabase) return null;
     return await timedAuthUser(supabase, token);
   } catch {
     return null;
@@ -147,9 +150,9 @@ export function getBearerToken(req) {
 // failure or for anonymous requests.
 export async function resolvePlan(token) {
   if (!token) return PLAN_FREE;
-  const supabase = getClient();
-  if (!supabase) return PLAN_FREE;
   try {
+    const supabase = await getClient();
+    if (!supabase) return PLAN_FREE;
     const user = await timedAuthUser(supabase, token);
     if (!user) return PLAN_FREE;
     return planFromRow(await timedPlanRow(supabase, user.id));
@@ -163,9 +166,9 @@ export async function resolvePlan(token) {
 // { userId, plan } with userId null for anonymous/failed auth.
 export async function resolveUserAndPlan(token) {
   if (!token) return { userId: null, plan: PLAN_FREE };
-  const supabase = getClient();
-  if (!supabase) return { userId: null, plan: PLAN_FREE };
   try {
+    const supabase = await getClient();
+    if (!supabase) return { userId: null, plan: PLAN_FREE };
     const user = await timedAuthUser(supabase, token);
     if (!user) return { userId: null, plan: PLAN_FREE };
     return {

@@ -16,11 +16,13 @@ import { RETRIEVAL_HELD_OUT_SET_2 } from "../tests/unit/retrievalHeldOutSet2.js"
 import { RETRIEVAL_NEAR_MISS_NEGATIVES } from "../tests/unit/retrievalNearMissNegatives.js";
 import { RETRIEVAL_FAILURE_SET } from "../tests/unit/retrievalFailureSet.js";
 import { RETRIEVAL_NEAR_MISS_NEGATIVES_2 } from "../tests/unit/retrievalNearMissNegatives2.js";
+import { RETRIEVAL_SESSION_SET } from "../tests/unit/retrievalSessionSet.js";
 import {
   checkReplayFidelity,
   loadFixtures,
   runFailureNegatives,
   runGoldEval,
+  runSessionEval,
   withFullText,
 } from "./_retrievalGoldEval.js";
 
@@ -186,6 +188,20 @@ for (const r of homepageBad) {
   console.log(`   [${r.verdict}] ${r.id}: ${names(r.returned)}`);
 }
 
+// Failures that kept coming up in past sessions (docs/session-failure-evals.md).
+const session = await runSessionEval(RETRIEVAL_SESSION_SET);
+const withStatus = (status) => session.rows.filter((r) => r.status === status);
+console.log(
+  `\nSession failures (${session.rows.length}, corpus path only): ${withStatus("PASS").length} pass, ${withStatus("KNOWN").length} known failures, ${withStatus("FAIL").length} new failures, ${withStatus("FIXED").length} fixed`,
+);
+for (const r of session.rows.filter((x) => x.status !== "PASS")) {
+  console.log(`   [${r.status} ${r.verdict}] ${r.id} (${r.pattern})`);
+  console.log(`      shown: ${names(r.returned)}`);
+  if (r.missingRelevant.length > 0)
+    console.log(`      missing: ${r.missingRelevant.join(", ")}`);
+  if (r.why) console.log(`      why: ${r.why}`);
+}
+
 const negatives = await runFailureNegatives({
   scenarios: [...RETRIEVAL_FAILURE_SET, ...RETRIEVAL_NEAR_MISS_NEGATIVES],
   fixtures,
@@ -215,6 +231,7 @@ if (jsonOut) {
         heldOut: heldOut.summary,
         heldOut2: heldOut2.summary,
         heldOutResults: heldOut.results,
+        session: session.rows,
         negatives,
       },
       null,

@@ -2,6 +2,7 @@
 // Registry for the explorer's statute switcher. Light: data files load lazily
 // through `load()` so opening the explorer never pulls in all three Acts.
 import { TOPICS, TOPIC_GROUPS, topicForSection, groupLabelFor } from "./criminalCodeTopics.js";
+import { CRIMINAL_CODE_PARTS } from "./criminalCodeParts.js";
 import { STATUTE_TOPIC_CONFIGS, statuteTopicFor, statuteGroupLabel } from "./statuteTopics.js";
 
 export const DEFAULT_STATUTE_ID = "criminal-code";
@@ -18,9 +19,9 @@ export const STATUTES = {
     topicFor: topicForSection,
     groupLabel: groupLabelFor,
     load: () =>
-      import("./criminalCodeData.js").then(async (m) => ({
+      import("./criminalCodeData.js").then((m) => ({
         sections: m.CRIMINAL_CODE_SECTIONS,
-        parts: (await import("./criminalCodeParts.js")).CRIMINAL_CODE_PARTS,
+        parts: CRIMINAL_CODE_PARTS,
       })),
   },
   cdsa: {
