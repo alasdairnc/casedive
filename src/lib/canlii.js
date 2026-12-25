@@ -103,9 +103,6 @@ export const COURT_API_MAP = {
   CMAC: "cmac",
 };
 
-// Keep COURT_DB_MAP as alias for backwards compat
-export const COURT_DB_MAP = COURT_API_MAP;
-
 // Courts where a CanLII 404 means the case is not there. Checked against the
 // live API on 2026-12-22. Left out on purpose: ONSC (Divisional Court cases use
 // the same code but sit in another database, "onscdc"), and codes whose
