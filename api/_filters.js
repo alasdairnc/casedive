@@ -10,6 +10,9 @@ export const VALID_JURISDICTIONS = new Set([
   "New Brunswick",
   "Newfoundland and Labrador",
   "Prince Edward Island",
+  "Yukon",
+  "Northwest Territories",
+  "Nunavut",
 ]);
 
 export const VALID_COURT_LEVELS = new Set([
