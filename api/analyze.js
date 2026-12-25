@@ -37,7 +37,9 @@ import {
   detectCandidateDomains,
   detectCoreIssue,
   isCandidateCompatibleWithIssue,
+  isPartyLiabilityCase,
   isYouthScenario,
+  scenarioRaisesPartyLiability,
 } from "./_caseLawRetrieval.js";
 import {
   anchorStatuteItems,
@@ -322,7 +324,10 @@ const STRICT_UNKNOWN_DOMAIN_ISSUES = new Set([
   "charter_counsel",
 ]);
 
-function caseFitsScenarioIssue(issue, item) {
+// `partyScenario`: the person asking was a party (lookout, driver, there but
+// did nothing), so a party-liability case fits whatever the offence.
+function caseFitsScenarioIssue(issue, item, partyScenario = false) {
+  if (partyScenario && isPartyLiabilityCase(item)) return true;
   const domains = caseDomainsForRanking(item);
   if (domains.size === 0 && STRICT_UNKNOWN_DOMAIN_ISSUES.has(issue)) {
     return false;
@@ -330,7 +335,12 @@ function caseFitsScenarioIssue(issue, item) {
   return isCandidateCompatibleWithIssue(issue, domains);
 }
 
-function scoreRetrievedCase(scenarioTokens, scenarioIssue, item) {
+function scoreRetrievedCase(
+  scenarioTokens,
+  scenarioIssue,
+  item,
+  partyScenario = false,
+) {
   const haystack =
     `${item?.citation || ""} ${item?.summary || ""} ${item?.matched_content || ""}`.toLowerCase();
   const haystackTokens = new Set(tokenizeForRanking(haystack));
@@ -342,7 +352,7 @@ function scoreRetrievedCase(scenarioTokens, scenarioIssue, item) {
 
   let score = overlap * 4;
 
-  const compatible = caseFitsScenarioIssue(scenarioIssue, item);
+  const compatible = caseFitsScenarioIssue(scenarioIssue, item, partyScenario);
   if (!compatible) score -= 10;
 
   // Domain-specific boosts for common impaired-driving / search-and-seizure scenarios.
@@ -543,6 +553,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
   const cases = Array.isArray(retrievedCases) ? [...retrievedCases] : [];
   const scenarioTokens = new Set(tokenizeForRanking(scenario));
   const scenarioIssue = detectCoreIssue(scenario).primary;
+  const partyScenario = scenarioRaisesPartyLiability(scenario);
   const minOverlap =
     scenarioTokens.size >= 8 ? 3 : scenarioTokens.size >= 4 ? 2 : 1;
   const strictNoFallbackIssues = new Set([
@@ -551,7 +562,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
   ]);
 
   const compatibleCases = cases.filter((c) =>
-    caseFitsScenarioIssue(scenarioIssue, c),
+    caseFitsScenarioIssue(scenarioIssue, c, partyScenario),
   );
 
   // Filter: allow a dynamic overlap threshold or strong ranked score to avoid overly strict misses.
@@ -562,7 +573,7 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
       if (haystack.includes(token)) overlapCount++;
     }
     const strongScore =
-      scoreRetrievedCase(scenarioTokens, scenarioIssue, c) >= 10;
+      scoreRetrievedCase(scenarioTokens, scenarioIssue, c, partyScenario) >= 10;
     return overlapCount >= minOverlap || strongScore;
   });
 
@@ -579,8 +590,8 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 
   pool.sort((a, b) => {
     const scoreDiff =
-      scoreRetrievedCase(scenarioTokens, scenarioIssue, b) -
-      scoreRetrievedCase(scenarioTokens, scenarioIssue, a);
+      scoreRetrievedCase(scenarioTokens, scenarioIssue, b, partyScenario) -
+      scoreRetrievedCase(scenarioTokens, scenarioIssue, a, partyScenario);
     if (scoreDiff !== 0) return scoreDiff;
 
     const yearA = Number(a?.year) || 0;

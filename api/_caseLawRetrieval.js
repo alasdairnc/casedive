@@ -489,6 +489,38 @@ function scoreCandidateForScenario({
  * Returns { primary: string, subIssues: Set<string> }
  * Used to filter case law results to semantically relevant categories.
  */
+// Someone attacked or broke in on the person asking, and they used force.
+const SELF_DEFENCE_TESTS = [
+  /\b(self[\s-]?defen[cs]e|defend\w*\s+(myself|my\s+\w+)|protect\w*\s+(myself|my\s+\w+)|broke\s+into\s+my|intruder|attacked\s+me|came\s+at\s+me|jumped\s+me|swung\s+at\s+me|lunged\s+at\s+me|charged\s+at\s+me|threatened\s+me)\b/,
+  /\bi\s+(hit|punched|struck|stabbed|shot|pushed|shoved|kicked|tackled|grabbed|fought\s+back|used\s+force|defended)\b/,
+];
+
+export function scenarioRaisesSelfDefence(scenario) {
+  const text = String(scenario || "").toLowerCase();
+  if (/\b(self\s*-?defence|self defense)\b/.test(text)) return true;
+  return SELF_DEFENCE_TESTS.every((regex) => regex.test(text));
+}
+
+// The person asking was there or helped but may not have done the act
+// themselves: party liability (s. 21) applies whatever the offence.
+const PARTY_ROLE_PATTERN =
+  /\b(i\s+was\s+(just\s+)?there|was\s+there\s+but|just\s+watching|never\s+touched|didn'?t\s+touch|did\s+not\s+touch|getaway|drove\s+(them|the\s+car|my\s+friends?)|lookout|look-out|my\s+friends?\s+(did|beat|robbed|stole|attacked|hit)|aiding|abetting|party\s+to)\b/;
+
+export function scenarioRaisesPartyLiability(scenario) {
+  return PARTY_ROLE_PATTERN.test(String(scenario || "").toLowerCase());
+}
+
+const PARTY_LIABILITY_CASE_PATTERN =
+  /\b(s\.?\s*21|aid\w*\s+(and|or)\s+abet\w*|party\s+liability|parties\s+to\s+an\s+offence|mere\s+presence)\b/;
+
+export function isPartyLiabilityCase(candidate) {
+  return PARTY_LIABILITY_CASE_PATTERN.test(
+    normalizeForMatch(
+      `${candidate?.title || ""} ${candidate?.summary || ""} ${candidate?.ratio || ""}`,
+    ),
+  );
+}
+
 export function detectCoreIssue(scenario) {
   const s = (scenario || "").toLowerCase();
 
@@ -506,6 +538,20 @@ export function detectCoreIssue(scenario) {
   }
 
   const patterns = {
+    // The person asking used force against someone who attacked them or broke
+    // in. That is an assault question with self-defence at its centre, not a
+    // break-and-enter or robbery question (the intruder's crime is not theirs).
+    self_defence: {
+      tests: SELF_DEFENCE_TESTS,
+      primary: "assault_bodily_harm",
+      subIssues: new Set([
+        "self-defence",
+        "s. 34",
+        "use of force",
+        "reasonableness",
+        "proportionality",
+      ]),
+    },
     search_seizure: {
       tests: [
         // The second alternative is lay phrasing of a forced police entry
@@ -581,7 +627,9 @@ export function detectCoreIssue(scenario) {
     },
     sexual_assault: {
       tests: [
-        /\b(sexual|complainant|mistaken\s+belief\s+in\s+consent)\b/,
+        // "Complainant" alone is any assault victim; it means sexual assault
+        // only alongside consent.
+        /\b(sexual|mistaken\s+belief\s+in\s+consent)\b|\bcomplainant\b[^]*\bconsent|\bconsent\b[^]*\bcomplainant\b/,
         /\b(assault|attack|touch|intercourse|coerce|consent)\b/,
       ],
       primary: "sexual_assault",
@@ -876,6 +924,7 @@ export function detectCoreIssue(scenario) {
     "search_seizure",
     "impaired_motor",
     "charter_detention",
+    "self_defence",
     "break_and_enter",
     "robbery",
     "fraud",
@@ -902,7 +951,7 @@ export function detectCoreIssue(scenario) {
       const allowed = new Set(config.subIssues || []);
       if (
         config.primary === "assault_bodily_harm" &&
-        !/\b(self\s*-?defence|self defense)\b/.test(s)
+        !scenarioRaisesSelfDefence(s)
       ) {
         allowed.delete("self-defence");
       }
@@ -1436,6 +1485,12 @@ function filterBySemanticRelevance(scenario, candidates) {
     // YCJA cases are about how a young person is dealt with, not about the
     // offence, so the offence's concept rules don't apply to them.
     if (youthCase(candidate)) return true;
+    // Same for party liability when the person asking was a party.
+    if (
+      scenarioRaisesPartyLiability(scenario) &&
+      isPartyLiabilityCase(candidate)
+    )
+      return true;
 
     const domainRule = ISSUE_DOMAIN_RULES[issue.primary];
     if (domainRule) {
@@ -1519,7 +1574,7 @@ function filterBySemanticRelevance(scenario, candidates) {
     }
     if (issue.primary === "assault_bodily_harm") {
       const scenarioHasSelfDefenceSignal =
-        /\b(self\s*-?defence|self defense)\b/.test(scenarioNorm);
+        scenarioRaisesSelfDefence(scenarioNorm);
       const hasAssaultCore = /\bassault\b/.test(summary);
       const hasBodilyHarmSignal =
         /\b(bodily\s+harm|injur\w*|wound\w*|s\.?\s*267)\b/.test(summary);
@@ -1569,6 +1624,12 @@ function filterBySemanticRelevance(scenario, candidates) {
       );
       if (semanticMatches.length === 0 && youthCase(c))
         semanticMatches.push("youth criminal justice act");
+      if (
+        semanticMatches.length === 0 &&
+        scenarioRaisesPartyLiability(scenario) &&
+        isPartyLiabilityCase(c)
+      )
+        semanticMatches.push("party liability");
       if (semanticMatches.length === 0) return null;
 
       const dedupedMatches = dedupeStrings(semanticMatches).slice(0, 3);
@@ -1855,17 +1916,44 @@ export function corpusForScenario(scenario) {
   );
 }
 
+// The same test for one entry (used when the model names a corpus case).
+export function scenarioAllowsEntry(scenario, entry) {
+  const text = String(scenario || "").toLowerCase();
+  return (
+    (!entry?.youthOnly || isYouthScenario(scenario)) &&
+    scenarioMentionsAny(text, entry)
+  );
+}
+
 // Cases about one technology (phones, the internet, computers) are offered
 // only when the scenario mentions it: a "warrantless search" of a car is not
 // an ISP-records case. `onlyIfScenarioMentions` lists the trigger words.
-function scenarioMentionsAny(lowerText, entry) {
-  const words = entry?.onlyIfScenarioMentions;
-  if (!Array.isArray(words) || words.length === 0) return true;
+function mentionsAnyWord(lowerText, words) {
   return words.some((w) =>
     new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(
       lowerText,
     ),
   );
+}
+
+// `onlyIfScenarioMentionsAll` is a list of word lists: the scenario must
+// mention a word from each one (a breath test AND a lawyer).
+function scenarioMentionsAny(lowerText, entry) {
+  const words = entry?.onlyIfScenarioMentions;
+  if (
+    Array.isArray(words) &&
+    words.length > 0 &&
+    !mentionsAnyWord(lowerText, words)
+  ) {
+    return false;
+  }
+  const groups = entry?.onlyIfScenarioMentionsAll;
+  if (Array.isArray(groups)) {
+    return groups.every(
+      (group) => !Array.isArray(group) || mentionsAnyWord(lowerText, group),
+    );
+  }
+  return true;
 }
 
 function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
@@ -1972,48 +2060,10 @@ function buildLocalFallbackCandidates({ scenario = "", maxResults = 3 }) {
     });
   }
 
-  if (scored.length === 0) {
-    // Prefer no case-law result over an unrelated broad landmark when there is no strong issue signal.
-    if (issue.primary === "general_criminal") return [];
-
-    const genericFallback = Array.isArray(MASTER_CASE_LAW_DB)
-      ? MASTER_CASE_LAW_DB[0]
-      : null;
-    if (!genericFallback?.citation) return [];
-
-    const parsed = parseCitation(genericFallback.citation);
-    const scenarioTerms = String(scenario || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter((t) => t.length >= 3)
-      .slice(0, 4);
-
-    return [
-      {
-        citation: genericFallback.citation,
-        title: genericFallback.title || genericFallback.citation,
-        summary: [
-          genericFallback.ratio,
-          ...(genericFallback.tags || []),
-          ...(genericFallback.topics || []),
-          scenarioTerms.join(" "),
-        ]
-          .filter(Boolean)
-          .join(" "),
-        ratio: genericFallback.ratio || "",
-        url: "",
-        matchedTerm: "Local generic fallback",
-        court: parsed?.courtCode || genericFallback.court,
-        year: parsed?.year || genericFallback.year,
-        isLandmark: true,
-        retrievalScore: 1,
-        issueSignals: inferFallbackIssueSignals(scenarioTokens).slice(0, 8),
-        overlapTokens: scenarioTerms,
-        retrievalReasons: ["local_fallback", "minimal_detail_scenario"],
-      },
-    ];
-  }
+  // Nothing fits the facts: show nothing. (It used to fall back to the first
+  // corpus row, R. v. Jordan, a trial-delay case, for any specific issue with
+  // no match, e.g. a theft question.)
+  if (scored.length === 0) return [];
 
   return scored
     .sort((a, b) => b.retrievalScore - a.retrievalScore)
@@ -2840,6 +2890,10 @@ export async function retrieveVerifiedCaseLaw({
         { citation, title: item.title },
         MASTER_CASE_LAW_DB,
       );
+      // A case we hold that is gated to certain facts (a drug-dog case, a
+      // 911-call case) is not offered on the model's word alone when the
+      // scenario lacks those facts; otherwise every gate leaks through here.
+      if (resolved && !scenarioAllowsEntry(scenario, resolved)) continue;
       const sharedWords = resolved ? sharedWordsWithScenario(resolved) : 0;
       if (resolved && sharedWords >= MIN_DISTINCT_TERMS) {
         aiCitationCandidates.push({
@@ -3334,4 +3388,5 @@ export const __testables = {
   scoreCandidateForScenario,
   selectFinalCandidates,
   tokenizeScenario,
+  buildLocalFallbackCandidates,
 };
