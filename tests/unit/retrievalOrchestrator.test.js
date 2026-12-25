@@ -3,20 +3,28 @@ import { describe, expect, it, vi } from "vitest";
 import { runCaseLawRetrieval } from "../../api/_retrievalOrchestrator.js";
 
 describe("runCaseLawRetrieval", () => {
-  it("delegates to retrieve function and returns result", async () => {
+  it("passes every input to the retrieve function and returns its result", async () => {
     const retrieveFn = vi.fn(async () => ({
       cases: [{ citation: "2016 SCC 27" }],
       meta: { reason: "verified_results" },
     }));
 
-    const result = await runCaseLawRetrieval({
+    const input = {
       scenario: "trial delay",
       filters: { lawTypes: { case_law: true } },
+      aiSuggestions: [{ term: "delay" }],
+      aiCaseLaw: [{ citation: "2016 SCC 27" }],
+      landmarkMatches: [{ citation: "2017 SCC 31" }],
+      criminalCode: [{ citation: "s. 348" }],
+      civilLaw: [{ citation: "CDSA s. 5" }],
       apiKey: "test-key",
-      retrieveFn,
-    });
+      maxResults: 7,
+    };
+
+    const result = await runCaseLawRetrieval({ ...input, retrieveFn });
 
     expect(retrieveFn).toHaveBeenCalledTimes(1);
+    expect(retrieveFn).toHaveBeenCalledWith(input);
     expect(result.cases).toHaveLength(1);
     expect(result.meta.reason).toBe("verified_results");
   });

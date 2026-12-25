@@ -1,10 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import * as Sentry from "@sentry/node";
-import {
-  SENTRY_BASE_OPTIONS,
-  SENTRY_DATA_COLLECTION,
-  scrubSentryEvent,
-} from "../../src/lib/sentryOptions.js";
+import { scrubSentryEvent } from "../../src/lib/sentryOptions.js";
 
 // What the SDK should end up using. If a Sentry release adds a category that
 // defaults to collecting, it appears here as an unexpected key and fails.
@@ -22,26 +18,6 @@ const RESOLVED_NOTHING_COLLECTED = {
   stackFrameVariables: false,
   frameContextLines: 5,
 };
-
-describe("SENTRY_DATA_COLLECTION", () => {
-  it("turns off every category Sentry 11 collects by default", () => {
-    // The categories and v11 defaults are listed under `dataCollection` in
-    // Sentry's JavaScript options docs; all of them default to collecting.
-    expect(SENTRY_DATA_COLLECTION).toEqual({
-      userInfo: false,
-      cookies: false,
-      httpHeaders: false,
-      httpBodies: [],
-      urlQueryParams: false,
-      graphQL: { document: false, variables: false },
-      genAI: { inputs: false, outputs: false },
-      mcp: { inputs: false, outputs: false },
-      databaseQueryData: false,
-      queues: false,
-      stackFrameVariables: false,
-    });
-  });
-});
 
 describe("scrubSentryEvent", () => {
   it("redacts scenario text, auth and cookies anywhere in the event", () => {
@@ -105,16 +81,6 @@ describe("server Sentry client", () => {
       RESOLVED_NOTHING_COLLECTED,
     );
     expect(client.getOptions()).toMatchObject({
-      traceLifecycle: "static",
-      beforeSend: scrubSentryEvent,
-    });
-  });
-});
-
-describe("SENTRY_BASE_OPTIONS", () => {
-  it("carries the privacy settings both clients spread in", () => {
-    expect(SENTRY_BASE_OPTIONS).toMatchObject({
-      dataCollection: SENTRY_DATA_COLLECTION,
       traceLifecycle: "static",
       beforeSend: scrubSentryEvent,
     });
