@@ -15,41 +15,17 @@ import {
 } from "./_logging.js";
 import { recordCaseLawReport } from "./_caseLawReportStore.js";
 import {
+  VALID_COURT_LEVELS,
+  VALID_DATE_RANGES,
+  VALID_JURISDICTIONS,
+  VALID_LAW_TYPES,
+} from "./_filters.js";
+import {
   CASE_LAW_REPORT_REASON_SET,
   MAX_CASE_LAW_REPORT_NOTE_LENGTH,
   MAX_CASE_LAW_REPORT_SCENARIO_SNIPPET_LENGTH,
   MAX_CASE_LAW_REPORT_SUMMARY_LENGTH,
 } from "../src/lib/caseLawReportReasons.js";
-
-const VALID_JURISDICTIONS = new Set([
-  "all",
-  "Ontario",
-  "British Columbia",
-  "Alberta",
-  "Quebec",
-  "Manitoba",
-  "Saskatchewan",
-  "Nova Scotia",
-  "New Brunswick",
-  "Newfoundland and Labrador",
-  "Prince Edward Island",
-]);
-
-const VALID_COURT_LEVELS = new Set([
-  "all",
-  "scc",
-  "appeal",
-  "superior",
-  "provincial",
-]);
-
-const VALID_DATE_RANGES = new Set(["all", "5", "10", "20"]);
-const VALID_LAW_TYPES = new Set([
-  "criminal_code",
-  "case_law",
-  "civil_law",
-  "charter",
-]);
 
 function sanitizeText(value, maxLen) {
   if (typeof value !== "string") return "";

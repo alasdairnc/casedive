@@ -7,6 +7,7 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 - When asked to "implement", "do" or "fix" something, do it. Plan briefly inline; ask one question only if the target is genuinely ambiguous
 - When my request is short, write one line each for the goal, what I'll judge it on, and how you'll check it. Then do the whole job without waiting for a reply
 - When corrected, restate the correction in one line and carry on
+- Before you commit, check which branch you're on. If you didn't create it in this session and I didn't ask you to work on it, another session may be using it: start your own from `origin/main`, and leave edits you didn't make alone
 - Do what I asked. If you notice other work worth doing, list it at the end and leave it alone
 - If I attach a screenshot, work from the picture. If I only describe something on screen, run `npm run shots` (landing, results and explorer at desktop and phone size into `tmp/shots/`; no API keys) and look before guessing
 - Save non-obvious decisions and gotchas to memory as you find them
@@ -14,11 +15,11 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 ## Testing
 
 - `bash scripts/check.sh` is the test command: lint, build, unit and component tests, and the retrieval corpus, with no keys needed. CI and the cloud Stop hook run it too, so it decides what passes
-- While working, run the tests for what you changed, once. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component, guardrails and E2E in all three browsers on every PR. Don't re-run passing tests
+- While working, run the tests for what you changed, once: `npm run test:file -- tests/unit/<name>.test.js`, not plain `npx vitest`, which fails in the Mac sandbox. Before a push, run `/verify`: it picks the checks the changed files need. CI covers lint, build, unit, component, guardrails and E2E in all three browsers on every PR. Don't re-run passing tests
 - Copy, colour and spacing changes need lint and one look, not tests. Don't benchmark or compare old and new unless I ask
 - Retrieval, filter, auth and data-shape changes are the exception: check as much as you need to. Run `npm run eval:retrieval-gold` before and after a retrieval change, and the full unit suite after changing a data shape or API contract
 - Add a regression test when fixing a bug
-- Playwright starts its own server (`npm run dev`, port 5173); don't start one for it. Ten or more simultaneous E2E failures means parallelism or a missing server: retry with `--workers=1`
+- Playwright starts its own server; don't start one for it. The port is 5173, and a git worktree gets its own. In any other copy of the repo set `E2E_PORT`, or it may test whatever is already on 5173. Run the full suite with `--workers=100%` in a cloud session and `--workers=1` on the Mac, where Mobile Safari has failed in parallel. If ten or more tests fail at once, retry with `--workers=1`
 
 ## Commands
 
@@ -80,6 +81,7 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 
 **Tooling**
 
+- On my Mac, commands run in zsh with BSD tools: quote globs (`--include='*.js'`), there is no `timeout`, and `sed` needs `-i ''`. Git commands that write (fetch, add, commit, switch) fail in the sandbox with "Operation not permitted", so run them outside it the first time
 - Hooks are Node scripts in `.claude/hooks/*.mjs` that read JSON from stdin; exit 2 blocks the call. Keep them free of python3 and sh
 - `node --check` can't parse JSX, so only use it on `.js`
 - Project MCP servers load only from a root `.mcp.json`. Use `gh` for GitHub and the claude.ai Vercel connector for deploys and logs
@@ -88,16 +90,6 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 
 - Stripe billing is parked: see `docs/adr/0002-park-stripe-billing.md`. `_subscription.js` stays because rate limiting reads it
 - Retrieval health (store, dashboard, alerts, autofix) was removed in Dec 2026. `_retrievalMetrics.js` now only logs one line per search. The Report button and `/api/filter-quality` stay. Revive from the commit before `chore(simplify): remove retrieval-health stack`
-
-## Advisor checkpoints
-
-Call `advisor()`:
-
-- before writing business logic in a new endpoint, once the `api-invariant-reviewer` checklist passes
-- before editing `_filters.js`, `_filterScoring.js`, `_filterConfig.js` or `_scenarioClassification.js`, because retrieval regressions are hard to spot inline
-- before changing auth, CORS, rate limiting or input validation
-- before `/verify`, if the branch touches 4+ files or changes core logic
-- after 2 failed attempts in a row, before changing approach
 
 ## Skills and subagents
 

@@ -94,7 +94,7 @@ export default async function handler(req, res) {
 
   // Service-role client (cached across invocations; bypasses RLS by design —
   // every query below is scoped to user.id explicitly).
-  const supabase = getServiceClient();
+  const supabase = await getServiceClient();
   if (!supabase) {
     return res.status(503).json({ error: "Account sync is not available" });
   }

@@ -60,7 +60,8 @@ Edit the `.env` created by setup:
 | `npm run build` | Production build |
 | `npm run test:unit` | Unit tests (excludes `.test.jsx`) |
 | `npm run test:component` | Component tests (`.test.jsx`) |
-| `npm test` | Playwright E2E (start `npm run dev:api` first) |
+| `npm run test:file -- <path>` | One test file, `.js` or `.jsx` |
+| `npm test` | Playwright E2E (starts its own dev server) |
 | `npm run test:guardrails` | Pre-PR: sanitizer + retrieval-failures + filter |
 | `npm run security:scan` | gitleaks scan (run before pushing) |
 

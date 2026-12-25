@@ -1,9 +1,13 @@
 import { afterAll, afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
 
-afterEach(() => {
-  cleanup();
-});
+// Most test files run in Node with no DOM, so they have nothing to clean up.
+// Loading React for them anyway took about a third of the unit-test time.
+if (typeof document !== "undefined") {
+  const { cleanup } = await import("@testing-library/react");
+  afterEach(() => {
+    cleanup();
+  });
+}
 
 // Node 25+ has its own localStorage/sessionStorage globals (localStorage is
 // undefined unless --localstorage-file is set). Vitest's happy-dom environment

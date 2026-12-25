@@ -37,6 +37,7 @@ import {
   logError,
 } from "./_logging.js";
 import { withRedisTimeout } from "./_redisTimeout.js";
+import { cachedVerifiedCases, rememberVerifiedCase } from "./_canliiCache.js";
 
 // Matches bare Criminal Code section references like "s. 348(1)(b)", "section 7", "348"
 const CRIMINAL_CODE_PATTERN = /^(s\.\s*|section\s+)?\d+/i;
@@ -47,6 +48,29 @@ const CIVIL_LAW_PATTERN =
 
 // Explicit Criminal Code check
 const EXPLICIT_CC_PATTERN = /\b(criminal\s+code|CC)\b/i;
+
+// Enforce the length limit and strip non-printable characters.
+function cleanCitation(raw) {
+  return (
+    raw
+      .slice(0, 500)
+      // eslint-disable-next-line no-control-regex -- stripping control chars is the point
+      .replace(/[\x00-\x1F\x7F]/g, "")
+      .trim()
+  );
+}
+
+// Whether this citation would cost a CanLII call.
+function needsCanliiLookup(citation) {
+  const parsed = parseCitation(citation);
+  return Boolean(parsed?.apiDbId && buildCaseId(parsed));
+}
+
+// "error" means CanLII failed, not that anything is known about the case. An
+// answer holding one is never cached, or a short outage would show for 7 days.
+function hasLookupError(results) {
+  return Object.values(results).some((result) => result?.status === "error");
+}
 
 export default async function handler(req, res) {
   const requestId = req.headers["x-vercel-id"] || randomUUID();
@@ -97,14 +121,14 @@ export default async function handler(req, res) {
         redis.get(cacheKey),
         API_REDIS_TIMEOUT_MS,
       );
-      if (cached) {
+      const saved = typeof cached === "string" ? JSON.parse(cached) : cached;
+      // Answers saved before errors were kept out can still hold one.
+      if (saved && !hasLookupError(saved)) {
         logSuccess(requestId, "verify", 200, Date.now() - startMs, rlResult, {
           cached: true,
           citationsProcessed: citations.length,
         });
-        return res
-          .status(200)
-          .json(typeof cached === "string" ? JSON.parse(cached) : cached);
+        return res.status(200).json(saved);
       }
     } catch {
       // Best-effort cache: on a Redis error, carry on without it.
@@ -113,6 +137,18 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.CANLII_API_KEY || "";
   const results = {};
+
+  // api/analyze.js has usually just looked these cases up; reuse its answers.
+  const knownCases = apiKey
+    ? await cachedVerifiedCases([
+        ...new Set(
+          citations
+            .filter((raw) => typeof raw === "string")
+            .map(cleanCitation)
+            .filter(needsCanliiLookup),
+        ),
+      ])
+    : new Map();
 
   // Process in batches of 3 to avoid hammering the CanLII API with 10 simultaneous requests.
   const CONCURRENCY = 3;
@@ -124,12 +160,7 @@ export default async function handler(req, res) {
       };
       return;
     }
-    // Sanitize: enforce length limit and strip non-printable characters
-    const citation = rawCitation
-      .slice(0, 500)
-      // eslint-disable-next-line no-control-regex -- stripping control chars is the point
-      .replace(/[\x00-\x1F\x7F]/g, "")
-      .trim();
+    const citation = cleanCitation(rawCitation);
     if (!citation) {
       results[rawCitation] = {
         status: "unparseable",
@@ -314,6 +345,17 @@ export default async function handler(req, res) {
       return;
     }
 
+    const known = knownCases.get(citation);
+    if (known) {
+      results[citation] = {
+        status: "verified",
+        url: caseUrl,
+        searchUrl,
+        title: known.title || citation,
+      };
+      return;
+    }
+
     try {
       const apiStartMs = Date.now();
       const apiRes = await fetch(buildApiUrl(parsed.apiDbId, caseId, apiKey), {
@@ -358,6 +400,7 @@ export default async function handler(req, res) {
         searchUrl,
         title: canliiTitle || citation,
       };
+      rememberVerifiedCase(citation, results[citation]);
     } catch (err) {
       logError(requestId, "verify", err, 500, 0, {
         citationIndex: citations.indexOf(rawCitation),
@@ -370,7 +413,7 @@ export default async function handler(req, res) {
     await Promise.all(citations.slice(i, i + CONCURRENCY).map(processCitation));
   }
 
-  if (redis) {
+  if (redis && !hasLookupError(results)) {
     try {
       await withRedisTimeout(
         redis.setex(cacheKey, 7 * 24 * 60 * 60, JSON.stringify(results)),

@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { CRIMINAL_CODE_PARTS } from "../../src/lib/criminalCodeParts.js";
+import { CRIMINAL_CODE_PARTS as FULL_DATA_PARTS } from "../../src/lib/criminalCodeData.js";
 
 describe("CRIMINAL_CODE_PARTS", () => {
-  it("is a non-empty array", () => {
-    expect(Array.isArray(CRIMINAL_CODE_PARTS)).toBe(true);
-    expect(CRIMINAL_CODE_PARTS.length).toBeGreaterThan(0);
+  // The explorer loads this light copy; a hand edit to only one would drift.
+  it("matches the parts list in criminalCodeData.js", () => {
+    expect(CRIMINAL_CODE_PARTS).toEqual(FULL_DATA_PARTS);
   });
 
   it("every entry has a non-empty string id and label", () => {

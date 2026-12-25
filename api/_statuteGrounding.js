@@ -40,6 +40,36 @@ const NOT_AN_AGE =
 const AGE_SUBJECT =
   "(?:i|he|she|they|we|who|but|and|then|though)\\s+(?:was|were|am|is|are)|i'?m|he'?s|she'?s|they'?re|(?:boy|girl|kid|child|teen\\w*|student|accused|suspect|defendant|son|daughter|youth)\\s+(?:was|is)";
 
+const SMALL_NUMBERS =
+  "one two three four five six seven eight nine ten eleven".split(" ");
+const TEENS =
+  "twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+const SMALL_AGE = new RegExp(
+  `\\b(${SMALL_NUMBERS.join("|")})(?=[-\\s]+years?[-\\s]+(?:old|of\\s+age)\\b)`,
+  "gi",
+);
+const LARGER_NUMBER = new RegExp(
+  `\\b(?:(${TEENS.join("|")})|(${TENS.join("|")})(?:[-\\s](${SMALL_NUMBERS.slice(0, 9).join("|")}))?)\\b(?![-\\s](?:hundred|thousand|million))`,
+  "gi",
+);
+
+// "fifteen-year-old" -> "15-year-old", so the patterns below only read digits.
+// One to eleven are converted only next to "years old": "they were two men" is
+// not an age.
+function agesAsDigits(text) {
+  const indexIn = (list, word) => list.indexOf(word.toLowerCase());
+  return text
+    .replace(LARGER_NUMBER, (_match, teen, tens, unit) =>
+      teen
+        ? 12 + indexIn(TEENS, teen)
+        : 20 + 10 * indexIn(TENS, tens) + (unit ? 1 + indexIn(SMALL_NUMBERS, unit) : 0),
+    )
+    .replace(SMALL_AGE, (word) => 1 + indexIn(SMALL_NUMBERS, word));
+}
+
 function ageMatchers() {
   return [
     new RegExp(
@@ -68,21 +98,24 @@ function extractAges(text) {
 // 15-year-old, or "now 19, offence at 16") is ambiguous; the prompt hint is
 // worded conditionally, so we return the signal with `ambiguous: true`.
 export function detectYouth(scenario) {
-  const text = String(scenario || "");
+  const original = String(scenario || "");
+  const text = agesAsDigits(original);
   const ages = extractAges(text);
   const youthAges = ages.filter((a) => a >= 12 && a <= 17);
   const adultAges = ages.filter((a) => a >= 18 && a < 100);
   const childAges = ages.filter((a) => a >= 1 && a < 12);
   const hasWord =
     YOUTH_WORDS.test(text) ||
-    /\bunder\s+(?:the\s+age\s+of\s+)?18\b/i.test(text);
+    /\bunder\s+(?:the\s+age\s+of\s+)?18\b(?!\s+(?:months?|weeks?|days?|hours?|minutes?)\b)/i.test(
+      text,
+    );
   const detected = youthAges.length > 0 || hasWord;
   return {
     detected,
     ambiguous: detected && adultAges.length > 0,
     // Under 12 cannot be convicted (Criminal Code s. 13); YCJA does not apply.
     underTwelve: !detected && adultAges.length === 0 && childAges.length > 0,
-    text: text.toLowerCase(),
+    text: original.toLowerCase(),
   };
 }
 

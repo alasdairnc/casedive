@@ -10,8 +10,6 @@ import { withRedisTimeout } from "./_redisTimeout.js";
 const MAX_REQUESTS = 5;
 const WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const REDIS_TIMEOUT_MS = RATE_LIMIT_REDIS_TIMEOUT_MS;
-// Token-gated internal dashboard. Auto-refresh polls every 30s (120/h) and
-// triage POSTs share the budget, so 100/h returned 429s mid-session.
 const BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS = 60;
 
 export let redis = null;
@@ -32,10 +30,6 @@ if (redisUrl && redisToken) {
 
 // Fallback in-memory store for development
 const store = new Map();
-
-function getLimitForEndpoint() {
-  return MAX_REQUESTS;
-}
 
 function shouldAllowInMemoryFallback() {
   if (process.env.ALLOW_IN_MEMORY_RATE_LIMIT_FALLBACK === "1") return true;
@@ -91,7 +85,7 @@ function updateInMemoryCounter(key, bucketId) {
  *   never collide with the `user:` namespace.
  * @param {string} [endpoint] — optional endpoint name for per-route buckets
  * @param {{ limit?: number }} [options] — optional per-call limit override
- *   (e.g. a higher quota for a paid plan). Falls back to the endpoint default.
+ *   (e.g. a higher quota for a paid plan). Falls back to MAX_REQUESTS.
  * @returns {{ allowed: boolean, remaining: number, resetAt?: string, limit: number, reason?: string }}
  */
 export async function checkRateLimit(ip, endpoint, options = {}) {
@@ -99,7 +93,7 @@ export async function checkRateLimit(ip, endpoint, options = {}) {
   const maxRequests =
     Number.isFinite(options.limit) && options.limit > 0
       ? options.limit
-      : getLimitForEndpoint(endpoint);
+      : MAX_REQUESTS;
   const bucketId = Math.floor(now / WINDOW_MS);
   const key = buildKey(endpoint, ip, bucketId);
   const resetAt = new Date((bucketId + 1) * WINDOW_MS).toISOString();

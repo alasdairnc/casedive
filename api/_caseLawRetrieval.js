@@ -43,6 +43,10 @@ import {
 const OPEN_SEARCH_MIN_POOL = 3;
 const MAX_TERMS = 4;
 
+// Used only to rank: a case from the chosen jurisdiction scores higher, and
+// nothing is hidden. Territories list only ids seen working on the live CanLII
+// API (COURTS_WITH_RELIABLE_404 in canlii.js). None is confirmed for the
+// Northwest Territories, so that search ranks like "all".
 const JURISDICTION_DB_IDS = {
   Ontario: ["onca", "onsc", "oncj"],
   "British Columbia": ["bcca", "bcsc", "bcpc"],
@@ -54,6 +58,9 @@ const JURISDICTION_DB_IDS = {
   "New Brunswick": ["nbca", "nbqb", "nbpc"],
   "Newfoundland and Labrador": ["nlca", "nlsc", "nlpc"],
   "Prince Edward Island": ["peca"],
+  Yukon: ["ykca", "yksc"],
+  "Northwest Territories": [],
+  Nunavut: ["nucj"],
 };
 
 const COURT_LEVEL_DB_IDS = {
@@ -69,6 +76,7 @@ const COURT_LEVEL_DB_IDS = {
     "nbca",
     "nlca",
     "peca",
+    "ykca",
   ],
   superior: [
     "onsc",
@@ -80,6 +88,8 @@ const COURT_LEVEL_DB_IDS = {
     "nssc",
     "nbqb",
     "nlsc",
+    "yksc",
+    "nucj",
   ],
   provincial: [
     "oncj",
@@ -569,7 +579,8 @@ export function detectCoreIssue(scenario) {
     },
     impaired_motor: {
       tests: [
-        /\b(impaired|ride|drunk|over\s*80|breathalyzer|breath\s+sample|breath\s+demand|refus\w*)\b/,
+        // "Breath test" is also a medical term, so it needs police or roadside context.
+        /\b(impaired|ride|drunk|over\s*80|breathalyzer|breath\s+sample|breath\s+demand|refus\w*)\b|\b(police|officers?|cops?|rcmp|demand\w*|fail\w*)\s+(\w+\s+){0,5}?breath\s+test\b|^(?=.*\bbreath\s+test\b).*\b(roadside|checkpoint|checkstop|pulled\s+over)\b/s,
         /\b(motor|vehicle|drive|driving|stop|stopped|checkpoint|checkstop|pulled\s+over|station)\b/,
       ],
       primary: "impaired_driving",
@@ -3358,7 +3369,7 @@ export async function retrieveVerifiedCaseLaw({
       retrievalPass,
       semanticFilterDropCount: semanticFilter.dropCount,
       candidateSourceMix,
-      // Counted under `ai` in the mix above; the health store has no slot yet.
+      // Counted under `ai` in the mix above.
       openSearchCandidates,
       reason: cases.length > 0 ? "verified_results" : "no_verified",
     },
@@ -3367,6 +3378,7 @@ export async function retrieveVerifiedCaseLaw({
 
 // Exposed for offline diagnostics (scripts and tests); not part of the API.
 export const __testables = {
+  JURISDICTION_DB_IDS,
   detectCoreIssue,
   passesLegalHardGates,
   isClearlyNonCriminalScenario,

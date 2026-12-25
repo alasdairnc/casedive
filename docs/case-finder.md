@@ -32,6 +32,7 @@ law, because A2AJ doesn't record whether a case was overturned.
 
 The date and court filters are strict here: a case outside them isn't shown.
 With a province picked, that province's courts and the Supreme Court are shown.
+For British Columbia and Yukon, nothing is looked up beyond the Supreme Court.
 
 ## What leaves the server
 
@@ -48,10 +49,10 @@ not legal advice.
 | --- | --- | --- |
 | Supreme Court of Canada | Judges' reasons may be reproduced without permission (SI/97-5) if accurate and not presented as official | Same for the reasons. Headnotes need permission, so they are cut before anything is read |
 | Ontario Court of Appeal | Allowed, naming the court, not presented as official | Copies for commercial redistribution need written permission |
-| BC courts | No permission needed for scholarly, journalistic or government use, with due diligence, naming the court | Permission needed, and named for paid legal research tools. Requests made since May 1, 2026 are on hold |
+| BC courts (not used) | No permission needed for scholarly, journalistic or government use, with due diligence, naming the court | Permission needed, and named for paid legal research tools. Requests made since May 1, 2026 are on hold |
 | Nova Scotia courts | Decisions may be reproduced without permission | Commercial redistribution needs written permission |
 | Newfoundland and Labrador Court of Appeal | Allowed by any means, if accurate and not presented as official | Not restricted |
-| Yukon Court of Appeal | A2AJ points to the BC courts' terms | Treat as BC |
+| Yukon Court of Appeal (not used) | A2AJ points to the BC courts' terms | Treat as BC |
 | A2AJ | Its own work is MIT. Each document keeps its court's terms | Same |
 | CanLII | Bulk downloading is not allowed. We only check citations through its API | Same |
 
@@ -60,14 +61,15 @@ What the code does about it:
 - Shows the case name, citation, a link and our own summary. No court text.
 - Cuts Supreme Court headnotes. If the judges' reasons can't be found in the
   text, the case is dropped.
-- Uses only the courts in the table (`COURTS` in `api/_a2aj.js`). Don't add one
-  before reading its terms.
+- Uses only the courts in the table that aren't marked "not used" (`COURTS` in
+  `api/_a2aj.js`). Don't add one before reading its terms.
 - Keeps no copy of any decision. Only the finished result is cached, 7 days.
 
-**Unsettled:** the BC terms name scholarly, journalistic and government use. A
-free public research tool isn't clearly any of those, though the only use they
-restrict is a "primarily commercial" one. Ask the BC courts, or take `BCCA`,
-`BCSC` and `YKCA` out of `COURTS`.
+**BC and Yukon are left out for launch** (owner's decision, 25 December 2026).
+The BC terms name scholarly, journalistic and government use. A free public
+research tool isn't clearly any of those, though the only use they restrict is a
+"primarily commercial" one. To bring them back, ask the BC courts, then restore
+`BCCA` (from 1999), `BCSC` (from 2000) and `YKCA` (from 2000) in `COURTS`.
 
 **Before charging for anything:** take out every court whose terms need
 permission, or get the permission first.
@@ -85,14 +87,16 @@ permission, or get the permission first.
 ## Evaluation
 
 ```bash
-npm run eval:case-finder -- --limit 5
+npm run eval:case-finder -- --limit 28   # the session failures, which run first
+npm run eval:case-finder                 # all 192
 ```
 
 Runs the labelled scenarios through the real code and scores the cases shown.
-It never runs in CI. Drop `--limit` for all of them. Progress is saved after
-every scenario, so running the same command again carries on from there. It
-stops when the subscription or A2AJ's hourly limit runs out. Add `--via api` to
-use the API key; it stops at `--max-usd` (default 5).
+It never runs in CI. Progress is saved after every scenario, so the full run
+skips the 28 already done. `--limit` counts only new ones: running the first
+command again does the next 28. It stops when the subscription or A2AJ's hourly
+limit runs out. Add `--via api` to use the API key; it stops at `--max-usd`
+(default 5).
 
 Read the "to read by hand" list as well as the scores. A case that isn't in the
 answer key never counts as wrong, so off-topic picks show up only there.
@@ -100,9 +104,14 @@ answer key never counts as wrong, so off-topic picks show up only there.
 It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 
+The 28 [session failures](session-failure-evals.md) were added on 25 December
+2026 and **haven't been run yet**. The word-matching rules pass 9 of them. The
+prompts were never adjusted on them, so they're the fairest test so far.
+
 ### Results, 24 December 2026
 
-All 164 scenarios, on the subscription:
+The 164 scenarios there were then, on the subscription, with the BC and Yukon
+courts still in. No right answer in the key is from those courts:
 
 | Check | Result | Target |
 | --- | --- | --- |
@@ -131,19 +140,22 @@ All 164 scenarios, on the subscription:
 
 ## Before turning it on
 
-1. Full evaluation: no wrong case shown, at least 9 in 10 of the scenarios that
-   have an answer show it, and no more than 1 look-alike let through.
-2. Someone reads every case shown that isn't in the answer key, including the
-   ones shown for questions the key has no answer to.
-3. Update `public/privacy.html`: search terms and case names go to A2AJ.
-4. Settle the BC question above.
-5. Set `CASE_FINDER=on` on a Vercel preview, try 10 searches, then production.
-   To undo, remove it. The two modes have separate caches.
+- [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
+- [x] BC and Yukon courts are out.
+- [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
+  least 9 in 10 of the scenarios that have an answer show it, and no more than 1
+  look-alike let through.
+- [ ] Someone reads every case shown that isn't in the answer key, including the
+  ones shown for questions the key has no answer to.
+- [ ] A monthly spend limit is set in the Anthropic console.
+- [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
+  undo, remove it and redeploy. The two modes have separate caches.
 
 ## Known limits
 
-- A2AJ has no Quebec, Alberta, Saskatchewan, Manitoba or New Brunswick courts.
-  Cases from there show only if they are in our list.
+- A2AJ has no Quebec, Alberta, Saskatchewan, Manitoba or New Brunswick courts,
+  and we don't use its BC or Yukon ones. Cases from those places show only if
+  they are in our list, which has none from BC or Yukon.
 - A2AJ allows 1,000 requests an hour and 5,000 a day per address, and forbids
   systematic scraping. One search makes at most 25, so there is room for at
   least 40 searches an hour. Past the limit, only our own list is used until

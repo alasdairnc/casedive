@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchCase,
   findDecision,
   judgesReasons,
   nameQueries,
@@ -127,6 +128,33 @@ describe("findDecision", () => {
       "Machtinger HOJ Industries Ltd",
     ]);
   });
+});
+
+// Their terms don't clearly cover a free public tool (docs/case-finder.md).
+describe("BC and Yukon courts", () => {
+  it.each(["BCCA", "BCSC", "YKCA"])("never uses a %s decision", async (court) => {
+    const decision = row({
+      dataset: court,
+      citation_en: `2015 ${court} 1`,
+      name_en: "R. v. Example",
+    });
+    a2aj = () => [decision];
+    const named = { citation: `R v Example, 2015 ${court} 1` };
+    expect(await findDecision(named, soon())).toBeNull();
+    expect(sent.a2aj).toEqual([]);
+    // Even if the index hands one back, it isn't read.
+    expect(await fetchCase(decision.citation_en, soon())).toBeNull();
+  });
+
+  it.each(["British Columbia", "Yukon"])(
+    "searches only the Supreme Court for %s",
+    (jurisdiction) => {
+      expect(searchScope({ jurisdiction }).courts).toEqual(["SCC"]);
+      expect(
+        searchScope({ jurisdiction, courtLevel: "superior" }).courts,
+      ).toEqual([]);
+    },
+  );
 });
 
 describe("A2AJ's request limit", () => {
@@ -338,6 +366,10 @@ describe("filters", () => {
     [{ court: "SCC", year: "2017" }, { jurisdiction: "Ontario" }, true],
     [{ court: "ABCA", year: "2009" }, { jurisdiction: "Ontario" }, false],
     [{ court: "ABCA", year: "2009" }, { courtLevel: "appeal" }, true],
+    [{ court: "YKCA", year: "2015" }, { jurisdiction: "Yukon" }, true],
+    [{ court: "NWTSC", year: "2015" }, { jurisdiction: "Northwest Territories" }, true],
+    [{ court: "NUCJ", year: "2015" }, { jurisdiction: "Nunavut", courtLevel: "superior" }, true],
+    [{ court: "BCCA", year: "2015" }, { jurisdiction: "Yukon" }, false],
     [{ court: "SCC", year: "2017" }, { dateRange: "5" }, false],
     [{ court: "SCC", year: "2022" }, { dateRange: "5" }, true],
   ])("%o with %o: %s", (item, filters, expected) => {
@@ -345,7 +377,7 @@ describe("filters", () => {
   });
 
   it("searches trial courts only when asked", () => {
-    expect(searchScope({}, now).courts).not.toContain("BCSC");
+    expect(searchScope({}, now).courts).not.toContain("NSSC");
     expect(
       searchScope({ courtLevel: "superior", jurisdiction: "Nova Scotia" }, now),
     ).toEqual({ courts: ["NSSC"], fromYear: null });

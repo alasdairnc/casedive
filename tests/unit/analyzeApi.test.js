@@ -77,6 +77,9 @@ vi.mock("../../src/lib/caselaw/index.js", () => ({
   ],
 }));
 
+const { MASTER_CASE_LAW_DB: caseLawDb } =
+  await import("../../src/lib/caselaw/index.js");
+const seededCaseLaw = [...caseLawDb];
 const analyzeModule = await import("../../api/analyze.js");
 const { default: handler } = analyzeModule;
 
@@ -151,6 +154,8 @@ const originalCanliiKey = process.env.CANLII_API_KEY;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Some tests swap in their own cases, which would leak into later tests.
+  caseLawDb.splice(0, caseLawDb.length, ...seededCaseLaw);
   mockRedis = null;
   mockCheckRateLimit.mockResolvedValue({
     allowed: true,

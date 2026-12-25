@@ -15,13 +15,8 @@
 - `open-case-search.md` — A2AJ full-text case-law search for scenarios the corpus and model miss: how it works, coverage limits (no QCCA), the live eval, and the checklist before turning `OPEN_CASE_SEARCH` on.
 - `model-upgrade-plan.md` — Why Haiku 5.5 was tried and reverted (token use, retrieval hit rate), the gate any model change must pass, and the routes to a better model.
 - `retrieval-evaluation.md` — How case-law retrieval is measured: the gold-labelled eval (`npm run eval:retrieval-gold`), the failure set and the filter gate, and what each can and cannot tell you.
+- `session-failure-evals.md` — The failures that kept coming up in past sessions, how often, and the two evals built from them: retrieval cases and agent task prompts.
 - `adr/` — Architecture decision records: why the function cap, parked billing and the desktop layout are the way they are.
-
-## Filtering
-
-## Operations
-
-## Parked
 
 ## Archive (frozen, reference only)
 

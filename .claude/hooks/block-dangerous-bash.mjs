@@ -27,8 +27,7 @@ const dangerous = [
   [git('restore', `(?:${ARGS}\\s(?:--worktree|-[a-zA-Z]*W)|(?!${ARGS}\\s(?:--staged|-[a-zA-Z]*S)))`), 'throws away uncommitted work'],
   [git('stash', `\\s+(?:drop|clear)${END}`), 'deletes stashed work'],
   [/chmod\s+777/, 'world-writable permissions'],
-  [/\|\s*bash/, 'pipes into a shell'],
-  [/\|\s*sh/, 'pipes into a shell'],
+  [/\|\s*(?:ba)?sh\b/, 'pipes into a shell'],
 ];
 
 // Merging to main deploys casedive.ca. On my Mac I turn on auto-merge myself, but

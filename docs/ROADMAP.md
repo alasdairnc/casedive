@@ -24,43 +24,41 @@ removed later), `localhost:5173` added to the redirect URLs.
 
 ## Product
 
-1. **Traffic before telemetry.** The retrieval-health store had 57 events all time,
+1. **Launch the case finder.** Built and merged, off until `CASE_FINDER=on`. It
+   has Claude read real decisions instead of matching words. What's left is the
+   checklist in `docs/case-finder.md`: run the evaluation (192 scenarios, on the
+   Mac), read the cases that aren't in the answer key, set a spend limit, try a
+   preview, then switch it on.
+2. **Then the 19 known search failures**, if they still matter. They test the
+   older word-matching rules, which only pick cases when the finder is off or
+   fails (`docs/session-failure-evals.md`). CI's `keyed-filter-gate` also covers
+   those rules, but it passes by skipping until `CANLII_API_KEY` is a GitHub
+   secret.
+3. **Finish #133: 32 Supreme Court cases** for the curated list. Fix the Cinous
+   and Khelawon summaries and the Briscoe mismatch, then have a person check all
+   32 against the judgments. The finder picks from this list too, so rerun its
+   evaluation afterwards.
+4. **Traffic before telemetry.** The retrieval-health store had 57 events all time,
    so it, its dashboard, the autofix and performance workflows were removed in
    Dec 2026. Retrieval metrics are now one structured log line per search
    (`api/_retrievalMetrics.js`), and Sentry catches errors. Do not add monitoring
-   until there are users to monitor; do get users.
-2. **Legal layer before money.** Terms and a "legal information, not legal advice"
-   page are the gate in `docs/monetization-plan.md`. Write them before reviving
-   billing.
-3. **Billing is parked.** Endpoints, Stripe client, tests and one-off scripts were
+   until there are users to monitor; do get users. Ask A2AJ for a higher request
+   limit before promoting the site.
+5. **Legal layer before money.** The gate is in `docs/monetization-plan.md`, which
+   is git-ignored, so it's only on the owner's machine. `public/terms.html` exists
+   and says CaseDive isn't legal advice, but it dates from March 2026 and nobody
+   has checked it against the gate. Charging also needs permission from some
+   courts (`docs/case-finder.md`).
+6. **Billing is parked.** Endpoints, Stripe client, tests and one-off scripts were
    removed; `_subscription.js`, migration `0001` and the docs stay. To revive:
    restore the files from the commit before `chore(billing): park`, `npm i stripe`,
    build the UI, clear the legal gate first.
-4. **Google sign-in, optional.** The code is in; it stays hidden until the
+7. **Google sign-in, optional.** The code is in; it stays hidden until the
    OAuth client is set up and `VITE_AUTH_GOOGLE=true` (section 5 of
    `docs/auth-setup.md`). Worth doing once people are signing up.
-5. **Finish the case-law fallback relevance work.** #64 gave the fallback a
-   fact-pattern anchor: a case must match the user's facts or distinctive tags,
-   not just the area of law. That brought R v Briscoe back for "I drove the
-   getaway car…" and kept R v Stewart off a stolen chair. It also cleared all 11
-   `knownFailure` cases (corpus 58/58, was 47/58). Left to do:
-   - **Run the keyed CanLII gate** once `CANLII_API_KEY` is set. #64 was only
-     validated offline; CI's `keyed-filter-gate` passes by skipping.
-   - **Purge Upstash** for ticket, robbery/theft and counsel scenarios if #64
-     should show before the 7-day TTL runs out.
-   - **Add a real break-and-enter case** to the corpus (verify on CanLII).
-     `residential_break_in_back_window_not_zero` still passes by showing
-     R v Stewart on a home break-in, fed in as a landmark match: the same
-     mistake #64 fixed in the fallback, on a different path.
-   - **Run E2E on Mobile Safari.** #64's E2E ran on Chromium and Mobile Chrome
-     only (no WebKit in the cloud container).
-
-6. **Turn on open case-law search.** Built behind `OPEN_CASE_SEARCH=on`
-   (`docs/open-case-search.md`): it finds cases for scenarios the corpus and
-   model miss, via A2AJ's free index. Left to do: run `npm run eval:open-search`,
-   try the flag on a Vercel preview with scenarios the corpus lacks, then enable.
-   Gaps to close later: no QCCA/ABCA/SKCA/MBCA coverage (Chatillon), no
-   treatment data, and the health store has no slot for open-search hits.
+8. **Leave `OPEN_CASE_SEARCH` off.** The case finder searches the same index and
+   reads each case before showing it. The older search doesn't, and it still
+   includes the BC and Yukon appeal courts.
 
 ## Hygiene rules that keep this list short
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { detectCoreIssue } from "../../api/_caseLawRetrieval.js";
 import { TEST_SCENARIOS } from "./filterScenarios.js";
 
 /**
@@ -6,24 +7,20 @@ import { TEST_SCENARIOS } from "./filterScenarios.js";
  */
 describe("Filter Tuning System", () => {
   describe("Core Issue Detection", () => {
-    it("should detect impaired_driving scenario", () => {
-      const scenario = TEST_SCENARIOS.find((s) => s.id === "impaired_01");
-      expect(scenario).toBeTruthy();
-      expect(scenario.expectedPrimary).toBe("impaired_driving");
-      expect(scenario.shouldInclude).toContain("Charter");
-    });
+    // Where the detector and the label disagree today, which may be the label's
+    // fault. Delete a line here when its scenario starts matching.
+    const KNOWN_MISMATCHES = {
+      charter_s9_01: "charter_search_seizure",
+      mixed_01: "domestic_assault",
+    };
 
-    it("should detect assault_bodily_harm scenario", () => {
-      const scenario = TEST_SCENARIOS.find((s) => s.id === "assault_bodily_01");
-      expect(scenario).toBeTruthy();
-      expect(scenario.expectedPrimary).toBe("assault_bodily_harm");
-      expect(scenario.expectedKeywords).toContain("assault");
-    });
-
-    it("should exclude irrelevant case types", () => {
-      const scenario = TEST_SCENARIOS[0];
-      expect(scenario.shouldExclude).not.toContain("detention");
-      expect(scenario.shouldExclude).toContain("theft");
+    it("detects the labelled primary issue of every scenario", () => {
+      const mismatches = {};
+      for (const { id, scenario, expectedPrimary } of TEST_SCENARIOS) {
+        const { primary } = detectCoreIssue(scenario);
+        if (primary !== expectedPrimary) mismatches[id] = primary;
+      }
+      expect(mismatches).toEqual(KNOWN_MISMATCHES);
     });
   });
 

@@ -8,6 +8,7 @@ import { buildSystemPrompt } from "../src/lib/prompts.js";
 import { rateLimitHeaders, redis } from "./_rateLimit.js";
 import { checkRequestRateLimit } from "./_subscription.js";
 import { callAnthropic } from "./_anthropic.js";
+import { createResponder, createSectionReader } from "./_answerStream.js";
 import {
   findCases,
   isCaseFinderEnabled,
@@ -714,7 +715,14 @@ async function analyzeWithRetry(
   retrievedCases = [],
   deadline = Date.now() + ANALYZE_TOTAL_BUDGET_MS,
   writer = null,
+  early = null,
 ) {
+  // Once a try has put sections on the page, a later one isn't streamed: the
+  // reader would see two different answers mixed. The finished one replaces all.
+  const streaming = () =>
+    early && !early.started
+      ? { onText: createSectionReader(early.section) }
+      : {};
   const grounding = buildStatuteGrounding(scenario, filters);
   const system = buildSystemPrompt(filters || {}, {
     statuteHints: grounding?.hints,
@@ -739,6 +747,7 @@ async function analyzeWithRetry(
     system,
     apiKey,
     ...writer,
+    ...streaming(),
     timeoutMs: modelTimeoutMs(deadline, Date.now(), writer?.timeoutMs),
   });
   const raw = first.text;
@@ -776,6 +785,7 @@ async function analyzeWithRetry(
       messages: retryMessages,
       system,
       apiKey,
+      ...streaming(),
       timeoutMs: modelTimeoutMs(deadline),
     });
     const retryRaw = retry.text;
@@ -813,7 +823,14 @@ async function analyzeWithRetry(
  * The written answer. With the case finder on, Sonnet writes it; if that fails
  * for any reason, today's model does, and `fellBack` keeps it out of the cache.
  */
-async function writeAnswer(scenario, filters, apiKey, preCases, deadline) {
+async function writeAnswer(
+  scenario,
+  filters,
+  apiKey,
+  preCases,
+  deadline,
+  early = null,
+) {
   let fellBack = false;
   if (isCaseFinderEnabled()) {
     try {
@@ -824,6 +841,7 @@ async function writeAnswer(scenario, filters, apiKey, preCases, deadline) {
         preCases,
         deadline,
         CASE_FINDER_WRITER,
+        early,
       );
       if (written.result && typeof written.result === "object") {
         return { ...written, fellBack };
@@ -837,9 +855,47 @@ async function writeAnswer(scenario, filters, apiKey, preCases, deadline) {
     fellBack = true;
   }
   return {
-    ...(await analyzeWithRetry(scenario, filters, apiKey, preCases, deadline)),
+    ...(await analyzeWithRetry(
+      scenario,
+      filters,
+      apiKey,
+      preCases,
+      deadline,
+      null,
+      early,
+    )),
     fellBack,
   };
+}
+
+// Fixes to the model's own sections. The finished answer and the sections sent
+// early both go through these, so a card shown early doesn't change later.
+function fixCriminalCode(items, scenario) {
+  return dropBroaderSectionDuplicates(correctAssaultParagraph(items, scenario));
+}
+
+// Statute grounding (flag-gated): drop CDSA/YCJA citations whose section does
+// not exist in the Act, and put the verified section text on the rest. Changes
+// `result.civil_law` in place; null when it doesn't apply.
+function groundCivilLaw(result, filters) {
+  if (!isStatuteGroundingEnabled() || filters.lawTypes.civil_law === false) {
+    return null;
+  }
+  return {
+    check: checkStatuteCitations(result),
+    anchored: anchorStatuteItems(result),
+  };
+}
+
+function fixEarlySection(key, value, scenario, filters) {
+  if (!Array.isArray(value)) return value;
+  if (key === "criminal_code") return fixCriminalCode(value, scenario);
+  if (key === "civil_law") {
+    const holder = { civil_law: value };
+    groundCivilLaw(holder, filters);
+    return holder.civil_law;
+  }
+  return value;
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────
@@ -888,6 +944,7 @@ export default async function handler(req, res) {
   }
 
   const filters = normalizeFilters(rawFilters);
+  const responder = createResponder(req, res, requestId);
 
   try {
     const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -1011,6 +1068,23 @@ export default async function handler(req, res) {
     // answer fails first and findCases never runs.
     finderPicks?.catch(() => {});
 
+    // Each section goes to the browser as soon as the model has written it.
+    let firstSectionMs = null;
+    const early = responder.accepts
+      ? {
+          get started() {
+            return responder.started;
+          },
+          section(key, value) {
+            responder.section(
+              key,
+              fixEarlySection(key, value, scenario, filters),
+            );
+            if (responder.started) firstSectionMs ??= Date.now() - startMs;
+          },
+        }
+      : null;
+
     const anthropicStartMs = Date.now();
     const { result, retryRaw, matchedLandmarks, grounding, usage, fellBack } =
       await writeAnswer(
@@ -1019,6 +1093,7 @@ export default async function handler(req, res) {
         apiKey,
         preRetrievedCases,
         startMs + ANALYZE_TOTAL_BUDGET_MS,
+        early,
       );
     const anthropicDurationMs = Date.now() - anthropicStartMs;
     logExternalApiCall(
@@ -1027,7 +1102,12 @@ export default async function handler(req, res) {
       "anthropic",
       200,
       anthropicDurationMs,
-      { retried: !!retryRaw, ...(fellBack ? { fellBack } : {}), ...usage },
+      {
+        retried: !!retryRaw,
+        ...(fellBack ? { fellBack } : {}),
+        ...(firstSectionMs === null ? {} : { firstSectionMs }),
+        ...usage,
+      },
     );
 
     if (!result) {
@@ -1037,7 +1117,7 @@ export default async function handler(req, res) {
         "AI returned unstructured response",
         "ai_output",
       );
-      return res.status(422).json({
+      return responder.send(422, {
         error:
           "The AI returned an unstructured response for this scenario. Try adding more detail — specify the location, what happened, and any relevant context.",
       });
@@ -1045,20 +1125,11 @@ export default async function handler(req, res) {
 
     // Phase B retrieval-first path: use retrieved verified case-law as final source.
     const meta = ensureMetaContainer(result);
-    result.criminal_code = dropBroaderSectionDuplicates(
-      correctAssaultParagraph(result.criminal_code, scenario),
-    );
+    result.criminal_code = fixCriminalCode(result.criminal_code, scenario);
 
-    // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section
-    // does not exist in the Act, put the verified section text on the rest, and
-    // record what the grounding offered.
-    if (isStatuteGroundingEnabled() && filters.lawTypes.civil_law !== false) {
-      meta.statutes = {
-        ...(grounding?.meta || {}),
-        check: checkStatuteCitations(result),
-        anchored: anchorStatuteItems(result),
-      };
-    }
+    // Record what the grounding offered and what it changed.
+    const grounded = groundCivilLaw(result, filters);
+    if (grounded) meta.statutes = { ...(grounding?.meta || {}), ...grounded };
 
     if (filters.lawTypes.case_law !== false) {
       const canliiKey = process.env.CANLII_API_KEY || "";
@@ -1289,14 +1360,14 @@ export default async function handler(req, res) {
       cached: Boolean(redis) && cacheable,
     });
     await flushMetricWrites(requestId);
-    return res.status(200).json(withRequestId(result, requestId));
+    return responder.send(200, withRequestId(result, requestId));
   } catch (err) {
     await flushMetricWrites(requestId);
     // The model call hit its time cap. Say so instead of a generic 500, and keep
     // it out of Sentry as an exception (logError still records it).
     if (err?.name === "TimeoutError" || err?.name === "AbortError") {
       logError(requestId, "analyze", err, 504, Date.now() - startMs);
-      return res.status(504).json({
+      return responder.send(504, {
         error:
           "The analysis took too long. Please try again, or shorten the scenario.",
       });
@@ -1309,10 +1380,10 @@ export default async function handler(req, res) {
       : 500;
     logError(requestId, "analyze", err, statusCode, Date.now() - startMs);
     if (err.status) {
-      return res
-        .status(statusCode)
-        .json({ error: "Analysis service temporarily unavailable." });
+      return responder.send(statusCode, {
+        error: "Analysis service temporarily unavailable.",
+      });
     }
-    return res.status(500).json({ error: "Internal server error" });
+    return responder.send(500, { error: "Internal server error" });
   }
 }
