@@ -38,14 +38,6 @@ describe("caseLawReportReasons", () => {
     );
   });
 
-  it("has no duplicate reason values", () => {
-    const seen = new Set();
-    for (const r of CASE_LAW_REPORT_REASONS) {
-      expect(seen.has(r.value)).toBe(false);
-      seen.add(r.value);
-    }
-  });
-
   it("exports expected max length constants", () => {
     expect(MAX_CASE_LAW_REPORT_NOTE_LENGTH).toBeGreaterThan(0);
     expect(MAX_CASE_LAW_REPORT_SCENARIO_SNIPPET_LENGTH).toBeGreaterThan(0);

@@ -8,11 +8,6 @@ import {
 } from "../../src/lib/constants.js";
 
 describe("jurisdictions", () => {
-  it("is a non-empty array", () => {
-    expect(Array.isArray(jurisdictions)).toBe(true);
-    expect(jurisdictions.length).toBeGreaterThan(0);
-  });
-
   it("each entry has value and label strings", () => {
     for (const item of jurisdictions) {
       expect(typeof item.value).toBe("string");

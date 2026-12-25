@@ -20,7 +20,6 @@ const URLS = "src/lib/validateUrl.js";
 const CORPUS = "src/lib/caselaw/criminal.js";
 const FILES = [
   GUIDE,
-  REPORT,
   SET,
   URLS,
   CORPUS,

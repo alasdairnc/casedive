@@ -21,6 +21,16 @@ describe("security config", () => {
     expect(csp).not.toContain("www.googletagmanager.com");
     expect(csp).not.toContain("api.anthropic.com");
     expect(csp).not.toContain("api.canlii.org");
-    expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+
+    // Only our own files and hashed inline scripts may run, in any order.
+    const scriptSources = csp
+      .split(";")
+      .map((directive) => directive.trim().split(/\s+/))
+      .find(([name]) => name === "script-src")
+      .slice(1);
+    expect(scriptSources).toContain("'self'");
+    for (const source of scriptSources) {
+      expect(source).toMatch(/^'(self|sha256-[A-Za-z0-9+/]+=*)'$/);
+    }
   });
 });

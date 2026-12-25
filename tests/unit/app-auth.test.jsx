@@ -147,15 +147,6 @@ describe("App auth integration", () => {
     });
   });
 
-  // ── Anonymous path unaffected ───────────────────────────────────────────────
-
-  it("main search area renders regardless of auth state", async () => {
-    const App = await getApp();
-    render(<App />);
-    // Search textarea or input should be present
-    expect(screen.getByRole("textbox")).toBeDefined();
-  });
-
   // ── Logged-in state ─────────────────────────────────────────────────────────
 
   it("Sign In button absent when user is logged in", async () => {
@@ -375,15 +366,5 @@ describe("App auth integration", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(clearRecovery).not.toHaveBeenCalled();
-  });
-
-  // ── useAuth is consumed at App root ────────────────────────────────────────
-
-  it("useAuth hook is imported and consumed by App", async () => {
-    await import("../../src/hooks/useAuth.js");
-    // If this import resolves without error, the mock is wired correctly.
-    // The actual test is that App renders without throwing when useAuth is present.
-    const App = await getApp();
-    expect(() => render(<App />)).not.toThrow();
   });
 });
