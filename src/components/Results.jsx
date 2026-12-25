@@ -148,7 +148,7 @@ function JumpLink({ sectionKey, label, count, t }) {
       }}
     >
       {label}
-      <CountPill count={count} t={t} outlined />
+      {count != null && <CountPill count={count} t={t} outlined />}
     </Button>
   );
 }
@@ -261,8 +261,11 @@ const SECTIONS = [
   { key: "charter", label: "Charter Rights" },
 ];
 
+// `pending` means the answer is still being written: `data` holds the sections
+// that have arrived, and the checked case law comes last.
 export default function Results({
   data,
+  pending = false,
   scenario,
   scenarioSnippet,
   filters,
@@ -337,7 +340,8 @@ export default function Results({
   // Check this result's citations. A newer result cancels the check for the
   // older one, so a late answer can't land on the new cards.
   useEffect(() => {
-    if (!data) return undefined;
+    // Once, on the finished answer: checks are rate limited.
+    if (!data || pending) return undefined;
     const citationSet = new Set();
     const sections = ["criminal_code", "case_law", "civil_law", "charter"];
     for (const section of sections) {
@@ -373,7 +377,7 @@ export default function Results({
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, pending]);
 
   useEffect(() => () => clearTimeout(pdfErrorTimer.current), []);
 
@@ -462,6 +466,27 @@ export default function Results({
   // Each section's visible cards, built once so the cards and the desktop
   // sidebar's jump links agree on what is shown.
   const buildSection = (key, label) => {
+    // Holds the place of the checked cases, below the Criminal Code cards.
+    if (
+      key === "case_law" &&
+      pending &&
+      data.criminal_code &&
+      filters?.lawTypes?.case_law !== false
+    ) {
+      return {
+        key,
+        label,
+        node: (
+          <>
+            <SectionHeading label={label} t={t} />
+            <Callout tone={t.border} t={t}>
+              Checking case law. Cases appear once they have been checked.
+            </Callout>
+          </>
+        ),
+      };
+    }
+
     const rawItems = data[key];
     if (!rawItems?.length) return null;
 
@@ -608,7 +633,7 @@ export default function Results({
       size="sm"
       data-testid="export-pdf-btn"
       onClick={handleExportPdf}
-      disabled={pdfState === "loading"}
+      disabled={pending || pdfState === "loading"}
       fullWidth={isWide}
       style={
         pdfState === "loading"
@@ -720,7 +745,7 @@ export default function Results({
   const sidebarHeadingStyle = isWide ? { marginTop: 32 } : undefined;
 
   // Legal Analysis
-  const analysis = (
+  const analysis = (!pending || data.analysis) && (
     <div>
       <SectionHeading
         label="Legal Analysis"
@@ -756,6 +781,20 @@ export default function Results({
         ))}
       </div>
     </div>
+  );
+
+  const progress = pending && (
+    <p
+      role="status"
+      style={{
+        fontFamily: "var(--font-body)",
+        fontSize: 14,
+        color: t.textSecondary,
+        margin: "32px 0 0",
+      }}
+    >
+      Still writing the rest of the answer…
+    </p>
   );
 
   // Disclaimer
@@ -809,6 +848,7 @@ export default function Results({
           {caseLawEmptyState}
           {!isWide && analysis}
           {!isWide && suggestionLinks}
+          {progress}
           {disclaimer}
         </div>
 

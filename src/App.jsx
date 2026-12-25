@@ -24,6 +24,7 @@ import { AuthProvider } from "./lib/AuthContext.jsx";
 import { useCloudSync } from "./hooks/useCloudSync.js";
 import Toast from "./components/Toast.jsx";
 import { EXAMPLE_SCENARIOS } from "./lib/exampleScenarios.js";
+import { ANALYZE_ACCEPT, readAnalyzeResponse } from "./lib/analyzeStream.js";
 
 const SearchHistory = lazy(() => import("./components/SearchHistory.jsx"));
 const BookmarksPanel = lazy(() => import("./components/BookmarksPanel.jsx"));
@@ -290,6 +291,9 @@ function AppInner() {
   useEffect(() => {
     queryRef.current = query;
   }, [query]);
+  // Counts searches. Re-running one from history can overtake a search that is
+  // still going, whose late sections must not land on the newer results.
+  const searchRun = useRef(0);
   const wideLayout = isWide && hasShownResult;
   const showSummaryBar = wideLayout && searchCollapsed;
 
@@ -318,37 +322,19 @@ function AppInner() {
     const activeFilters =
       overrideFilters && !overrideFilters.target ? overrideFilters : filters;
     if (!activeQuery.trim()) return;
+    const run = ++searchRun.current;
+    const isCurrent = () => run === searchRun.current;
     setLoading(true);
     setResult(null);
     setError(null);
 
-    try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scenario: activeQuery.trim(),
-          filters: activeFilters,
-        }),
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        if (response.status === 429) {
-          const retryAfter = response.headers.get("Retry-After");
-          const mins = retryAfter ? Math.ceil(Number(retryAfter) / 60) : null;
-          throw new Error(
-            errData.error ||
-              (mins
-                ? `Rate limit reached. Try again in ${mins} minute${mins !== 1 ? "s" : ""}.`
-                : "Rate limit exceeded."),
-          );
-        }
-        throw new Error(errData.error || `Request failed (${response.status})`);
-      }
-
-      const data = await response.json();
-      if (data.error) throw new Error(data.error);
+    // Called for each section that arrives and again with the finished answer.
+    // Only the first call moves the page or the focus.
+    let shown = false;
+    const showResult = (data) => {
+      setResult(data);
+      if (shown) return;
+      shown = true;
 
       setSubmittedQuery(activeQuery.trim());
       setSubmittedScenarioSnippet(toScenarioSnippet(activeQuery));
@@ -365,10 +351,8 @@ function AppInner() {
         document.activeElement === searchInputRef.current &&
         queryRef.current.trim() !== activeQuery.trim();
 
-      setResult(data);
       setHasShownResult(true);
       if (!stillEditing) setSearchCollapsed(true);
-      addToHistory(activeQuery.trim(), activeFilters, data);
 
       // On desktop the search sits collapsed above the results, so go to the
       // top of the page; otherwise bring the results into view. The breakpoint
@@ -392,7 +376,47 @@ function AppInner() {
             ?.focus({ preventScroll: true });
         }
       }, 100);
+    };
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: ANALYZE_ACCEPT,
+        },
+        body: JSON.stringify({
+          scenario: activeQuery.trim(),
+          filters: activeFilters,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        if (response.status === 429) {
+          const retryAfter = response.headers.get("Retry-After");
+          const mins = retryAfter ? Math.ceil(Number(retryAfter) / 60) : null;
+          throw new Error(
+            errData.error ||
+              (mins
+                ? `Rate limit reached. Try again in ${mins} minute${mins !== 1 ? "s" : ""}.`
+                : "Rate limit exceeded."),
+          );
+        }
+        throw new Error(errData.error || `Request failed (${response.status})`);
+      }
+
+      const data = await readAnalyzeResponse(response, (partial) => {
+        if (isCurrent()) showResult(partial);
+      });
+      if (data.error) throw new Error(data.error);
+
+      addToHistory(activeQuery.trim(), activeFilters, data);
+      if (isCurrent()) showResult(data);
     } catch (err) {
+      if (!isCurrent()) return;
+      // Half an answer, without its checked cases, shouldn't pass for a whole one.
+      setResult(null);
       const isInternalParse =
         err.message?.includes("parse") && !err.message.includes("Rate");
       setError(
@@ -401,7 +425,7 @@ function AppInner() {
           : err.message || "Something went wrong. Please try again.",
       );
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
@@ -509,16 +533,22 @@ function AppInner() {
               ref={resultsRef}
               style={wideLayout ? { maxWidth: CONTENT_MAX_WIDTH } : undefined}
             >
-              {loading && <StagedLoading />}
+              {loading && !result && <StagedLoading />}
               {error && (
                 <ErrorMessage message={error} onRetry={analyzeScenario} />
               )}
             </div>
 
             {result && (
-              <div className="cd-results-in">
+              // Phones scroll the first section to the top, which needs a full
+              // screen of page below it before the rest has arrived.
+              <div
+                className="cd-results-in"
+                style={loading && !isWide ? { minHeight: "100vh" } : undefined}
+              >
                 <Results
                   data={result}
+                  pending={loading}
                   scenario={submittedQuery}
                   scenarioSnippet={submittedScenarioSnippet}
                   filters={submittedFilters}
