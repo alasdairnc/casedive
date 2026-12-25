@@ -97,4 +97,34 @@ describe("verify reuses cached CanLII verdicts", () => {
     const body = await verify(["R v Jordan, 2016 SCC 27"]);
     expect(body["R v Jordan, 2016 SCC 27"].status).toBe("verified");
   });
+
+  it("doesn't save a CanLII failure, so the next request tries again", async () => {
+    globalThis.fetch = vi.fn(async (url) =>
+      String(url).includes("scc27") ? canlii("R. v. Jordan") : canlii("", 503),
+    );
+    const cases = ["R v Jordan, 2016 SCC 27", "2016 SCC 28"];
+    const during = await verify(cases);
+    expect(during["2016 SCC 28"].status).toBe("error");
+
+    globalThis.fetch = vi.fn(async () => canlii("R. v. Other"));
+    const after = await verify(cases);
+    expect(after["2016 SCC 28"].status).toBe("verified");
+    // The case that did answer was kept; only the failed one is asked again.
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    // With no failure left, the whole answer is saved.
+    globalThis.fetch.mockClear();
+    redis.mget.mockClear();
+    expect(await verify(cases)).toEqual(after);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(redis.mget).not.toHaveBeenCalled();
+  });
+
+  it("ignores an answer saved with an error before this was fixed", async () => {
+    redis.get.mockResolvedValueOnce({
+      "2016 SCC 27": { status: "error", searchUrl: "x" },
+    });
+    const body = await verify(["2016 SCC 27"]);
+    expect(body["2016 SCC 27"].status).toBe("verified");
+  });
 });
