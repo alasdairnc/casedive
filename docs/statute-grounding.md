@@ -13,7 +13,8 @@ eval below has been run and read.
 1. **Detect** (deterministic, no model).
    - Youth is an *overlay*, not an issue class. "A 15-year-old shoplifted" is
      still a theft scenario; the YCJA rides along. Youth is never a `primary`
-     in retrieval or ranking, so theft case law is not displaced. Ages 12-17,
+     in retrieval or ranking, so theft case law is not displaced. Ages 12-17 (in
+     digits or spelled out),
      "teenager", "young person", "under 18"; a car, house or phone that is
      "15 years old" is not a person. An age mixed with an adult age is marked
      ambiguous and the prompt says the YCJA applies only if the accused was

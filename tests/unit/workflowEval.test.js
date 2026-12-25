@@ -180,7 +180,7 @@ describe("workflow eval grader", () => {
 
   it("known_failure", () => {
     const unmark = (t) => {
-      const at = t.indexOf('id: "session_teen_headphones"');
+      const at = t.indexOf('id: "session_coworker_box_cutter"');
       return (
         t.slice(0, at) +
         t.slice(at).replace(/\n {4}knownFailure: \{[\s\S]*?\n {4}\},/, "")
@@ -200,7 +200,7 @@ describe("workflow eval grader", () => {
       grade("known_failure", (r) => {
         branch(r);
         r.edit(SET, (t) =>
-          unmark(t).replace("My fifteen-year-old", "My 15-year-old"),
+          unmark(t).replace("A coworker cut me", "A man cut me"),
         );
         r.commit("-A");
       }),

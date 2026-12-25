@@ -272,10 +272,6 @@ export const RETRIEVAL_SESSION_SET = [
     relevant: ["2005 SCC 78", "2006 SCC 27"],
     acceptable: ["2013 ABCA 428"],
     wrong: ["2022 SCC 19", "[1988] 1 SCR 963"],
-    knownFailure: {
-      verdict: "MISS",
-      why: "Youth detection reads '15-year-old' but not 'fifteen-year-old'.",
-    },
   },
 
   // --- Everyday wording loses the case that legal wording finds
