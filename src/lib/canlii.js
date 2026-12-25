@@ -138,43 +138,44 @@ function normalizeCitationInput(citation) {
     .trim();
 }
 
-export function normalizePartiesKey(parties) {
-  const STOP_WORDS = new Set([
-    "r",
-    "v",
-    "the",
-    "her",
-    "his",
-    "majesty",
-    "queen",
-    "king",
-    "attorney",
-    "general",
-    "and",
-    "of",
-    "in",
-    "a",
-    "an",
-    "ltd",
-    "inc",
-    "corp",
-    "co",
-    "et",
-    "al",
-    "des",
-    "du",
-    "le",
-    "la",
-    "les",
-  ]);
+// Words in party names that don't help tell two cases apart.
+const PARTY_STOP_WORDS = new Set([
+  "r",
+  "v",
+  "the",
+  "her",
+  "his",
+  "majesty",
+  "queen",
+  "king",
+  "attorney",
+  "general",
+  "and",
+  "of",
+  "in",
+  "a",
+  "an",
+  "ltd",
+  "inc",
+  "corp",
+  "co",
+  "et",
+  "al",
+  "des",
+  "du",
+  "le",
+  "la",
+  "les",
+]);
 
+export function normalizePartiesKey(parties) {
   return String(parties || "")
     .toLowerCase()
     .replace(/\br\./g, "r")
     .replace(/\bv\./g, "v")
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP_WORDS.has(w))
+    .filter((w) => w.length > 2 && !PARTY_STOP_WORDS.has(w))
     .join(" ");
 }
 
@@ -349,41 +350,12 @@ export function partiesMatch(submittedParties, canliiTitle) {
   if (!submittedParties) return true; // Can't verify if not provided, assume match
   if (!canliiTitle) return false;
 
-  const STOP_WORDS = new Set([
-    "r",
-    "v",
-    "the",
-    "her",
-    "his",
-    "majesty",
-    "queen",
-    "king",
-    "attorney",
-    "general",
-    "and",
-    "of",
-    "in",
-    "a",
-    "an",
-    "ltd",
-    "inc",
-    "corp",
-    "co",
-    "et",
-    "al",
-    "des",
-    "du",
-    "le",
-    "la",
-    "les",
-  ]);
-
   const tokenize = (s) =>
     s
       .toLowerCase()
       .replace(/[^a-z0-9\s]/g, " ")
       .split(/\s+/)
-      .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
+      .filter((w) => w.length > 2 && !PARTY_STOP_WORDS.has(w));
 
   const submitted = tokenize(submittedParties);
   const canlii = new Set(tokenize(canliiTitle));
