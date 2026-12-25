@@ -2,12 +2,6 @@ import { describe, it, expect } from "vitest";
 import { buildSystemPrompt } from "../../src/lib/prompts.js";
 
 describe("buildSystemPrompt", () => {
-  it("returns a non-empty string", () => {
-    const prompt = buildSystemPrompt();
-    expect(typeof prompt).toBe("string");
-    expect(prompt.length).toBeGreaterThan(0);
-  });
-
   it("includes the CaseDive persona", () => {
     expect(buildSystemPrompt()).toContain("CaseDive");
   });
@@ -128,11 +122,12 @@ describe("buildSystemPrompt", () => {
         charter: true,
       },
     });
-    expect(prompt).toContain("Only include results for");
-    expect(prompt).toContain("Criminal Code sections");
-    expect(prompt).toContain("Charter rights implications");
-    expect(prompt).toContain("case law");
-    expect(prompt).toContain("civil law");
+    expect(prompt).toContain(
+      "Only include results for: Criminal Code sections, Charter rights implications.",
+    );
+    expect(prompt).toContain(
+      "Do NOT include case law or civil law and provincial offences.",
+    );
   });
 
   it("does not inject law type instructions when all types are enabled", () => {
