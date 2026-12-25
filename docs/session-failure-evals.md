@@ -52,6 +52,8 @@ npx vitest run tests/unit/retrievalSession.test.js  # the pass or fail version, 
 
 **Today: 9 of 28 pass and 19 are known failures.** It started at 8. This is the corpus half only. The live site also uses cases the model suggests, so some of these may work there. Finding out means recording the 28 scenarios, which spends tokens.
 
+They are also in the [case finder](case-finder.md) evaluation. With `CASE_FINDER` on, these rules pick the cases only when the finder fails, so run that before spending time on the 19.
+
 Where the 19 go wrong:
 
 - **10: the matcher never proposes the right case.** Most have no legal keyword in them ("held up a gas station", "sit in the back of their cruiser").

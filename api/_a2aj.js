@@ -8,15 +8,13 @@ import { A2AJ_BASE_URL, A2AJ_TIMEOUT_MS } from "./_constants.js";
 
 // Courts we use, and the first year A2AJ holds. Each court sets its own reuse
 // terms: read them and add a row to docs/case-finder.md before adding one here.
-// Every court but SCC and NLCA limits commercial use.
+// Every court but SCC and NLCA limits commercial use. BCCA, BCSC and YKCA are
+// left out on purpose: BC's terms don't clearly cover a free public tool.
 export const COURTS = {
   SCC: { from: 1877, level: "scc", province: null },
   ONCA: { from: 1998, level: "appeal", province: "Ontario" },
-  BCCA: { from: 1999, level: "appeal", province: "British Columbia" },
   NSCA: { from: 1993, level: "appeal", province: "Nova Scotia" },
   NLCA: { from: 2009, level: "appeal", province: "Newfoundland and Labrador" },
-  YKCA: { from: 2000, level: "appeal", province: "Yukon" },
-  BCSC: { from: 2000, level: "superior", province: "British Columbia" },
   NSSC: { from: 2001, level: "superior", province: "Nova Scotia" },
   NSPC: { from: 2001, level: "provincial", province: "Nova Scotia" },
 };

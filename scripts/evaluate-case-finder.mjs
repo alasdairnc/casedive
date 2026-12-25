@@ -2,6 +2,7 @@
  * Live evaluation of the case finder (docs/case-finder.md). Never run in CI.
  *
  *   npm run eval:case-finder -- --limit 5          # on your Claude subscription
+ *   npm run eval:case-finder -- --limit 28         # the session failures, which run first
  *   npm run eval:case-finder -- --ids a,b
  *   npm run eval:case-finder -- --via api          # on the API key in .env
  *
@@ -62,6 +63,8 @@ const { ACTOR_SET, DECOYS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await impo
 );
 const failureSet = await set("retrievalFailureSet", "RETRIEVAL_FAILURE_SET");
 const scenarios = [
+  // First, so --limit 28 runs just these: the prompts weren't adjusted on them.
+  ...(await set("retrievalSessionSet", "RETRIEVAL_SESSION_SET")),
   ...OUTSIDE_SET,
   ...ACTOR_SET,
   ...(await set("retrievalHomepageSet", "RETRIEVAL_HOMEPAGE_SET")),
@@ -74,7 +77,7 @@ const scenarios = [
 ].map((s) => ({
   id: s.id,
   scenario: s.scenario,
-  relevant: s.relevant || [],
+  relevant: [...(s.relevant || []), ...(s.outsideCorpus || [])],
   acceptable: [...(s.acceptable || []), ...(OUTSIDE_LABELS[s.id] || [])],
   wrong: [...(s.wrong || []), ...(OFF_TOPIC[s.id] || [])],
   decoy: s.decoy || DECOYS[s.id],
