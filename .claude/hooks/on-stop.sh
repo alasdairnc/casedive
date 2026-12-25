@@ -5,9 +5,16 @@
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR" || exit 2
 
+# These exact files already passed, so there is nothing new to check
+state=$({ git rev-parse HEAD && git diff HEAD --binary &&
+  git ls-files --others --exclude-standard &&
+  git ls-files -z --others --exclude-standard | xargs -0 -r git hash-object
+} | git hash-object --stdin)
+[ "$state" = "$(cat /tmp/check.passed 2>/dev/null)" ] && exit 0
+
 # Your checks pass, so Claude can stop
 if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
-  rm -f /tmp/check.tries; exit 0
+  rm -f /tmp/check.tries; echo "$state" > /tmp/check.passed; exit 0
 fi
 
 # Still failing after three tries, so let Claude stop
