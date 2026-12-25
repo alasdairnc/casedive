@@ -1,15 +1,16 @@
 import { afterAll, afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
-
-afterEach(() => {
-  cleanup();
-});
 
 // Node 25+ has its own localStorage/sessionStorage globals (localStorage is
 // undefined unless --localstorage-file is set). Vitest's happy-dom environment
 // won't replace a global that already exists, so DOM tests got Node's storage
 // instead of the window's. Point both at happy-dom's for the file's duration.
 if (typeof document !== "undefined") {
+  // Only DOM tests need this. Loading it for every file took a quarter of the run.
+  const { cleanup } = await import("@testing-library/react");
+  afterEach(() => {
+    cleanup();
+  });
+
   const { PropertySymbol } = await import("happy-dom");
   const domWindow = document[PropertySymbol.window];
   if (domWindow) {

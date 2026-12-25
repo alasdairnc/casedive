@@ -83,12 +83,16 @@ A docs-only change runs just the secret scan and docs lint.
 
    The filter report is a no-op without `CANLII_API_KEY`; that's expected locally.
 
-6. **E2E**, once. Playwright starts its own server (`npm run dev`, port 5173).
+6. **E2E**, once. Playwright starts its own server, on a port of its own in a git
+   worktree. In any other copy of the repo, set `E2E_PORT` to a free port.
 
    ```bash
    npx playwright test tests/e2e/<affected>.spec.js --project=chromium   # affected specs
-   npx playwright test --workers=1                                       # everything
+   npx playwright test                                                   # everything
    ```
+
+   In a cloud session, add `--trace off`. If the pinned Chromium is missing there,
+   the config uses the container's own and says so. Mobile Safari has no stand-in.
 
    "Executable doesn't exist" means the browsers need installing:
    `npx playwright install chromium webkit` (ask first, it's a download).
@@ -97,7 +101,7 @@ A docs-only change runs just the secret scan and docs lint.
 
    Add `--project="Mobile Safari"` when the change is about phone layout. Don't
    re-run a pass. Ten or more simultaneous failures means a missing server or
-   parallelism, not ten bugs.
+   parallelism, not ten bugs: retry once with `--workers=1`.
 
 7. **Diff review**
 
