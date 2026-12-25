@@ -309,6 +309,11 @@ function AppInner() {
   // Counts searches. Re-running one from history can overtake a search that is
   // still going, whose late sections must not land on the newer results.
   const searchRun = useRef(0);
+
+  // Moves the page to the results just after they show. Cancelled if the app
+  // goes away first.
+  const scrollTimer = useRef(null);
+  useEffect(() => () => clearTimeout(scrollTimer.current), []);
   const wideLayout = isWide && hasShownResult;
   const showSummaryBar = wideLayout && searchCollapsed;
 
@@ -382,7 +387,8 @@ function AppInner() {
       // On desktop the search sits collapsed above the results, so go to the
       // top of the page; otherwise bring the results into view. The breakpoint
       // is read now because the window may have been resized mid-request.
-      setTimeout(() => {
+      clearTimeout(scrollTimer.current);
+      scrollTimer.current = setTimeout(() => {
         const behavior = scrollBehavior();
         if (!window.matchMedia?.(WIDE_LAYOUT_QUERY).matches) {
           resultsRef.current?.scrollIntoView?.({ behavior, block: "start" });
