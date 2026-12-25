@@ -17,6 +17,9 @@ export default defineConfig({
   testDir: isLiveMode ? "./tests/live" : "./tests/e2e",
   fullyParallel: isLiveMode ? false : true,
   forbidOnly: !!process.env.CI,
+  // Playwright uses half the cores by default. Nothing else runs on a CI
+  // machine, so use them all there.
+  workers: process.env.CI && !isLiveMode ? "100%" : undefined,
   retries: isLiveMode ? 1 : process.env.CI ? 2 : 0,
   reporter: [
     [

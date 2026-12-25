@@ -18,7 +18,7 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 - Copy, colour and spacing changes need lint and one look, not tests. Don't benchmark or compare old and new unless I ask
 - Retrieval, filter, auth and data-shape changes are the exception: check as much as you need to. Run `npm run eval:retrieval-gold` before and after a retrieval change, and the full unit suite after changing a data shape or API contract
 - Add a regression test when fixing a bug
-- Playwright starts its own server; don't start one for it. The port is 5173, and a git worktree gets its own. In any other copy of the repo set `E2E_PORT`, or it may test whatever is already on 5173. Run it in parallel (the default). Only if ten or more tests fail at once, retry with `--workers=1`
+- Playwright starts its own server; don't start one for it. The port is 5173, and a git worktree gets its own. In any other copy of the repo set `E2E_PORT`, or it may test whatever is already on 5173. Run the full suite with `--workers=100%` in a cloud session and `--workers=1` on the Mac, where Mobile Safari has failed in parallel. If ten or more tests fail at once, retry with `--workers=1`
 
 ## Commands
 
