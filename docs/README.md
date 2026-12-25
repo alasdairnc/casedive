@@ -17,12 +17,6 @@
 - `retrieval-evaluation.md` — How case-law retrieval is measured: the gold-labelled eval (`npm run eval:retrieval-gold`), the failure set and the filter gate, and what each can and cannot tell you.
 - `adr/` — Architecture decision records: why the function cap, parked billing and the desktop layout are the way they are.
 
-## Filtering
-
-## Operations
-
-## Parked
-
 ## Archive (frozen, reference only)
 
 - `archive/superpowers/` — Agent workflow plans from April–June 2026.

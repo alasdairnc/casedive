@@ -76,6 +76,21 @@ describe("searchOpenCaseLaw", () => {
     expect(out[0].matchedTerm).toBe("Open case-law search");
   });
 
+  it.each([
+    ["Yukon", "SCC,YKCA"],
+    ["Northwest Territories", "SCC"],
+    ["Nunavut", "SCC"],
+  ])("searches the right datasets for %s", async (jurisdiction, dataset) => {
+    mockFetch();
+    await searchOpenCaseLaw({
+      scenario: SCENARIO,
+      aiSuggestions: TERMS,
+      filters: { jurisdiction },
+    });
+    const url = new URL(String(globalThis.fetch.mock.calls[0][0]));
+    expect(url.searchParams.get("dataset")).toBe(dataset);
+  });
+
   it("scopes the datasets to the jurisdiction and always keeps the SCC", async () => {
     mockFetch();
     await searchOpenCaseLaw({

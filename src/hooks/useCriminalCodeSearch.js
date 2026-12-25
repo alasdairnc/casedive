@@ -4,11 +4,11 @@ import { STATUTES, DEFAULT_STATUTE_ID } from "../lib/statutes.js";
 const MAX_RESULTS = 100;
 const DEBOUNCE_MS = 100;
 
+const SCHEDULE_ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+
 /**
  * Natural sort for section numbers (e.g., "2", "2.1", "10", "100")
  */
-const SCHEDULE_ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
-
 function compareSections(a, b) {
   // Schedules ("Schedule IV") follow the numbered sections, in numeral order.
   const schedA = a.startsWith("Schedule");
@@ -87,7 +87,6 @@ export function useCriminalCodeSearch() {
       .sort((a, b) => compareSections(a.num, b.num));
   }, [sections, statute]);
 
-  // Total section count
   const totalSections = allSections.length;
 
   useEffect(() => {
@@ -162,9 +161,7 @@ export function useCriminalCodeSearch() {
         });
       }
 
-      setResults(
-        q ? filtered.slice(0, MAX_RESULTS) : filtered.slice(0, MAX_RESULTS),
-      );
+      setResults(filtered.slice(0, MAX_RESULTS));
       setTotalMatches(total);
     }, DEBOUNCE_MS);
 

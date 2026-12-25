@@ -6,8 +6,9 @@ import SuggestionLink from "./SuggestionLink.jsx";
 import Button from "./ui/Button.jsx";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
-import { scrollBehavior } from "../lib/scroll.js";
+import { keepPlace, scrollBehavior } from "../lib/scroll.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
+import { flushSync } from "react-dom";
 
 // Whether a suggested case is shown, on the page and in the PDF. Until the
 // check answers, everything is.
@@ -148,7 +149,7 @@ function JumpLink({ sectionKey, label, count, t }) {
       }}
     >
       {label}
-      <CountPill count={count} t={t} outlined />
+      {count != null && <CountPill count={count} t={t} outlined />}
     </Button>
   );
 }
@@ -261,8 +262,11 @@ const SECTIONS = [
   { key: "charter", label: "Charter Rights" },
 ];
 
+// `pending` means the answer is still being written: `data` holds the sections
+// that have arrived, and the checked case law comes last.
 export default function Results({
   data,
+  pending = false,
   scenario,
   scenarioSnippet,
   filters,
@@ -274,6 +278,8 @@ export default function Results({
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
   const analysisText = useTypewriter(data.analysis || "", 10);
   const [verifications, setVerifications] = useState({});
+  const [checkEnded, setCheckEnded] = useState(false);
+  const rootRef = useRef(null);
   const [selectedCase, setSelectedCase] = useState(null);
   const [pdfState, setPdfState] = useState("idle");
   const pdfErrorTimer = useRef(null);
@@ -337,7 +343,8 @@ export default function Results({
   // Check this result's citations. A newer result cancels the check for the
   // older one, so a late answer can't land on the new cards.
   useEffect(() => {
-    if (!data) return undefined;
+    // Once, on the finished answer: checks are rate limited.
+    if (!data || pending) return undefined;
     const citationSet = new Set();
     const sections = ["criminal_code", "case_law", "civil_law", "charter"];
     for (const section of sections) {
@@ -359,21 +366,23 @@ export default function Results({
       body: JSON.stringify({ citations: Array.from(citationSet).slice(0, 10) }),
     })
       .then((res) => res.json())
+      .catch(() => null)
       .then((json) => {
-        if (
-          !cancelled &&
-          json &&
-          typeof json === "object" &&
-          !Array.isArray(json)
-        ) {
-          setVerifications(json);
-        }
-      })
-      .catch(() => {});
+        if (cancelled) return;
+        // Badges and penalties add height above whatever is being read.
+        keepPlace(rootRef.current, () =>
+          flushSync(() => {
+            setCheckEnded(true);
+            if (json && typeof json === "object" && !Array.isArray(json)) {
+              setVerifications(json);
+            }
+          }),
+        );
+      });
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, pending]);
 
   useEffect(() => () => clearTimeout(pdfErrorTimer.current), []);
 
@@ -459,9 +468,93 @@ export default function Results({
     },
     [analysisRequestId, caseLawMeta, filters, retrievalMeta, scenarioSnippet],
   );
+  const caseLawEmptyState = showCaseLawEmptyState && (
+    <>
+      <SectionHeading label="Case Law" t={t} />
+      <Callout
+        tone={
+          caseLawRetrievalFailed || caseLawMeta?.reason === "missing_api_key"
+            ? t.accentOlive
+            : t.accent
+        }
+        t={t}
+      >
+        <div style={{ color: t.text }}>{caseLawEmptyMessage}</div>
+
+        {caseLawEmptyGuidance.length > 0 && (
+          <ul
+            style={{
+              fontSize: 13,
+              color: t.textSecondary,
+              lineHeight: 1.7,
+              margin: "10px 0 0",
+              paddingLeft: 18,
+            }}
+          >
+            {caseLawEmptyGuidance.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        )}
+
+        {canliiSearchUrl && (
+          <Button
+            variant="link"
+            size="sm"
+            href={canliiSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ marginTop: 12 }}
+          >
+            Search CanLII manually {"↗"}
+          </Button>
+        )}
+
+        {showRetrievalStats && (
+          <div
+            style={{
+              fontSize: 12,
+              color: t.textTertiary,
+              marginTop: 8,
+            }}
+          >
+            {retrievalStats.candidateCount} candidate
+            {retrievalStats.candidateCount !== 1 ? "s" : ""} evaluated
+          </div>
+        )}
+      </Callout>
+    </>
+  );
+
   // Each section's visible cards, built once so the cards and the desktop
   // sidebar's jump links agree on what is shown.
   const buildSection = (key, label) => {
+    // Holds the place of the checked cases, below the Criminal Code cards.
+    if (
+      key === "case_law" &&
+      pending &&
+      data.criminal_code &&
+      filters?.lawTypes?.case_law !== false
+    ) {
+      return {
+        key,
+        label,
+        node: (
+          <>
+            <SectionHeading label={label} t={t} />
+            <Callout tone={t.border} t={t}>
+              Checking case law. Cases appear once they have been checked.
+            </Callout>
+          </>
+        ),
+      };
+    }
+
+    // Takes the same place, so someone waiting there sees how it turned out.
+    if (key === "case_law" && caseLawEmptyState) {
+      return { key, label, count: 0, node: caseLawEmptyState };
+    }
+
     const rawItems = data[key];
     if (!rawItems?.length) return null;
 
@@ -548,6 +641,7 @@ export default function Results({
                 item={item}
                 type={key}
                 verification={verifications[item.citation]}
+                pending={pending}
                 addBookmark={addBookmark}
                 removeBookmark={removeBookmark}
                 isBookmarked={isBookmarked}
@@ -572,6 +666,8 @@ export default function Results({
               item={item}
               type={key}
               verification={verifications[item.citation]}
+              pending={pending}
+              checking={key === "criminal_code" && !checkEnded}
               onCardClick={key === "case_law" ? setSelectedCase : undefined}
               addBookmark={addBookmark}
               removeBookmark={removeBookmark}
@@ -591,16 +687,12 @@ export default function Results({
     buildSection(key, label),
   ).filter(Boolean);
 
-  // Jump-link targets, in page order. The case-law empty state renders after
-  // the other sections, so its link goes last too.
+  // Jump-link targets, in page order.
   const jumpLinks = sections.map(({ key, label, count }) => ({
     key,
     label,
     count,
   }));
-  if (showCaseLawEmptyState) {
-    jumpLinks.push({ key: "case_law", label: "Case Law", count: 0 });
-  }
 
   const exportButton = (
     <Button
@@ -608,7 +700,7 @@ export default function Results({
       size="sm"
       data-testid="export-pdf-btn"
       onClick={handleExportPdf}
-      disabled={pdfState === "loading"}
+      disabled={pending || pdfState === "loading"}
       fullWidth={isWide}
       style={
         pdfState === "loading"
@@ -616,12 +708,15 @@ export default function Results({
           : undefined
       }
     >
-      {pdfState === "idle" && <DownloadIcon />}
-      {pdfState === "loading"
-        ? "Generating…"
-        : pdfState === "error"
-          ? "Export failed"
-          : "Export PDF"}
+      {pdfState === "idle" && !pending && <DownloadIcon />}
+      {/* In view at every size, so it also says the answer isn't finished. */}
+      {pending
+        ? "Still writing…"
+        : pdfState === "loading"
+          ? "Generating…"
+          : pdfState === "error"
+            ? "Export failed"
+            : "Export PDF"}
     </Button>
   );
 
@@ -657,70 +752,11 @@ export default function Results({
     </div>
   ));
 
-  // Case law empty state
-  const caseLawEmptyState = showCaseLawEmptyState && (
-    <div id={sectionAnchorId("case_law")} style={SECTION_ANCHOR_STYLE}>
-      <SectionHeading label="Case Law" t={t} />
-      <Callout
-        tone={
-          caseLawRetrievalFailed || caseLawMeta?.reason === "missing_api_key"
-            ? t.accentOlive
-            : t.accent
-        }
-        t={t}
-      >
-        <div style={{ color: t.text }}>{caseLawEmptyMessage}</div>
-
-        {caseLawEmptyGuidance.length > 0 && (
-          <ul
-            style={{
-              fontSize: 13,
-              color: t.textSecondary,
-              lineHeight: 1.7,
-              margin: "10px 0 0",
-              paddingLeft: 18,
-            }}
-          >
-            {caseLawEmptyGuidance.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        )}
-
-        {canliiSearchUrl && (
-          <Button
-            variant="link"
-            size="sm"
-            href={canliiSearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ marginTop: 12 }}
-          >
-            Search CanLII manually {"↗"}
-          </Button>
-        )}
-
-        {showRetrievalStats && (
-          <div
-            style={{
-              fontSize: 12,
-              color: t.textTertiary,
-              marginTop: 8,
-            }}
-          >
-            {retrievalStats.candidateCount} candidate
-            {retrievalStats.candidateCount !== 1 ? "s" : ""} evaluated
-          </div>
-        )}
-      </Callout>
-    </div>
-  );
-
   // Headings in the sidebar sit closer together than in the main column
   const sidebarHeadingStyle = isWide ? { marginTop: 32 } : undefined;
 
   // Legal Analysis
-  const analysis = (
+  const analysis = (!pending || data.analysis) && (
     <div>
       <SectionHeading
         label="Legal Analysis"
@@ -758,6 +794,19 @@ export default function Results({
     </div>
   );
 
+  const progress = pending && (
+    <p
+      style={{
+        fontFamily: "var(--font-body)",
+        fontSize: 14,
+        color: t.textSecondary,
+        margin: "32px 0 0",
+      }}
+    >
+      Still writing the rest of the answer…
+    </p>
+  );
+
   // Disclaimer
   const disclaimer = (
     <div
@@ -790,7 +839,11 @@ export default function Results({
   // the tree keeps the same shape at every width so crossing the breakpoint
   // doesn't remount the cards (ResultCard holds report drafts in state).
   return (
-    <section data-testid="results-section" style={{ paddingBottom: 80 }}>
+    <section
+      ref={rootRef}
+      data-testid="results-section"
+      style={{ paddingBottom: 80 }}
+    >
       <div
         style={
           isWide
@@ -806,9 +859,9 @@ export default function Results({
         <div style={{ minWidth: 0 }}>
           {summary}
           {sectionNodes}
-          {caseLawEmptyState}
           {!isWide && analysis}
           {!isWide && suggestionLinks}
+          {progress}
           {disclaimer}
         </div>
 

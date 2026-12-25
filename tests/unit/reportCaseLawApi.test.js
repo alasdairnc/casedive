@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jurisdictions } from "../../src/lib/constants.js";
 
 const mockCheckRateLimit = vi.fn();
 const mockGetClientIp = vi.fn(() => "127.0.0.1");
@@ -124,6 +125,32 @@ afterEach(() => {
 });
 
 describe("report-case-law handler", () => {
+  it.each(jurisdictions.map((j) => j.value))(
+    "accepts the dropdown jurisdiction %s",
+    async (jurisdiction) => {
+      const body = makeBody();
+      body.filters.jurisdiction = jurisdiction;
+      const res = createRes();
+
+      await handler(createReq({ body }), res);
+
+      expect(res.statusCode).toBe(201);
+      expect(mockRecordCaseLawReport.mock.calls[0][0].filters.jurisdiction).toBe(
+        jurisdiction,
+      );
+    },
+  );
+
+  it("still rejects a jurisdiction that is not in the dropdown", async () => {
+    const body = makeBody();
+    body.filters.jurisdiction = "Atlantis";
+    const res = createRes();
+
+    await handler(createReq({ body }), res);
+
+    expect(res.statusCode).toBe(400);
+  });
+
   it("stores a normalized report and returns 201", async () => {
     const req = createReq({ body: makeBody() });
     const res = createRes();

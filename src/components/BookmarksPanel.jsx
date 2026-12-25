@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "../lib/ThemeContext.jsx";
 import Button from "./ui/Button.jsx";
 import { CONTENT_MAX_WIDTH, RADIUS } from "../lib/ui.js";
+import { formatDate } from "../lib/formatDate.js";
 
 const TYPE_LABELS = {
   criminal_code: "Criminal Code",
@@ -9,19 +10,6 @@ const TYPE_LABELS = {
   civil_law: "Civil Law",
   charter: "Charter",
 };
-
-function formatDate(ts) {
-  const d = new Date(ts);
-  const today = new Date();
-  if (
-    d.getDate() === today.getDate() &&
-    d.getMonth() === today.getMonth() &&
-    d.getFullYear() === today.getFullYear()
-  ) {
-    return "Today";
-  }
-  return d.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
-}
 
 // Outline trash can, so "remove" doesn't look like the panel's close ×.
 function TrashIcon() {
