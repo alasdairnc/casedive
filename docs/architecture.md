@@ -14,7 +14,6 @@ casedive/
 |  |- _legalConcepts.js       # Regex concept patterns + overlap counting for retrieval ranking
 |  |- _logging.js             # Structured request/API/error logs
 |  |- _rateLimit.js           # Sliding-window limiter (Redis + in-memory fallback)
-|  |- _requestDedup.js        # In-memory in-flight deduplication for concurrent identical requests
 |  |- _retrievalMetrics.js    # Structured retrieval telemetry payload/log helper
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case-law
 |  |- _sentry.js              # Sentry init wrapper (no-ops if SENTRY_DSN not set)
@@ -85,7 +84,6 @@ CANLII_API_KEY             # Optional — degrades gracefully
 UPSTASH_REDIS_REST_URL     # Optional — enables Redis limiter/cache
 UPSTASH_REDIS_REST_TOKEN   # Required if URL set
 ANTHROPIC_MODEL_ID         # Optional — overrides default haiku
-RETRIEVAL_HEALTH_TOKEN     # Optional — protects health endpoint
-RETRIEVAL_ALERT_WEBHOOK_URL / _HOST_ALLOWLIST / _ALLOW_HTTP  # Optional
+RETRIEVAL_HEALTH_TOKEN     # Optional — protects /api/filter-quality
 SENTRY_DSN                 # Optional — no-ops if absent
 ```
