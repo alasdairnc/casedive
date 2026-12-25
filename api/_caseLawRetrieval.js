@@ -43,6 +43,10 @@ import {
 const OPEN_SEARCH_MIN_POOL = 3;
 const MAX_TERMS = 4;
 
+// Used only to rank: a case from the chosen jurisdiction scores higher, and
+// nothing is hidden. Territories list only ids seen working on the live CanLII
+// API (COURTS_WITH_RELIABLE_404 in canlii.js). None is confirmed for the
+// Northwest Territories, so that search ranks like "all".
 const JURISDICTION_DB_IDS = {
   Ontario: ["onca", "onsc", "oncj"],
   "British Columbia": ["bcca", "bcsc", "bcpc"],
@@ -54,6 +58,9 @@ const JURISDICTION_DB_IDS = {
   "New Brunswick": ["nbca", "nbqb", "nbpc"],
   "Newfoundland and Labrador": ["nlca", "nlsc", "nlpc"],
   "Prince Edward Island": ["peca"],
+  Yukon: ["ykca", "yksc"],
+  "Northwest Territories": [],
+  Nunavut: ["nucj"],
 };
 
 const COURT_LEVEL_DB_IDS = {
@@ -69,6 +76,7 @@ const COURT_LEVEL_DB_IDS = {
     "nbca",
     "nlca",
     "peca",
+    "ykca",
   ],
   superior: [
     "onsc",
@@ -80,6 +88,8 @@ const COURT_LEVEL_DB_IDS = {
     "nssc",
     "nbqb",
     "nlsc",
+    "yksc",
+    "nucj",
   ],
   provincial: [
     "oncj",
@@ -3313,6 +3323,7 @@ export async function retrieveVerifiedCaseLaw({
 
 // Exposed for offline diagnostics (scripts and tests); not part of the API.
 export const __testables = {
+  JURISDICTION_DB_IDS,
   detectCoreIssue,
   passesLegalHardGates,
   isClearlyNonCriminalScenario,
