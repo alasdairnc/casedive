@@ -19,7 +19,13 @@ const mockResend = vi.fn();
 const mockUrlState = { initialAuthParams: null };
 // Flip `configured` to false to get the null client the app has when the
 // VITE_SUPABASE_* env vars are missing. Same getter trick as above.
-const mockClientState = { configured: true };
+// `hasSession` is what the browser's storage says before the client loads.
+const mockClientState = {
+  configured: true,
+  hasSession: true,
+  downloadFails: false,
+  loads: 0,
+};
 
 // AuthProvider imports the shared client from ../lib/supabase.js — mock that
 // module directly so the provider receives a working client even though
@@ -41,9 +47,14 @@ vi.mock("../../src/lib/supabase.js", () => {
     },
   };
   return {
-    get supabase() {
+    // Rejects when the library's own download fails, null without env vars.
+    getSupabase: async () => {
+      mockClientState.loads += 1;
+      if (mockClientState.downloadFails) throw new Error("chunk failed");
       return mockClientState.configured ? client : null;
     },
+    mayHaveSession: () => mockClientState.hasSession,
+    sessionStorageKey: () => "sb-test-auth-token",
     isAuthEnabled: true,
     authMethods: { google: false },
     authRedirectUrl: () => "https://www.casedive.ca",
@@ -57,7 +68,12 @@ describe("useAuth hook (via AuthProvider)", () => {
   beforeEach(() => {
     vi.resetModules();
     mockUrlState.initialAuthParams = null;
-    mockClientState.configured = true;
+    Object.assign(mockClientState, {
+      configured: true,
+      hasSession: true,
+      downloadFails: false,
+      loads: 0,
+    });
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
     mockOnAuthStateChange.mockReturnValue({
       data: { subscription: { unsubscribe: vi.fn() } },
@@ -157,6 +173,62 @@ describe("useAuth hook (via AuthProvider)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // ── Loading the client on demand ────────────────────────────────────────────
+
+  it("doesn't load Supabase for a visitor without a session", async () => {
+    mockClientState.hasSession = false;
+    const { result } = await renderAuth();
+    // Not loading, so the header can offer Sign In straight away.
+    expect(result.current.loading).toBe(false);
+    await act(async () => {});
+    expect(mockClientState.loads).toBe(0);
+    expect(mockGetSession).not.toHaveBeenCalled();
+  });
+
+  it("loads and subscribes on the first sign-in", async () => {
+    mockClientState.hasSession = false;
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.signIn("a@b.com", "pw");
+    });
+    expect(result.current.user).toMatchObject({ id: "uid-1" });
+    expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("signs in when another tab stores a session, and ignores other keys", async () => {
+    mockClientState.hasSession = false;
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: "other-tab" }, access_token: "t" } },
+    });
+    const { result } = await renderAuth();
+    const store = (key) =>
+      act(async () => {
+        const event = new Event("storage");
+        window.dispatchEvent(Object.assign(event, { key, newValue: "{}" }));
+      });
+    await store("casedive-theme");
+    expect(mockClientState.loads).toBe(0);
+    await store("sb-test-auth-token");
+    expect(result.current.user).toMatchObject({ id: "other-tab" });
+  });
+
+  it("reports a failed download as a connection error, then retries", async () => {
+    mockClientState.hasSession = false;
+    mockClientState.downloadFails = true;
+    const { result } = await renderAuth();
+    let error;
+    await act(async () => {
+      error = await result.current.signIn("a@b.com", "pw");
+    });
+    expect(error).toBe("Failed to fetch");
+    mockClientState.downloadFails = false;
+    await act(async () => {
+      error = await result.current.signIn("a@b.com", "pw");
+    });
+    expect(error).toBeNull();
+    expect(result.current.user).toMatchObject({ id: "uid-1" });
   });
 
   it("exposes the sign-in methods and flags", async () => {
