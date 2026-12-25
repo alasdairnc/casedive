@@ -1,5 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
-
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
@@ -39,18 +37,50 @@ export const initialAuthParams =
 
 // Both vars must be present for auth to work.
 // In local dev without .env they'll be undefined — auth will be silently disabled.
-export const supabase =
-  supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
-      })
-    : null;
+export const isAuthEnabled = Boolean(supabaseUrl && supabaseAnonKey);
 
-export const isAuthEnabled = Boolean(supabase);
+let clientPromise = null;
+
+/**
+ * The one shared Supabase client, or null when auth isn't configured. The
+ * library is about 55 kB gzipped, so it downloads on the first call. Rejects if
+ * that download fails; the next call tries again.
+ */
+export function getSupabase() {
+  if (!isAuthEnabled) return Promise.resolve(null);
+  clientPromise ??= import("./supabaseClient.js")
+    .then(({ createBrowserClient }) =>
+      createBrowserClient(supabaseUrl, supabaseAnonKey),
+    )
+    .catch((err) => {
+      clientPromise = null;
+      throw err;
+    });
+  return clientPromise;
+}
+
+// Where supabase-js keeps the session: its own default key, worked out here so
+// we can look for a session without loading the library.
+// tests/unit/supabaseLazyClient.test.js fails if the library's default changes.
+export function sessionStorageKey(url = supabaseUrl) {
+  try {
+    return `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether this browser holds a session, or the URL just brought one. */
+export function mayHaveSession() {
+  if (!isAuthEnabled) return false;
+  if (initialAuthParams?.hasSession) return true;
+  try {
+    return window.localStorage.getItem(sessionStorageKey()) !== null;
+  } catch {
+    // Storage is blocked, so no session could have been kept.
+    return false;
+  }
+}
 
 /**
  * Which extra sign-in options the modal offers. Build-time flag (see
