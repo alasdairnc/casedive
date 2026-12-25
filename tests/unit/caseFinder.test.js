@@ -338,6 +338,10 @@ describe("filters", () => {
     [{ court: "SCC", year: "2017" }, { jurisdiction: "Ontario" }, true],
     [{ court: "ABCA", year: "2009" }, { jurisdiction: "Ontario" }, false],
     [{ court: "ABCA", year: "2009" }, { courtLevel: "appeal" }, true],
+    [{ court: "YKCA", year: "2015" }, { jurisdiction: "Yukon" }, true],
+    [{ court: "NWTSC", year: "2015" }, { jurisdiction: "Northwest Territories" }, true],
+    [{ court: "NUCJ", year: "2015" }, { jurisdiction: "Nunavut", courtLevel: "superior" }, true],
+    [{ court: "BCCA", year: "2015" }, { jurisdiction: "Yukon" }, false],
     [{ court: "SCC", year: "2017" }, { dateRange: "5" }, false],
     [{ court: "SCC", year: "2022" }, { dateRange: "5" }, true],
   ])("%o with %o: %s", (item, filters, expected) => {
