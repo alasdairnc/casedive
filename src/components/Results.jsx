@@ -641,12 +641,15 @@ export default function Results({
           : undefined
       }
     >
-      {pdfState === "idle" && <DownloadIcon />}
-      {pdfState === "loading"
-        ? "Generating…"
-        : pdfState === "error"
-          ? "Export failed"
-          : "Export PDF"}
+      {pdfState === "idle" && !pending && <DownloadIcon />}
+      {/* In view at every size, so it also says the answer isn't finished. */}
+      {pending
+        ? "Still writing…"
+        : pdfState === "loading"
+          ? "Generating…"
+          : pdfState === "error"
+            ? "Export failed"
+            : "Export PDF"}
     </Button>
   );
 

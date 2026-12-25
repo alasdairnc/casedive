@@ -5,6 +5,7 @@
 ```text
 casedive/
 |- api/
+|  |- _answerStream.js        # Sends /api/analyze sections to the browser as the model writes them
 |  |- _apiCommon.js           # applyStandardApiHeaders() + handleOptionsAndMethod() — import in every endpoint
 |  |- _caseLawRetrieval.js    # Phase A: CanLII search + local DB verification pipeline
 |  |- _constants.js           # Centralized tunable constants (model ID, timeouts, TTLs)
@@ -51,6 +52,13 @@ casedive/
 
 AI response JSON top-level keys: `summary`, `criminal_code`, `case_law`, `civil_law`, `charter`, `analysis`, `suggestions`.
 NOT the legacy `charges`/`cases` format.
+
+`/api/analyze` streams when the request accepts `application/x-ndjson` (the site does), and
+answers in JSON otherwise. The stream sends each top-level key as soon as the model has written
+it, then the full result, which replaces everything. The model's own `case_law` is never sent
+early: cases appear only in the full result, once retrieval has checked them. Cached answers, and
+errors before the first section, are JSON with their own status code. `firstSectionMs` in the
+`external_api_call` log line is how long the reader waited for the first section.
 
 ## Case Summary (`/api/case-summary`)
 
