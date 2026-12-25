@@ -189,6 +189,9 @@ const PROVINCES = {
   NB: "New Brunswick",
   NL: "Newfoundland and Labrador",
   PE: "Prince Edward Island",
+  YK: "Yukon",
+  NW: "Northwest Territories",
+  NU: "Nunavut",
 };
 const provinceOf = (code) => PROVINCES[code.slice(0, 2)] || null;
 
@@ -196,6 +199,8 @@ function courtLevelOf(code) {
   if (code === "SCC") return "scc";
   if (COURTS[code]) return COURTS[code].level;
   if (/CA$/.test(code)) return "appeal";
+  // Nunavut has one trial court, and it is a superior court.
+  if (code === "NUCJ") return "superior";
   if (/(?:SC|KB|QB|CS|SCTD)$/.test(code)) return "superior";
   return "provincial";
 }

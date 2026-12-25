@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# A new push makes the older run on the same PR pointless, so stop it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-component-build:
     runs-on: ubuntu-latest

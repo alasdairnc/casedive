@@ -5,6 +5,7 @@
 ```text
 casedive/
 |- api/
+|  |- _answerStream.js        # Sends /api/analyze sections to the browser as the model writes them
 |  |- _apiCommon.js           # applyStandardApiHeaders() + handleOptionsAndMethod() — import in every endpoint
 |  |- _caseLawRetrieval.js    # Phase A: CanLII search + local DB verification pipeline
 |  |- _constants.js           # Centralized tunable constants (model ID, timeouts, TTLs)
@@ -14,7 +15,6 @@ casedive/
 |  |- _legalConcepts.js       # Regex concept patterns + overlap counting for retrieval ranking
 |  |- _logging.js             # Structured request/API/error logs
 |  |- _rateLimit.js           # Sliding-window limiter (Redis + in-memory fallback)
-|  |- _requestDedup.js        # In-memory in-flight deduplication for concurrent identical requests
 |  |- _retrievalMetrics.js    # Structured retrieval telemetry payload/log helper
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case-law
 |  |- _sentry.js              # Sentry init wrapper (no-ops if SENTRY_DSN not set)
@@ -52,6 +52,14 @@ casedive/
 AI response JSON top-level keys: `summary`, `criminal_code`, `case_law`, `civil_law`, `charter`, `analysis`, `suggestions`.
 NOT the legacy `charges`/`cases` format.
 
+`/api/analyze` streams when the request accepts `application/x-ndjson` (the site does), and
+answers in JSON otherwise. The stream sends each top-level key as soon as the model has written
+it, then the full result, which replaces everything. The model's own `case_law` is never sent
+early: cases appear only in the full result, once retrieval has checked them. If the model has to
+be asked again after sections were sent, the second try isn't streamed. Cached answers, and
+errors before the first section, are JSON with their own status code. `firstSectionMs` in the
+`external_api_call` log line is how long the reader waited for the first section.
+
 ## Case Summary (`/api/case-summary`)
 
 Returns: `facts`, `held`, `ratio`, `keyQuote`, `significance`. Curated landmark cases are served from `landmarkCases.js` without a model call.
@@ -85,7 +93,6 @@ CANLII_API_KEY             # Optional — degrades gracefully
 UPSTASH_REDIS_REST_URL     # Optional — enables Redis limiter/cache
 UPSTASH_REDIS_REST_TOKEN   # Required if URL set
 ANTHROPIC_MODEL_ID         # Optional — overrides default haiku
-RETRIEVAL_HEALTH_TOKEN     # Optional — protects health endpoint
-RETRIEVAL_ALERT_WEBHOOK_URL / _HOST_ALLOWLIST / _ALLOW_HTTP  # Optional
+RETRIEVAL_HEALTH_TOKEN     # Optional — protects /api/filter-quality
 SENTRY_DSN                 # Optional — no-ops if absent
 ```
