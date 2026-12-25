@@ -342,8 +342,7 @@ export default async function handler(req, res) {
     doc.moveDown(0.6);
 
     // Accent bar
-    const [abr, abg, abb] = hexToRgb(ACCENT);
-    doc.rect(margin, doc.y, 2, 14).fillColor(abr, abg, abb).fill();
+    doc.rect(margin, doc.y, 2, 14).fillColor(ar, ag, ab).fill();
 
     doc
       .font("Times-Roman")
