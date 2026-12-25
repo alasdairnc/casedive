@@ -8,7 +8,7 @@ Educational tool only, not legal advice.
 
 ## Stack
 
-- React 18 + Vite frontend, styled through `ThemeContext` (no CSS framework)
+- React 19 + Vite frontend, styled through `ThemeContext` (no CSS framework)
 - Vercel serverless functions in `api/` (Anthropic API, CanLII API, Upstash Redis)
 - Optional accounts via Supabase (client-side auth, server-side cloud sync)
 - Playwright E2E, Vitest unit and component tests
@@ -18,7 +18,7 @@ Educational tool only, not legal advice.
 ```bash
 npm install
 cp .env.example .env        # add ANTHROPIC_API_KEY (CANLII_API_KEY optional)
-npm run security:hooks      # wire the gitleaks pre-commit + unit-test pre-push hooks
+npm run security:hooks      # wire the gitleaks pre-commit hook
 npm run dev:api             # full stack via `vercel dev` (npm run dev = frontend only)
 ```
 
@@ -29,7 +29,7 @@ npm run dev:api             # full stack via `vercel dev` (npm run dev = fronten
 | `npm run build` | Production build |
 | `npm run test:unit` | Unit tests (`.test.js`) |
 | `npm run test:component` | Component tests (`.test.jsx`) |
-| `npm test` | Playwright E2E (start `npm run dev:api` first) |
+| `npm test` | Playwright E2E (starts its own dev server) |
 | `npm run test:guardrails` | Pre-PR gate: sanitizer, retrieval corpus, filter report |
 | `npm run security:scan` | gitleaks scan, run before pushing |
 
@@ -37,7 +37,6 @@ npm run dev:api             # full stack via `vercel dev` (npm run dev = fronten
 
 - [Wiki](https://github.com/alasdairnc/casedive/wiki): setup, architecture, API reference, testing
 - `CLAUDE.md`: project rules and gotchas for AI-assisted work
-- `docs/README.md`: documentation index (architecture, security, filtering, operations)
+- `docs/README.md`: documentation index
 - `docs/ROADMAP.md`: what is next, and the owner-only setup steps still outstanding
-- `docs/skills/`: archived domain notes from the original build (CanLII API, Criminal Code data, prompts)
 - `SECURITY.md`: how to report a vulnerability

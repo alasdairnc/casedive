@@ -77,14 +77,10 @@ export const FILTER_CONFIG = {
     "even",
   ]),
 
-  // ── Core issue detection patterns ─────────────────────────────────────────
-  // Regex tests identify scenario category; sub_issues filter results
+  // ── Issue list shown by /api/filter-quality ───────────────────────────────
+  // Not used for detection: that is detectCoreIssue in _caseLawRetrieval.js.
   issue_patterns: {
     impaired_motor: {
-      tests: [
-        /\\b(impaired|ride|drunk|over\\s*80|breathalyzer)\\b/,
-        /\\b(motor|vehicle|drive|driving|stopped)\\b/,
-      ],
       primary: "impaired_driving",
       sub_issues: [
         "charter",
@@ -100,7 +96,6 @@ export const FILTER_CONFIG = {
       ],
     },
     assault_bodily_harm: {
-      tests: [/\\bassault\\b/, /\\b(bodily|harm|injury|wound|injur)\\b/],
       primary: "assault_bodily_harm",
       sub_issues: [
         "bodily harm",
@@ -112,23 +107,14 @@ export const FILTER_CONFIG = {
       ],
     },
     assault_weapon: {
-      tests: [/\\bassault\\b/, /\\b(weapon|knife|gun|firearm|club|stab)\\b/],
       primary: "assault_with_weapon",
       sub_issues: ["weapon", "s. 267", "intent", "self-defence", "deadly"],
     },
     sexual_assault: {
-      tests: [
-        /\\bsexual\\b/,
-        /\\b(assault|attack|touch|intercourse|coerce|consent)\\b/,
-      ],
       primary: "sexual_assault",
       sub_issues: ["s. 271", "consent", "s. 273", "complainant", "credibility"],
     },
     drug_trafficking: {
-      tests: [
-        /\\b(drug|narcotic|cocaine|fentanyl|cannabis|marijuana)\\b/,
-        /\\b(traffick|sell|distribut|deal)\\b/,
-      ],
       primary: "drug_trafficking",
       sub_issues: [
         "cdsa",
@@ -140,15 +126,10 @@ export const FILTER_CONFIG = {
       ],
     },
     charter_detention: {
-      tests: [/\\bcharter\\b/, /\\b(detain|arrest|arbitrary)\\b/],
       primary: "charter_detention",
       sub_issues: ["s. 9", "detention", "arbitrary", "grant", "reasonable"],
     },
     charter_counsel: {
-      tests: [
-        /\\b(right\\s+to)?\\s*counsel\\b|\\blawyer\\b/,
-        /\\b(detain|arrest)\\b/,
-      ],
       primary: "charter_counsel",
       sub_issues: [
         "s. 10",
@@ -159,12 +140,10 @@ export const FILTER_CONFIG = {
       ],
     },
     robbery: {
-      tests: [/\\brobbery\\b/],
       primary: "robbery",
       sub_issues: ["robbery", "s. 343", "violence", "threat", "force"],
     },
     theft: {
-      tests: [/\\b(theft|steal|stolen)\\b/],
       primary: "theft",
       sub_issues: ["theft", "s. 322", "dishonesty", "consent"],
     },

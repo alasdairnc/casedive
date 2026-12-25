@@ -38,8 +38,8 @@ Guards: a passage must match at least 2 query words; citations that do not parse
 and fails open to an empty list; no model terms means no search, so the
 pre-model retrieval pass in `analyze.js` never searches on scenario words alone.
 
-`retrieval meta` reports `openSearchCandidates`. The health store has no slot for
-it, so the candidates count under `ai` in `candidateSourceMix`.
+`retrieval meta` reports `openSearchCandidates`. They also
+count under `ai` in `candidateSourceMix`.
 
 The cache key gains an `o` (`cache:analyze:v5o:`), so flag-on results never reach
 flag-off users. Flip the flag and old keys simply stop being read.
