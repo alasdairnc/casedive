@@ -170,17 +170,20 @@ describe("/api/analyze streaming", () => {
     }
   });
 
-  it("replaces sections when a cut-off answer is retried", async () => {
+  it("keeps a retry off the page until it is finished", async () => {
     const cut = JSON.stringify({ ...ANSWER, summary: "First try." });
     replies = [
       { text: cut.slice(0, cut.indexOf('"charter"')) },
       { text: JSON.stringify(ANSWER) },
     ];
     const sent = await events(await post(STREAM));
-    expect(sent.filter((e) => e.key === "summary").map((e) => e.value)).toEqual([
-      "First try.",
-      "A bar fight.",
+    // Only the first try's sections: two answers must not mix on the page.
+    expect(sent.slice(0, -1).map((e) => e.key)).toEqual([
+      "summary",
+      "criminal_code",
+      "civil_law",
     ]);
+    expect(sent[0].value).toBe("First try.");
     expect(sent.at(-1).result.summary).toBe("A bar fight.");
   });
 

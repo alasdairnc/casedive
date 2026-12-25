@@ -5,6 +5,10 @@ const STREAM_TYPE = "application/x-ndjson";
 
 export const ANALYZE_ACCEPT = `${STREAM_TYPE}, application/json`;
 
+// The server gives up at 60 seconds. A phone that changes networks can leave a
+// connection that neither ends nor fails.
+export const ANALYZE_TIMEOUT_MS = 65_000;
+
 const DROPPED =
   "The connection dropped before the answer was finished. Please try again.";
 

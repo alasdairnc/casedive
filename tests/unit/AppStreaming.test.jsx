@@ -89,15 +89,39 @@ describe("App while an answer is being written", () => {
     expect(exportButton.textContent).toBe("Still writing…");
     expect(verifyCalls).toBe(0);
     const card = screen.getByText("s. 348(1)(b)");
+    screen.getByText("Not checked yet");
+    expect(screen.getByLabelText("Bookmark this citation").disabled).toBe(true);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toMatch(/More sections are on the way/);
 
     await send({ type: "done", result: RESULT });
     screen.getByText("R v Grant");
     expect(screen.queryByText(/Checking case law/)).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe("The answer is finished.");
+    expect(screen.queryByText("Not checked yet")).toBeNull();
     expect(exportButton.disabled).toBe(false);
     expect(verifyCalls).toBe(1);
     // The same card, not a new copy that would lose what the reader had open.
     expect(screen.getByText("s. 348(1)(b)")).toBe(card);
+  });
+
+  it("says where the reader was waiting that no case law was found", async () => {
+    render(<App />);
+    await search();
+    const charter = [{ citation: "s. 8", summary: "Search and seizure" }];
+    await send(section("criminal_code"));
+    await send(section("charter", charter));
+    const slot = document.getElementById("cd-section-case_law");
+    const result = {
+      ...RESULT,
+      charter,
+      case_law: [],
+      meta: { case_law: { source: "retrieval", reason: "no_match" } },
+    };
+    await send({ type: "done", result });
+    expect(document.getElementById("cd-section-case_law")).toBe(slot);
+    expect(slot.textContent).toMatch(/Search CanLII manually/);
   });
 
   it("doesn't promise case law when the filter leaves it out", async () => {

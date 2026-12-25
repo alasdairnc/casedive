@@ -704,11 +704,14 @@ async function analyzeWithRetry(
   retrievedCases = [],
   deadline = Date.now() + ANALYZE_TOTAL_BUDGET_MS,
   writer = null,
-  onSection = null,
+  early = null,
 ) {
-  // A new reader per call: a retry's sections replace the first try's.
+  // Once a try has put sections on the page, a later one isn't streamed: the
+  // reader would see two different answers mixed. The finished one replaces all.
   const streaming = () =>
-    onSection ? { onText: createSectionReader(onSection) } : {};
+    early && !early.started
+      ? { onText: createSectionReader(early.section) }
+      : {};
   const grounding = buildStatuteGrounding(scenario, filters);
   const system = buildSystemPrompt(filters || {}, {
     statuteHints: grounding?.hints,
@@ -815,7 +818,7 @@ async function writeAnswer(
   apiKey,
   preCases,
   deadline,
-  onSection = null,
+  early = null,
 ) {
   let fellBack = false;
   if (isCaseFinderEnabled()) {
@@ -827,7 +830,7 @@ async function writeAnswer(
         preCases,
         deadline,
         CASE_FINDER_WRITER,
-        onSection,
+        early,
       );
       if (written.result && typeof written.result === "object") {
         return { ...written, fellBack };
@@ -848,7 +851,7 @@ async function writeAnswer(
       preCases,
       deadline,
       null,
-      onSection,
+      early,
     )),
     fellBack,
   };
@@ -1056,13 +1059,18 @@ export default async function handler(req, res) {
 
     // Each section goes to the browser as soon as the model has written it.
     let firstSectionMs = null;
-    const onSection = responder.accepts
-      ? (key, value) => {
-          responder.section(
-            key,
-            fixEarlySection(key, value, scenario, filters),
-          );
-          if (responder.started) firstSectionMs ??= Date.now() - startMs;
+    const early = responder.accepts
+      ? {
+          get started() {
+            return responder.started;
+          },
+          section(key, value) {
+            responder.section(
+              key,
+              fixEarlySection(key, value, scenario, filters),
+            );
+            if (responder.started) firstSectionMs ??= Date.now() - startMs;
+          },
         }
       : null;
 
@@ -1074,7 +1082,7 @@ export default async function handler(req, res) {
         apiKey,
         preRetrievedCases,
         startMs + ANALYZE_TOTAL_BUDGET_MS,
-        onSection,
+        early,
       );
     const anthropicDurationMs = Date.now() - anthropicStartMs;
     logExternalApiCall(

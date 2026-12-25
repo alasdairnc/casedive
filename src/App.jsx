@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
+import { flushSync } from "react-dom";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext.jsx";
 import { defaultLawTypes } from "./lib/constants.js";
 import Header from "./components/Header.jsx";
@@ -19,12 +20,16 @@ import {
 } from "./lib/ui.js";
 import { useAuth } from "./hooks/useAuth.js";
 import { useMediaQuery } from "./hooks/useMediaQuery.js";
-import { scrollBehavior } from "./lib/scroll.js";
+import { keepPlace, scrollBehavior } from "./lib/scroll.js";
 import { AuthProvider } from "./lib/AuthContext.jsx";
 import { useCloudSync } from "./hooks/useCloudSync.js";
 import Toast from "./components/Toast.jsx";
 import { EXAMPLE_SCENARIOS } from "./lib/exampleScenarios.js";
-import { ANALYZE_ACCEPT, readAnalyzeResponse } from "./lib/analyzeStream.js";
+import {
+  ANALYZE_ACCEPT,
+  ANALYZE_TIMEOUT_MS,
+  readAnalyzeResponse,
+} from "./lib/analyzeStream.js";
 
 const SearchHistory = lazy(() => import("./components/SearchHistory.jsx"));
 const BookmarksPanel = lazy(() => import("./components/BookmarksPanel.jsx"));
@@ -32,6 +37,16 @@ const CriminalCodeExplorer = lazy(
   () => import("./components/CriminalCodeExplorer.jsx"),
 );
 const AuthModal = lazy(() => import("./components/AuthModal.jsx"));
+
+const VISUALLY_HIDDEN = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
 
 // NOTE: Sensitive user scenario data is no longer stored in localStorage. AdSense script context is restricted.
 function createDefaultFilters() {
@@ -331,9 +346,19 @@ function AppInner() {
     // Called for each section that arrives and again with the finished answer.
     // Only the first call moves the page or the focus.
     let shown = false;
-    const showResult = (data) => {
+    const showResult = (data, finished = false) => {
+      if (shown) {
+        // Case law lands above sections the reader may already be on.
+        keepPlace(resultsRef.current?.parentElement, () =>
+          flushSync(() => {
+            setResult(data);
+            // Together: the cases only replace their placeholder once loading ends.
+            if (finished) setLoading(false);
+          }),
+        );
+        return;
+      }
       setResult(data);
-      if (shown) return;
       shown = true;
 
       setSubmittedQuery(activeQuery.trim());
@@ -389,6 +414,7 @@ function AppInner() {
           scenario: activeQuery.trim(),
           filters: activeFilters,
         }),
+        signal: AbortSignal.timeout?.(ANALYZE_TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -412,7 +438,7 @@ function AppInner() {
       if (data.error) throw new Error(data.error);
 
       addToHistory(activeQuery.trim(), activeFilters, data);
-      if (isCurrent()) showResult(data);
+      if (isCurrent()) showResult(data, true);
     } catch (err) {
       if (!isCurrent()) return;
       // Half an answer, without its checked cases, shouldn't pass for a whole one.
@@ -420,7 +446,9 @@ function AppInner() {
       const isInternalParse =
         err.message?.includes("parse") && !err.message.includes("Rate");
       setError(
-        isInternalParse
+        err.name === "TimeoutError"
+          ? "The search took too long. Please try again."
+          : isInternalParse
           ? "The AI response couldn't be parsed. Try rephrasing your scenario with more detail."
           : err.message || "Something went wrong. Please try again.",
       );
@@ -470,6 +498,15 @@ function AppInner() {
           paddingBottom: 48,
         }}
       >
+        {/* Always here, because screen readers skip a status added with its text. */}
+        <div role="status" style={VISUALLY_HIDDEN}>
+          {result
+            ? loading
+              ? "Results are starting to appear. More sections are on the way."
+              : "The answer is finished."
+            : ""}
+        </div>
+
         {isEmpty && <Hero t={t} />}
 
         {showSummaryBar && (

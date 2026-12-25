@@ -56,7 +56,8 @@ NOT the legacy `charges`/`cases` format.
 `/api/analyze` streams when the request accepts `application/x-ndjson` (the site does), and
 answers in JSON otherwise. The stream sends each top-level key as soon as the model has written
 it, then the full result, which replaces everything. The model's own `case_law` is never sent
-early: cases appear only in the full result, once retrieval has checked them. Cached answers, and
+early: cases appear only in the full result, once retrieval has checked them. If the model has to
+be asked again after sections were sent, the second try isn't streamed. Cached answers, and
 errors before the first section, are JSON with their own status code. `firstSectionMs` in the
 `external_api_call` log line is how long the reader waited for the first section.
 
