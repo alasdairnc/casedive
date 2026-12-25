@@ -46,6 +46,22 @@ export function sanitizeMatchedTextForDisplay(text) {
     .join(" | ");
 }
 
+const badgeStyle = (t) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  boxSizing: "border-box",
+  marginTop: 12,
+  padding: "4px 10px",
+  borderRadius: RADIUS.pill,
+  border: `1px solid ${t.border}`,
+  background: t.tagBg,
+  fontFamily: "var(--font-body)",
+  fontSize: 12,
+  fontWeight: 500,
+  lineHeight: 1.4,
+});
+
 // One pill-shaped external link for every verification status. Glyphs are
 // aria-hidden so the accessible name is just the label.
 // The card around it opens the case summary on click/Enter, so the link keeps
@@ -65,19 +81,8 @@ function BadgeLink({ href, color, icon, label, t }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        boxSizing: "border-box",
-        marginTop: 12,
-        padding: "4px 10px",
-        borderRadius: RADIUS.pill,
+        ...badgeStyle(t),
         border: `1px solid ${hovered ? color : t.border}`,
-        background: t.tagBg,
-        fontFamily: "var(--font-body)",
-        fontSize: 12,
-        fontWeight: 500,
-        lineHeight: 1.4,
         color,
         textDecoration: "none",
         transition: "border-color 0.15s",
@@ -98,8 +103,15 @@ function isPre2000Case(item) {
   return year > 0 && year < 2000;
 }
 
-function VerificationBadge({ verification, item, t, type }) {
-  if (!verification) return null;
+function VerificationBadge({ verification, checking, item, t, type }) {
+  if (!verification) {
+    // Same size as the badge that replaces it, so the page doesn't move.
+    return checking ? (
+      <span style={{ ...badgeStyle(t), color: t.textSecondary }}>
+        Not checked yet
+      </span>
+    ) : null;
+  }
   const { status, url, searchUrl } = verification;
   const itemUrl =
     type === "case_law" && isValidUrl(item?.url_canlii)
@@ -198,6 +210,8 @@ export default function ResultCard({
   item,
   type,
   verification,
+  pending = false,
+  checking = false,
   onCardClick,
   addBookmark,
   removeBookmark,
@@ -469,6 +483,7 @@ export default function ResultCard({
               aria-label={
                 bookmarked ? "Remove bookmark" : "Bookmark this citation"
               }
+              disabled={pending}
               style={bookmarked ? { color: t.accent } : undefined}
             >
               <BookmarkIcon filled={bookmarked} />
@@ -667,6 +682,7 @@ export default function ResultCard({
       {showCanLII && (
         <VerificationBadge
           verification={verification}
+          checking={checking}
           item={item}
           t={t}
           type={type}
