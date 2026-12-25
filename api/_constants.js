@@ -41,8 +41,4 @@ export const A2AJ_BASE_URL = "https://api.a2aj.ca";
 export const A2AJ_TIMEOUT_MS = 6_000;
 
 export const API_REDIS_TIMEOUT_MS = 500;
-
-// Redis timeouts are endpoint-specific because threshold checks must fail fast.
 export const RATE_LIMIT_REDIS_TIMEOUT_MS = 500;
-export const RETRIEVAL_THRESHOLDS_REDIS_TIMEOUT_MS = 500;
-export const RETRIEVAL_HEALTH_STORE_REDIS_TIMEOUT_MS = 2000;

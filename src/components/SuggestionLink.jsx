@@ -3,10 +3,6 @@ import { useTheme } from "../lib/ThemeContext.jsx";
 import { RADIUS } from "../lib/ui.js";
 
 async function resolveUrl(suggestion) {
-  if (suggestion.type === "canlii") {
-    return `https://www.canlii.org/en/#search/text=${encodeURIComponent(suggestion.term)}`;
-  }
-
   if (suggestion.type === "criminal_code") {
     const { lookupSection } = await import("../lib/criminalCodeData.js");
     const entry = lookupSection(suggestion.citation);
