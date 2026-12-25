@@ -23,9 +23,10 @@ export default defineConfig({
         "src/main.jsx",
       ],
       reporter: ["text-summary", "html"],
-      // The measured numbers on 2026-09-27, rounded down. CI fails a change
-      // that drops below them; raise them as coverage grows.
-      thresholds: { statements: 64, branches: 56, functions: 66, lines: 67 },
+      // One to two points under the numbers measured on 2026-12-25 (85.8, 76.9,
+      // 84.8, 88.0), so small changes pass and a real drop fails CI. Raise
+      // them as coverage grows.
+      thresholds: { statements: 84, branches: 75, functions: 83, lines: 86 },
     },
   },
 });
