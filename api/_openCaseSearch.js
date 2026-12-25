@@ -22,6 +22,7 @@ const JURISDICTION_DATASETS = {
   "British Columbia": ["BCCA"],
   "Nova Scotia": ["NSCA"],
   "Newfoundland and Labrador": ["NLCA"],
+  Yukon: ["YKCA"],
 };
 
 export function isOpenCaseSearchEnabled() {
