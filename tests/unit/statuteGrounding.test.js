@@ -73,6 +73,17 @@ describe("detectYouth", () => {
     ["The speed limit was 16", false],
     ["She was 16 when it happened", true],
     ["The accused was 15 at the time", true],
+    ["My fifteen-year-old was charged with theft", true],
+    ["a Sixteen year old girl", true],
+    ["He was seventeen when it happened", true],
+    ["aged thirteen", true],
+    ["under the age of eighteen", true],
+    ["A twenty-five-year-old stole a bike", false],
+    ["My fifteen-year-old car was stolen", false],
+    ["He was fifteen minutes late", false],
+    ["I waited under eighteen months for a trial", false],
+    ["I waited under 18 months for a trial", false],
+    ["I got a fifteen-year sentence", false],
   ])("%s -> %s", (text, expected) => {
     expect(detectYouth(text).detected).toBe(expected);
   });
@@ -82,12 +93,25 @@ describe("detectYouth", () => {
       true,
     );
     expect(detectYouth("A 15-year-old stole a bike").ambiguous).toBe(false);
+    expect(
+      detectYouth("A thirty-five-year-old hit a fifteen-year-old").ambiguous,
+    ).toBe(true);
+    expect(
+      detectYouth("My fifteen-year-old owes me; I was fifty thousand short")
+        .ambiguous,
+    ).toBe(false);
   });
 
   it("treats an under-12 age as outside the YCJA", () => {
     const y = detectYouth("An 8-year-old pushed another child");
     expect(y.detected).toBe(false);
     expect(y.underTwelve).toBe(true);
+    expect(detectYouth("An eight-year-old pushed him").underTwelve).toBe(true);
+    // Small number words are usually counts, not ages.
+    expect(detectYouth("They were two men in a van").underTwelve).toBe(false);
+    expect(detectYouth("I was one hundred percent sure").underTwelve).toBe(
+      false,
+    );
   });
 
   it("does not flag under-12 when an adult age is also named", () => {
