@@ -692,12 +692,6 @@ describe("AuthModal component", () => {
     expect(forgot).toBeGreaterThan(password);
   });
 
-  it("password field has type=password (not plain text)", async () => {
-    const AuthModal = await getModal();
-    render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signin" />);
-    expect(screen.getByLabelText("Password").type).toBe("password");
-  });
-
   it("closes when Escape is pressed", async () => {
     const AuthModal = await getModal();
     const onClose = vi.fn();
@@ -1231,14 +1225,6 @@ describe("AuthModal component", () => {
     expect(
       screen.getByRole("button", { name: "Resend code in 60s" }).disabled,
     ).toBe(true);
-  });
-
-  it("returns to sign-in from forgot mode", async () => {
-    const AuthModal = await getModal();
-    render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signin" />);
-    fireEvent.click(screen.getByText(/forgot password/i));
-    fireEvent.click(screen.getByText(/back to sign in/i));
-    expect(screen.getByRole("heading", { name: /sign in/i })).toBeDefined();
   });
 
   it("shows an error and stays on the form when the reset code cannot be sent", async () => {

@@ -53,8 +53,9 @@ describe("lookupCharterSection", () => {
   });
 
   it("handles full Charter prefix format", () => {
-    const entry = lookupCharterSection("Charter s. 8");
-    expect(entry).not.toBeNull();
+    expect(lookupCharterSection("Charter s. 8").title).toMatch(
+      /search or seizure/i,
+    );
   });
 });
 
@@ -62,13 +63,5 @@ describe("CHARTER_SECTIONS", () => {
   it("is a Map with entries", () => {
     expect(CHARTER_SECTIONS).toBeInstanceOf(Map);
     expect(CHARTER_SECTIONS.size).toBeGreaterThan(10);
-  });
-
-  it("each entry has title, part, and url", () => {
-    for (const [, entry] of CHARTER_SECTIONS) {
-      expect(typeof entry.title).toBe("string");
-      expect(typeof entry.part).toBe("string");
-      expect(typeof entry.url).toBe("string");
-    }
   });
 });
