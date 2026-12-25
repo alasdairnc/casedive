@@ -87,8 +87,13 @@ A docs-only change runs just the secret scan and docs lint.
 
    ```bash
    npx playwright test tests/e2e/<affected>.spec.js --project=chromium   # affected specs
-   npx playwright test --workers=1                                       # everything
+   npx playwright test --workers=100%                                    # everything, in a cloud session
+   npx playwright test --workers=1                                       # everything, on the Mac
    ```
+
+   Everything takes about 3 minutes in a cloud session. On the Mac, Mobile Safari
+   has failed when tests ran in parallel, so it stays at one worker there. That
+   can take over 10 minutes: run it in the background, or push and let CI do it.
 
    "Executable doesn't exist" means the browsers need installing:
    `npx playwright install chromium webkit` (ask first, it's a download).

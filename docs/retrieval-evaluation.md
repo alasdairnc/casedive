@@ -35,6 +35,8 @@ The first import of `api/analyze.js` can take about 20 seconds on a cold machine
 
 `tests/unit/retrievalGold.test.js` checks label integrity (every labelled citation exists in the corpus) and ratchets the numbers: a retrieval change that lowers hit rate, recall, precision or empty-when-right, or raises wrong or duplicate cases, fails. Raise the floors in that file when retrieval improves.
 
+The same run also prints the **session failures** (`tests/unit/retrievalSessionSet.js`): cases for the failures that kept coming up in past work, with the ones that fail today marked `knownFailure`. See [session-failure-evals.md](session-failure-evals.md).
+
 ## Model replay (the production path)
 
 Most of production's case law comes from citations the model suggests and CanLII verifies, which the offline run cannot see. `scripts/record-retrieval-fixtures.js` records, for each scenario, what the live model suggests (`analyzeWithRetry`, the real prompt and model) and what CanLII answers (status and title only), into `tests/fixtures/retrieval-ai-fixtures.json`. `--with-model` then replays that through retrieval offline, with no tokens:

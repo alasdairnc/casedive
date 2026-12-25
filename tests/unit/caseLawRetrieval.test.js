@@ -489,3 +489,33 @@ describe("isClearlyNonCriminalScenario", () => {
     ).toBe(true);
   });
 });
+
+describe("detectCoreIssue breath tests", () => {
+  it.each([
+    // impaired_03 in filterScenarios.js
+    "Roadside stop at a checkpoint, officer demanded a breath test and held me there. What Charter issues apply?",
+    "Police stopped my car and an officer made me take a breath test.",
+    "I was pulled over and had to do a breath test.",
+  ])("reads a police breath test as impaired driving: %s", (scenario) => {
+    expect(__testables.detectCoreIssue(scenario).primary).toBe(
+      "impaired_driving",
+    );
+  });
+
+  it.each([
+    [
+      "Someone stole my vehicle while I was at the hospital having an asthma breath test.",
+      "theft",
+    ],
+    [
+      "I was out of breath from jogging when police stopped me on the street and held me there for an hour.",
+      "general_criminal",
+    ],
+    [
+      "I had to stop to catch my breath at the station when a man grabbed my bag and ran.",
+      "general_criminal",
+    ],
+  ])("leaves an unrelated use of breath alone: %s", (scenario, primary) => {
+    expect(__testables.detectCoreIssue(scenario).primary).toBe(primary);
+  });
+});

@@ -97,6 +97,39 @@ export function classifyScenario(scenario, returned) {
   };
 }
 
+/**
+ * One scenario of tests/unit/retrievalSessionSet.js against its mark:
+ *   PASS   right answer                 FAIL   wrong answer, not marked
+ *   KNOWN  fails as its mark says       FIXED  marked, but passes now
+ * A marked case that fails in a different way (a miss that now shows a wrong
+ * case) is a FAIL, so a mark can't hide something getting worse.
+ */
+export function sessionStatus(scenario, result) {
+  const passes = ["HIT", "HIT_WEAK", "OK_EMPTY"].includes(result.verdict);
+  if (!scenario.knownFailure) return passes ? "PASS" : "FAIL";
+  if (passes) return "FIXED";
+  return result.verdict === scenario.knownFailure.verdict ? "KNOWN" : "FAIL";
+}
+
+/** The failures seen in past work sessions, corpus path only (no recordings). */
+export async function runSessionEval(scenarios) {
+  const { results, fetchCalls } = await runGoldEval({
+    scenarios: scenarios.map((s) => ({
+      ...s,
+      relevant: [...(s.relevant || []), ...(s.outsideCorpus || [])],
+    })),
+  });
+  return {
+    fetchCalls,
+    rows: results.map((result, i) => ({
+      ...result,
+      pattern: scenarios[i].pattern,
+      why: scenarios[i].knownFailure?.why || null,
+      status: sessionStatus(scenarios[i], result),
+    })),
+  };
+}
+
 const ratio = (num, den) => (den > 0 ? num / den : null);
 
 export function summarizeGold(results) {

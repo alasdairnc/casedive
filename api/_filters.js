@@ -1,4 +1,4 @@
-const VALID_JURISDICTIONS = new Set([
+export const VALID_JURISDICTIONS = new Set([
   "all",
   "Ontario",
   "British Columbia",
@@ -10,9 +10,12 @@ const VALID_JURISDICTIONS = new Set([
   "New Brunswick",
   "Newfoundland and Labrador",
   "Prince Edward Island",
+  "Yukon",
+  "Northwest Territories",
+  "Nunavut",
 ]);
 
-const VALID_COURT_LEVELS = new Set([
+export const VALID_COURT_LEVELS = new Set([
   "all",
   "scc",
   "appeal",
@@ -20,8 +23,8 @@ const VALID_COURT_LEVELS = new Set([
   "provincial",
 ]);
 
-const VALID_DATE_RANGES = new Set(["all", "5", "10", "20"]);
-const VALID_LAW_TYPES = ["criminal_code", "case_law", "civil_law", "charter"];
+export const VALID_DATE_RANGES = new Set(["all", "5", "10", "20"]);
+export const VALID_LAW_TYPES = ["criminal_code", "case_law", "civil_law", "charter"];
 
 export function normalizeFilters(rawFilters = {}) {
   const rawLawTypes =

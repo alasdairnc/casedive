@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../lib/ThemeContext.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 import { friendlyAuthError, friendlyCodeError } from "../lib/authErrors.js";
+import { getSupabase } from "../lib/supabase.js";
 import { RADIUS } from "../lib/ui.js";
 import Button from "./ui/Button.jsx";
 
@@ -130,6 +131,12 @@ export default function AuthModal({ isOpen, onClose, mode: initialMode }) {
       setPasswordUpdated(false);
     }
   }, [isOpen, initialMode]);
+
+  // Start downloading the auth library now, so it's ready by the time the form
+  // is filled in. If this fails, submitting tries again and shows the error.
+  useEffect(() => {
+    if (isOpen) getSupabase().catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

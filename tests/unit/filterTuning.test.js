@@ -7,11 +7,9 @@ import { TEST_SCENARIOS } from "./filterScenarios.js";
  */
 describe("Filter Tuning System", () => {
   describe("Core Issue Detection", () => {
-    // Where the detector and the label disagree today. Not all are bugs, but
-    // impaired_03 looks like one: a breath demand at a roadside stop. Delete a
-    // line here when its scenario starts matching.
+    // Where the detector and the label disagree today, which may be the label's
+    // fault. Delete a line here when its scenario starts matching.
     const KNOWN_MISMATCHES = {
-      impaired_03: "general_criminal",
       charter_s9_01: "charter_search_seizure",
       mixed_01: "domestic_assault",
     };

@@ -12,11 +12,32 @@ const RESOLVED_NOTHING_COLLECTED = {
   urlQueryParams: false,
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
   databaseQueryData: false,
   queues: false,
   stackFrameVariables: false,
   frameContextLines: 5,
 };
+
+describe("SENTRY_DATA_COLLECTION", () => {
+  it("turns off every category Sentry 11 collects by default", () => {
+    // The categories and v11 defaults are listed under `dataCollection` in
+    // Sentry's JavaScript options docs; all of them default to collecting.
+    expect(SENTRY_DATA_COLLECTION).toEqual({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+    });
+  });
+});
 
 describe("scrubSentryEvent", () => {
   it("redacts scenario text, auth and cookies anywhere in the event", () => {
