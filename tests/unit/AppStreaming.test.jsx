@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../../src/App.jsx";
 import { installViewport } from "./helpers/viewport.js";
 
@@ -72,6 +72,18 @@ async function search(text = "Someone broke in at night") {
 }
 
 describe("App while an answer is being written", () => {
+  it("drops the scroll to the results if the app goes away first", async () => {
+    render(<App />);
+    await search();
+    window.scrollTo = vi.fn();
+    Object.defineProperty(window, "scrollY", { value: 500, configurable: true });
+    await send(section("summary"));
+    cleanup();
+    await new Promise((r) => setTimeout(r, 150));
+    delete window.scrollY;
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("shows sections as they land, and case law only once checked", async () => {
     render(<App />);
     await search();

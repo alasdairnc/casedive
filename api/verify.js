@@ -66,6 +66,12 @@ function needsCanliiLookup(citation) {
   return Boolean(parsed?.apiDbId && buildCaseId(parsed));
 }
 
+// "error" means CanLII failed, not that anything is known about the case. An
+// answer holding one is never cached, or a short outage would show for 7 days.
+function hasLookupError(results) {
+  return Object.values(results).some((result) => result?.status === "error");
+}
+
 export default async function handler(req, res) {
   const requestId = req.headers["x-vercel-id"] || randomUUID();
   const startMs = Date.now();
@@ -115,14 +121,14 @@ export default async function handler(req, res) {
         redis.get(cacheKey),
         API_REDIS_TIMEOUT_MS,
       );
-      if (cached) {
+      const saved = typeof cached === "string" ? JSON.parse(cached) : cached;
+      // Answers saved before errors were kept out can still hold one.
+      if (saved && !hasLookupError(saved)) {
         logSuccess(requestId, "verify", 200, Date.now() - startMs, rlResult, {
           cached: true,
           citationsProcessed: citations.length,
         });
-        return res
-          .status(200)
-          .json(typeof cached === "string" ? JSON.parse(cached) : cached);
+        return res.status(200).json(saved);
       }
     } catch {
       // Best-effort cache: on a Redis error, carry on without it.
@@ -407,7 +413,7 @@ export default async function handler(req, res) {
     await Promise.all(citations.slice(i, i + CONCURRENCY).map(processCitation));
   }
 
-  if (redis) {
+  if (redis && !hasLookupError(results)) {
     try {
       await withRedisTimeout(
         redis.setex(cacheKey, 7 * 24 * 60 * 60, JSON.stringify(results)),

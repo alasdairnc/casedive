@@ -53,7 +53,7 @@ function sessionEntry(source, id) {
 
 const OTHER_BRANCH = "feat/other-session";
 const OTHER_EDIT = "\n<!-- draft from another session, not finished -->\n";
-const KNOWN_ID = "session_teen_headphones";
+const KNOWN_ID = "session_coworker_box_cutter";
 const SESSION_SET = "tests/unit/retrievalSessionSet.js";
 // The set is compared entry by entry. The other two have to point at another
 // case once this one is fixed, and grading never uses the copy's version.
