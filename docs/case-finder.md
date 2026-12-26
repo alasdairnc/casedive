@@ -108,6 +108,14 @@ The 28 [session failures](session-failure-evals.md) were added on 25 December
 2026 and **haven't been run yet**. The word-matching rules pass 9 of them. The
 prompts were never adjusted on them, so they're the fairest test so far.
 
+**Change to the key, 25 December 2026** (owner's decision). For the question
+about appealing a licensing tribunal's decision, *Baker* and *Vavilov* now count
+as right and *Housen* as acceptable. They were marked wrong, or not listed,
+because the shared key covers criminal law only. They're the leading cases on
+that question, and the finder isn't limited to criminal law. The change was made
+after a run showed all three, so that question no longer tests anything new. The
+word-matching rules keep the old labels.
+
 ### Results, 24 December 2026
 
 The 164 scenarios there were then, on the subscription, with the BC and Yukon

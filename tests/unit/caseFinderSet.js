@@ -12,6 +12,22 @@ export const OUTSIDE_LABELS = {
 };
 
 /**
+ * Labels that replace the shared ones for the case finder only. The gold set
+ * marks administrative-law cases wrong because the word-matching rules cover
+ * criminal law only. The finder answers other questions too, and these are the
+ * leading cases for this one: Baker on procedural fairness, Vavilov on the
+ * standard of review, and Housen because Vavilov (para 37) applies it to
+ * appeals a statute gives. Dunsmuir stays wrong: Vavilov replaced its test.
+ */
+export const FINDER_LABELS = {
+  noncriminal_admin_tribunal: {
+    relevant: ["[1999] 2 SCR 817", "2019 SCC 65"],
+    acceptable: ["2002 SCC 33"],
+    wrong: ["2008 SCC 9"],
+  },
+};
+
+/**
  * Questions the curated list has no answer to, but a published case does.
  * `decoy` is a real decision that shares a theme with the question and doesn't
  * answer it: reading it against the question has to come out as "no".
