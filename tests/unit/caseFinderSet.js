@@ -13,13 +13,22 @@ export const OUTSIDE_LABELS = {
 
 /**
  * Labels that replace the shared ones for the case finder only. The gold set
- * marks administrative-law cases wrong because the word-matching rules cover
- * criminal law only. The finder answers other questions too, and these are the
- * leading cases for this one: Baker on procedural fairness, Vavilov on the
- * standard of review, and Housen because Vavilov (para 37) applies it to
- * appeals a statute gives. Dunsmuir stays wrong: Vavilov replaced its test.
+ * marks these cases wrong because the word-matching rules cover criminal law
+ * only. The finder answers other questions too.
+ *
+ * Copyright: SOCAN v ESA on how many royalties online music triggers, and
+ * Rogers v SOCAN on whether streaming is a communication "to the public".
+ *
+ * Tribunal: Baker on procedural fairness, Vavilov on the standard of review,
+ * and Housen because Vavilov (para 37) applies it to appeals a statute gives.
+ * Dunsmuir stays wrong: Vavilov replaced its test.
  */
 export const FINDER_LABELS = {
+  noncriminal_copyright: {
+    relevant: ["2022 SCC 30"],
+    acceptable: ["2012 SCC 35"],
+    wrong: [],
+  },
   noncriminal_admin_tribunal: {
     relevant: ["[1999] 2 SCR 817", "2019 SCC 65"],
     acceptable: ["2002 SCC 33"],
