@@ -27,7 +27,7 @@ export const administrativeCases = [
     facts:
       "The son of Russian spies stripped of Canadian citizenship challenged the administrative tribunal's decision. The SCC used the case to completely rewrite the Dunsmuir framework.",
     ratio:
-      "The massive overhaul of judicial review. Establishes a rigid presumption that the standard of 'reasonableness' applies to all administrative decisions, with 'correctness' reserved strictly for constitutional questions, general questions of law, and jurisdictional overlap.",
+      "Sets how courts choose the standard of review for an administrative decision. Reasonableness is presumed, with two kinds of exception. The first is legislative intent: a statute sets a different standard, or gives an appeal to a court, in which case appellate standards apply. The second is the rule of law, which requires correctness for constitutional questions, general questions of law of central importance to the legal system as a whole, and jurisdictional boundaries between administrative bodies.",
   },
   {
     citation: "2002 SCC 33",
