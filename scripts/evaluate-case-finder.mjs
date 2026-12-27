@@ -65,6 +65,7 @@ const failureSet = await set("retrievalFailureSet", "RETRIEVAL_FAILURE_SET");
 const scenarios = [
   // First, so --limit 28 runs just these: the prompts weren't adjusted on them.
   ...(await set("retrievalSessionSet", "RETRIEVAL_SESSION_SET")),
+  ...(await set("caseFinderFreshSet", "FRESH_SET")),
   ...OUTSIDE_SET,
   ...ACTOR_SET,
   ...(await set("retrievalHomepageSet", "RETRIEVAL_HOMEPAGE_SET")),
