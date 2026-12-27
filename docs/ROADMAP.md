@@ -24,11 +24,10 @@ removed later), `localhost:5173` added to the redirect URLs.
 
 ## Product
 
-1. **Launch the case finder.** Built and merged, off until `CASE_FINDER=on`. It
-   has Claude read real decisions instead of matching words. What's left is the
-   checklist in `docs/case-finder.md`: decide on the evaluation (it narrowly
-   missed two targets, then passed 20 fresh questions), read the cases that
-   aren't in the answer key, set a spend limit, try a preview, then switch it on.
+1. **Launch the case finder, then keep improving it.** The owner decided on 27
+   December 2026 to switch it on (`CASE_FINDER=on` in Vercel) although it narrowly
+   missed two targets. What's left to read and fix is at the end of
+   `docs/case-finder.md`.
 2. **Then the 19 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
    fails (`docs/session-failure-evals.md`). CI's `keyed-filter-gate` also covers

@@ -193,12 +193,22 @@ From their summaries, not the decisions, the weakest are:
 - [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
   look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
-  28. The 20 fresh questions passed. The owner decides whether that is enough.
+  28. The 20 fresh questions passed.
 - [ ] Someone reads every case shown that isn't in the answer key, including the
   ones shown for questions the key has no answer to.
 - [ ] A monthly spend limit is set in the Anthropic console.
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
+
+**The owner decided to launch on 27 December 2026** with boxes still open
+above: "it's good enough, we'll keep improving". They believe the spend limit is
+set, but it hasn't been confirmed. Left to do after launch:
+
+- Read the cases that aren't in the key.
+- Finish the preview searches. One of the 10 was tried: someone let go after
+  twelve years got Machtinger v HOJ, a right answer, where the live site with the
+  finder off showed no case.
+- Look at the counsellor question, which was a real miss.
 
 ## Known limits
 
