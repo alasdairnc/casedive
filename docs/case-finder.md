@@ -120,6 +120,11 @@ finder isn't limited to criminal law, and they fit the questions:
 Both changes were made after runs showed these cases, so the two questions no
 longer test anything new. The word-matching rules keep the old labels.
 
+Every run up to that date was scored with the old labels, and those scores stand:
+the full run of 192 got 111 of 114 with 1 wrong case, which missed the target of
+0. The new labels would make it 113 of 116 with none wrong. That is worked out
+from the saved answers, not from a new run.
+
 ### Results, 24 December 2026
 
 The 164 scenarios there were then, on the subscription, with the BC and Yukon
