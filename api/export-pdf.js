@@ -56,7 +56,7 @@ const MAX_CASE_LAW_ITEMS = 10;
 const SECTIONS = [
   { key: "criminal_code", label: "Criminal Code" },
   { key: "case_law", label: "Case Law" },
-  { key: "civil_law", label: "Civil Law" },
+  { key: "civil_law", label: "Other Statutes" },
   { key: "charter", label: "Charter Rights" },
 ];
 

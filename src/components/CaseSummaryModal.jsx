@@ -4,8 +4,10 @@ import { useTheme } from "../lib/ThemeContext.jsx";
 import { isValidUrl } from "../lib/validateUrl.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS } from "../lib/ui.js";
+import { caseCitationText } from "../lib/statuteDetails.js";
 import { jsonHeaders } from "../lib/apiHeaders.js";
 import Button from "./ui/Button.jsx";
+import CopyCitationButton from "./CopyCitationButton.jsx";
 
 function Skeleton({ width = "100%", height = 14, style = {} }) {
   const t = useTheme();
@@ -239,7 +241,7 @@ export default function CaseSummaryModal({ item, canliiUrl, onClose, token }) {
                 lineHeight: 1.4,
               }}
             >
-              {item.citation}
+              {caseCitationText(item)}
             </h2>
             {(item.court || item.year) && (
               <div
@@ -291,13 +293,28 @@ export default function CaseSummaryModal({ item, canliiUrl, onClose, token }) {
           )}
           {summary && !loading && (
             <>
-              <SummarySection label="Facts" t={t}>
+              <p
+                style={{
+                  margin: "0 0 20px",
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  color: t.textSecondary,
+                }}
+              >
+                This is a study summary, usually written by AI, not the
+                court&apos;s own words. Read the decision before you quote it.
+              </p>
+              <SummarySection label="Facts (what happened)" t={t}>
                 {summary.facts}
               </SummarySection>
-              <SummarySection label="Held" t={t}>
+              <SummarySection label="Held (what the court decided)" t={t}>
                 {summary.held}
               </SummarySection>
-              <SummarySection label="Ratio decidendi" t={t}>
+              <SummarySection
+                label="Ratio decidendi (the rule the case set)"
+                t={t}
+              >
                 {summary.ratio}
               </SummarySection>
               {summary.keyQuote && (
@@ -305,7 +322,7 @@ export default function CaseSummaryModal({ item, canliiUrl, onClose, token }) {
                   {summary.keyQuote}
                 </SummarySection>
               )}
-              <SummarySection label="Significance" t={t}>
+              <SummarySection label="Significance (why it matters)" t={t}>
                 {summary.significance}
               </SummarySection>
             </>
@@ -337,9 +354,10 @@ export default function CaseSummaryModal({ item, canliiUrl, onClose, token }) {
           ) : (
             <span />
           )}
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Close
-          </Button>
+          <CopyCitationButton
+            text={caseCitationText(item)}
+            variant="secondary"
+          />
         </div>
       </div>
     </div>,
