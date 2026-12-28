@@ -225,16 +225,16 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v6". v6 (Dec 2026) retired results written
-  // before the plain-language prompt, which would otherwise show for up to 7
-  // days.
+  // users' cache. All off is plain "v7". v7 (Dec 2026) retired results that
+  // called s. 268 "assault causing bodily harm", which would otherwise show for
+  // up to 7 days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c" : "");
   return (
-    `cache:analyze:v6${flags}:` +
+    `cache:analyze:v7${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
@@ -528,6 +528,49 @@ function correctAssaultParagraph(items, scenario) {
   });
 }
 
+// The model also cites s. 268 for "assault causing bodily harm", which is
+// s. 267(b): s. 268 is aggravated assault (23 of 26 bar-fight answers, Dec 2026).
+// The number is changed only when the item's own label names the lesser offence.
+// An injury in the scenario is never enough, and anything that points to
+// wounding or danger to life keeps s. 268.
+const BODILY_HARM_LABEL =
+  /^\W*(?:s\.\s*268[\d().a-z]*\W+)?(?:the\s+offence\s+of\s+)?assault\s+causing\s+bodily\s+harm\b/i;
+const AGGRAVATED_SIGNAL =
+  /\b(aggravated|wound\w*|maim\w*|disfigur\w*|endanger\w*|life[\s-]threatening|stab\w*|slash\w*|shot|gunshot|coma|critical\s+condition|(?:nearly|almost)\s+(?:died|killed)|paraly[sz]\w*|brain\s+(?:bleed\w*|damage|injur\w*)|bleeding\s+(?:in|on)\s+(?:\w+\s+)?brain)\b/i;
+const SECTION_268 = /\b268(?:\s*\(\s*\w+\s*\))*/g;
+
+function correctAggravatedLabel(items, scenario) {
+  if (!Array.isArray(items) || AGGRAVATED_SIGNAL.test(String(scenario || "")))
+    return items;
+  const to267b = (text) =>
+    typeof text === "string" ? text.replace(SECTION_268, "267(b)") : text;
+  let corrected = null;
+  const fixed = items.map((item) => {
+    if (!/^268(?:\(|$)/.test(sectionKey(item?.citation) || "")) return item;
+    const { title, summary, matched_section: matched } = item;
+    const named = [title, summary].some((text) =>
+      BODILY_HARM_LABEL.test(String(text || "")),
+    );
+    if (!named || AGGRAVATED_SIGNAL.test(`${title} ${summary} ${matched}`))
+      return item;
+    corrected = {
+      ...item,
+      citation: to267b(item.citation),
+      summary: to267b(summary),
+      matched_section: to267b(matched),
+    };
+    return corrected;
+  });
+  if (!corrected) return items;
+  // The same answers often listed s. 267(b) as well, described as simple
+  // assault. Keep one card, the one whose description fits the section.
+  return fixed.filter(
+    (item) =>
+      item === corrected ||
+      !/^267(?:\(1\))?\(b\)/.test(sectionKey(item?.citation) || ""),
+  );
+}
+
 // Curated cases carry their holding as ratio, while summary is the case's
 // search text (holding plus tags and topics), used for ranking above. Users
 // see the holding alone.
@@ -596,6 +639,8 @@ function selectTopRetrievedCases(rawScenario, retrievedCases, limit = 3) {
 export const __testables = {
   toDisplayCase,
   correctAssaultParagraph,
+  correctAggravatedLabel,
+  fixCriminalCode,
   dropBroaderSectionDuplicates,
   selectTopRetrievedCases,
   matchLandmarkCases,
@@ -860,7 +905,9 @@ async function writeAnswer(
 // Fixes to the model's own sections. The finished answer and the sections sent
 // early both go through these, so a card shown early doesn't change later.
 function fixCriminalCode(items, scenario) {
-  return dropBroaderSectionDuplicates(correctAssaultParagraph(items, scenario));
+  return dropBroaderSectionDuplicates(
+    correctAggravatedLabel(correctAssaultParagraph(items, scenario), scenario),
+  );
 }
 
 // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section does
