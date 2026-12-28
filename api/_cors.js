@@ -6,8 +6,17 @@ export const ALLOWED_ORIGINS = [
   "https://casedive.vercel.app",
 ];
 
+// A Vercel preview may call its own API, at its deployment or branch address.
+// Vercel sets these, so a visitor can't add one. Never in production.
+function previewOrigins() {
+  if (process.env.VERCEL_ENV !== "preview") return [];
+  return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+    .filter(Boolean)
+    .map((host) => `https://${host}`);
+}
+
 export function isOriginAllowed(origin) {
-  return ALLOWED_ORIGINS.includes(origin);
+  return ALLOWED_ORIGINS.includes(origin) || previewOrigins().includes(origin);
 }
 
 /**
