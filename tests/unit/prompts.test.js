@@ -205,9 +205,26 @@ describe("party liability", () => {
     );
   });
 
+  // It once made up "s. 21(2)(b)", and was then told never to cite s. 21(2).
+  it("allows s. 21(2) only for a shared plan, with its limit for murder", () => {
+    expect(prompt).toMatch(
+      /Cite s\. 21\(2\) only when .* agreed to carry out a crime together/,
+    );
+    expect(prompt).toContain("s. 21(2) has no lettered paragraphs");
+    expect(prompt).toContain(
+      'For murder or attempted murder, "ought to have known" is not enough',
+    );
+  });
+
+  it("ties helping by failing to act to a duty to act", () => {
+    expect(prompt).toMatch(
+      /Deliberately failing to act in order to help .* mainly for someone with a duty to act/,
+    );
+  });
+
   it("keeps mere presence and lone offenders out of it", () => {
     expect(prompt).toContain(
-      "Being there, without more, is generally not enough",
+      "Being there, or not stepping in, without more, is generally not enough",
     );
     expect(prompt).toContain(
       "If one person acted alone, do not mention s. 21 or parties",
