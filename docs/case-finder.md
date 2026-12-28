@@ -206,6 +206,56 @@ From their summaries, not the decisions, the weakest are:
 - R v Hart and R v Oickle for an undercover officer in a cell, both listed ahead
   of R v Hebert, the right one.
 
+### Results with Smith v Jones added
+
+Run 27 December 2026, on the subscription, on all 212 questions at b9b2e00. Only
+the curated list changed since the last runs. The answer key and prompts didn't.
+
+| Check | Target | Result |
+| --- | --- | --- |
+| Right case shown | 9 in 10 | 128 of 130 |
+| Best case shown | none set | 118 of 130 |
+| Scenarios with a wrong case | 0 | **2** |
+| Look-alikes refused | all but 1 | 16 of 16 |
+| No answer in the key, nothing shown | none set | 57 of 82 |
+
+**It still misses the target of no wrong case.** The two wrong ones:
+
+- *Vice-principal scrolled through a tablet:* showed R v Marakah, on police
+  reading text messages.
+- *"Someone robbed me":* showed R v Steele, on dangerous offenders. The finder is
+  meant to show nothing when someone only reports a crime.
+
+The two misses:
+
+- *Back door kicked in:* nothing shown, as before.
+- *Threatened into carrying drugs:* showed R v Noureddine, decided on jury
+  selection. The answer named the right cases, R v Ruzic and R v Ryan, and A2AJ
+  has both, so the reading step must have turned them down.
+
+The counsellor question is fixed: it shows Smith v Jones, and so does the
+therapist one. It no longer shows R v Gruenke, which the answer also named. Smith
+v Jones is about warning of future danger, so Gruenke is closer to whether the
+Crown can use a confession.
+
+Each question was run once, and answers change between runs. Don't read a
+difference of one or two questions as better or worse.
+
+**Cases outside the key, read by Claude.** It read the official summary of each
+decision on A2AJ, plus specific paragraphs where the fit was in doubt. No lawyer
+has checked this.
+
+| Run | Fits | Weak | Doesn't fit | Couldn't be read |
+| --- | --- | --- | --- | --- |
+| Earlier runs (124) | 102 | 15 | 5 | 2 |
+| This run (120) | 97 | 21 | 2 | 0 |
+
+The two that don't fit in this run are Marakah again, for a teacher who read a
+phone, and R v Hilbach, on a minimum sentence, for a lookout. Of the cases listed
+above under "To read by hand", Mann and Grant do fit the brief ID check: both say
+when an ID stop becomes a detention. The two that couldn't be read are R v Moquin
+and R v Sheppard, because A2AJ has no Manitoba or Alberta courts.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
@@ -213,9 +263,11 @@ From their summaries, not the decisions, the weakest are:
 - [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
   look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
-  28. The 20 fresh questions passed.
+  28. The 20 fresh questions passed. **Run again on 27 December, still not
+  met:** 2 wrong cases. The other two targets were met.
 - [ ] Someone reads every case shown that isn't in the answer key, including the
-  ones shown for questions the key has no answer to.
+  ones shown for questions the key has no answer to. Claude has, except R v
+  Moquin and R v Sheppard.
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
 
@@ -226,13 +278,12 @@ got none, both as intended.
 
 Left to do:
 
-- Read the cases that aren't in the key.
+- Stop R v Marakah showing when a school, not the police, reads a phone.
+- Find out why the reading step turned down R v Ruzic, R v Ryan and R v Gruenke.
+- Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the
   finder off showed no case.
-- Rerun the evaluation. Smith v Jones, [1999] 1 SCR 455, was added to the curated
-  list on 27 December 2026 to fix the counsellor question. Only the word-matching
-  rules have been checked with it so far, not Claude's picks.
 
 ## Known limits
 

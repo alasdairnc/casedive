@@ -12,10 +12,11 @@ the site and charging for it come later.
 1. **Fix the case finder's weak answers.** It has been live since 27 December
    2026, although it narrowly missed two of its targets. The details are in
    `docs/case-finder.md`.
-   - Fix the counsellor question, a real miss: [1999] 1 SCR 455 should show.
-   - Read the cases shown in testing that aren't in the answer key (124),
-     against the judgments and not only the summaries. Start with the weakest,
-     listed there under "To read by hand".
+   - Stop R v Marakah, a police case, showing when a school reads a phone.
+   - Find out why the reading step turns down right cases the answer named, such
+     as R v Ruzic on duress.
+   - Read R v Moquin and R v Sheppard on CanLII. They're the only two cases from
+     testing that Claude couldn't check against the judgment.
    - Rerun the evaluation after any change to the finder.
 2. **Finish [PR 133](https://github.com/alasdairnc/casedive/pull/133): 32 Supreme
    Court cases** for the curated list.
