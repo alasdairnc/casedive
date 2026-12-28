@@ -115,8 +115,15 @@ test.describe("Desktop results layout", () => {
     });
     await expect(sidebar).toBeVisible();
     await expect(
-      sidebar.getByRole("heading", { name: "Legal Analysis" }),
+      sidebar.getByRole("heading", { name: "Suggested Links" }),
     ).toBeVisible();
+    // The answer opens the main column, not the sidebar.
+    await expect(
+      sidebar.getByRole("heading", { name: "Legal Analysis" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Legal Analysis" }),
+    ).toBeInViewport();
     await expect(sidebar.getByTestId("export-pdf-btn")).toBeVisible();
 
     const summary = page.getByRole("heading", { name: "Scenario Summary" });

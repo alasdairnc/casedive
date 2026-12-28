@@ -105,8 +105,8 @@ describe("Results desktop layout", () => {
     expect(within(sidebar).getByTestId("export-pdf-btn")).toBeTruthy();
     expect(screen.getAllByTestId("export-pdf-btn")).toHaveLength(1);
     expect(
-      within(sidebar).getByRole("heading", { name: "Legal Analysis" }),
-    ).toBeTruthy();
+      sidebar.contains(screen.getByRole("heading", { name: "Legal Analysis" })),
+    ).toBe(false);
     expect(
       within(sidebar).getByRole("heading", { name: "Suggested Links" }),
     ).toBeTruthy();

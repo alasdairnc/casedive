@@ -57,12 +57,14 @@ export default function SuggestionLink({ suggestion }) {
         padding: "6px 14px",
         textDecoration: "none",
         border: `1px solid ${hovered ? t.accent : t.border}`,
-        borderRadius: RADIUS.pill,
+        borderRadius: RADIUS.lg,
         cursor: "pointer",
         transition: "border-color 0.15s, color 0.15s",
       }}
     >
-      {suggestion.label} {"\u2197"}
+      {/* No-break spaces keep "s. 8" and the arrow from being split. */}
+      {String(suggestion.label || "").replace(/\bs\. /g, "s.\u00a0")}
+      {"\u00a0\u2197"}
     </a>
   );
 }

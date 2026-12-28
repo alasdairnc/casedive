@@ -75,7 +75,8 @@ export function buildSystemPrompt(filters = {}, options = {}) {
     {
       "citation": "Criminal Code section (e.g., s. 348(1)(b))",
       "summary": "Official name and brief explanation of why this section applies",
-      "matched_section": "The specific subsection or element that matches the scenario"
+      "matched_section": "One plain sentence on which facts in this scenario the section fits",
+      "charge_status": "charged, possible or none"
     }
   ],
   "case_law": [
@@ -91,7 +92,8 @@ export function buildSystemPrompt(filters = {}, options = {}) {
     {
       "citation": "Statute or regulation citation",
       "summary": "Brief explanation of why this applies",
-      "matched_section": "The specific provision that matches"
+      "matched_section": "The specific provision that matches",
+      "charge_status": "charged, possible or none"
     }
   ],
   "charter": [
@@ -101,11 +103,11 @@ export function buildSystemPrompt(filters = {}, options = {}) {
       "matched_section": "How this right applies to the scenario"
     }
   ],
-  "analysis": "3-5 short sentences on what matters most in this scenario for the prosecution and the defence",
+  "analysis": "3-5 short sentences, each on its own line, on what matters most in this scenario for the prosecution and the defence",
   "suggestions": [
     {
       "type": "canlii",
-      "label": "The display text for the link (e.g., 'R v Jordan - 11(b) delay')",
+      "label": "The display text for the link, in plain words (e.g., 'How long a trial can be delayed (Charter s. 11(b))')",
       "term": "Highly targeted boolean search query matching CanLII's engine (e.g., 'assault AND "bodily harm" AND self-defence')"
     }
   ]
@@ -113,11 +115,13 @@ export function buildSystemPrompt(filters = {}, options = {}) {
 
 RULES:
 - Provide 1-3 items per category where applicable. Return empty arrays for categories that don't apply.${filterInstructions}${lawTypeInstructions}
-- Write the analysis so someone with no legal training can follow it. Start with the most likely charge or main issue. Give one point per sentence and keep each under 25 words. Explain a legal term in a few words when you use it, such as "indictable (the more serious kind of offence)". Name a section only when the point depends on it. Stay accurate: say "may" where the facts leave it open. If the writer is the person charged, write to them as "you".
-- In criminal_code and civil_law, list the most serious likely charge first.
+- Write the analysis so someone with no legal training can follow it. Give one point per sentence, keep each under 25 words, and put a line break (\\n) between sentences, 5 lines at most. Only if the scenario says someone is under conditions (such as no contact) or has a court date, make the first line what they must do or avoid now to stay out of more trouble, and begin it with "Right now: ". Otherwise start with the most likely charge or main issue, and never write "Right now: ". Write "you" only when the scenario is written by the person in trouble ("they charged me"); otherwise say "the driver", "the accused" and so on. Explain a legal term in a few words when you use it, such as "indictable (the more serious kind of offence)". Name a section only when the point depends on it. Stay accurate: say "may" where the facts leave it open. If the writer is the person charged, write to them as "you".
+- charge_status: only when the scenario says someone has already been charged with a named offence, mark that offence "charged" and any other offence "possible". Mark sections that aren't offences "none". If no charge is named, mark everything "none".
+- In criminal_code and civil_law, list an offence already charged first. If no charge is named, list the most serious likely charge first.
+- Charter s. 24(2) is not optional for the judge: evidence "shall be excluded" once it is shown that admitting it would bring the administration of justice into disrepute.
 - For suggestions, provide 3-5 CANLII BOOLEAN QUERIES (type: "canlii"). Do NOT use natural language sentences. Use strictly boolean operators, exact phrase quotes, and core legal concepts (e.g., 'mens rea', 'actus reus'). Drop all stop words.
 - For each suggestion object:
-  1. \`label\` MUST include: issue + statutory anchor (examples: "charter detention - s. 9", "drug trafficking - CDSA s. 5").
+  1. \`label\` MUST include: issue + statutory anchor, with the issue in words someone with no legal training knows and the section in brackets at the end. Say what a legal term means instead of using it alone (examples: "Being stopped by police without a good reason (Charter s. 9)", "Asking a court to change bail conditions (s. 520)", "Peace bond: a promise to the court to stay out of trouble (s. 810)").
   2. \`term\` MUST include all of: one issue phrase, one statutory anchor token (such as "s. 9", "s. 10", "s. 267", "s. 271", "s. 343", "s. 322", "CDSA s. 5"), and one doctrinal phrase (examples: "reasonable grounds", "informational duty", "self-defence", "mens rea", "arbitrary detention").
   3. Keep terms compact: 3-7 high-signal tokens/phrases joined by AND/OR.
 - Avoid noisy/generic query fragments such as: "what are my rights", "legal options", "possible charges", "criminal law case", "Canada law".

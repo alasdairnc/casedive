@@ -21,7 +21,7 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain("label");
     expect(prompt).toContain("issue + statutory anchor");
-    expect(prompt).toContain("charter detention - s. 9");
+    expect(prompt).toContain("Being stopped by police without a good reason (Charter s. 9)");
   });
 
   it("requires canlii term to include issue, statutory anchor, and doctrinal phrase", () => {
@@ -49,6 +49,13 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Assault with weapon");
     expect(prompt).toContain('"CDSA s. 5"');
     expect(prompt).toContain('"s. 267"');
+  });
+
+  it("asks for the charge already laid first, and a line break per point", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toContain("list an offence already charged first");
+    expect(prompt).toContain('"charge_status"');
+    expect(prompt).toContain("(\\n)");
   });
 
   // ── Jurisdiction filter ────────────────────────────────────────────────────

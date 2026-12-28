@@ -48,7 +48,7 @@ beforeEach(() => {
       const reply = claude(body);
       return Response.json({
         stop_reason: reply.stop || "end_turn",
-        content: [{ type: "text", text: JSON.stringify(reply) }],
+        content: [{ type: "text", text: reply.text ?? JSON.stringify(reply) }],
       });
     }),
   );
@@ -223,7 +223,47 @@ describe("pickFromCorpus", () => {
     [undefined, false],
   ])("reads issue %j as asking nothing: %s", async (issue, asksNothing) => {
     claude = () => ({ issue, corpus_cases: [] });
-    expect(await pickFromCorpus(base())).toEqual({ cases: [], asksNothing });
+    expect(await pickFromCorpus(base())).toEqual({
+      cases: [],
+      why: new Map(),
+      asksNothing,
+    });
+  });
+
+  const explains = (body) => /You explain court cases/.test(body.system[0].text);
+
+  it("explains the picks in a second call, each with its own reason", async () => {
+    claude = (body) =>
+      explains(body)
+        ? { text: `1. About "A".\n2. ${"x".repeat(501)}` }
+        : { corpus_cases: [nameOf(second), nameOf(first)] };
+    const { why } = await pickFromCorpus(base());
+    expect([why.get(second), why.get(first)]).toEqual(['About "A".', ""]);
+    // The picker isn't asked to explain: that made it choose worse.
+    expect(sent.claude[0].system[0].text).not.toMatch(/\bwhy\b/);
+  });
+
+  it("drops a reason that guesses how the case ended", async () => {
+    const grant = MASTER_CASE_LAW_DB.find((c) => c.citation === "2009 SCC 32");
+    const why = async (text) => {
+      claude = (body) =>
+        explains(body) ? { text } : { corpus_cases: [nameOf(grant)] };
+      return (await pickFromCorpus(base())).why.get(grant);
+    };
+    const story = "1. This case was about a man stopped by police";
+    const help = "It may help show when evidence is excluded.";
+    expect(await why(`${story}, so the gun was excluded. ${help}`)).toBe("");
+    expect(await why(`${story}. ${help}`)).toContain("excluded");
+  });
+
+  it("keeps the picks when explaining them fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    claude = (body) =>
+      explains(body)
+        ? { stop: "max_tokens" }
+        : { corpus_cases: [nameOf(second)] };
+    const picks = await pickFromCorpus(base());
+    expect(picks).toMatchObject({ cases: [second], why: null });
   });
 
   it("fails on a reply that was cut off", async () => {
@@ -286,16 +326,75 @@ describe("findCases", () => {
     expect(meta).toMatchObject({ fallbackSearchUsed: false, upstreamErrors: 0 });
   });
 
-  // The picker sometimes misses a case the writer named, and it was then lost.
-  it("keeps a listed case the writer named, after the picks and only once", async () => {
+  describe("listed cases the writer named", () => {
+    const onList = (citation) =>
+      MASTER_CASE_LAW_DB.find((c) => c.citation === citation);
+    const jobidon = onList("[1991] 2 SCR 714"); // consent to a fight
+    const cador = onList("2010 ABCA 232"); // aggravated assault
+    const mccraw = onList("[1991] 3 SCR 72"); // threats
+    const asNamed = (...entries) =>
+      entries.map((c) => ({ citation: `${c.title}, ${c.citation}` }));
+    const checks = () =>
+      sent.claude.filter((b) => /catch the ones that are off topic/.test(b.system[0].text));
+    const find = (picked, ...entries) =>
+      findCases({
+        ...base(),
+        scenario: "One person punched another outside a bar and broke his nose.",
+        picks: Promise.resolve({ cases: picked }),
+        named: asNamed(...entries),
+      });
+    const citations = ({ cases }) => cases.map((c) => c.citation);
+
+    // R v McCraw, on threats, was shown for a plain assault because the writer
+    // named it. The picker misses some good ones, so they can't all be dropped.
+    it("drops an off-topic one and keeps a relevant one, after the picks", async () => {
+      claude = () => ({ applies: [2] });
+      const found = await find([jobidon], mccraw, cador, jobidon, cador);
+      expect(citations(found)).toEqual([jobidon.citation, cador.citation]);
+      expect(found.meta.upstreamErrors).toBe(0);
+      expect(checks()).toHaveLength(1);
+      const asked = checks()[0].messages[0].content;
+      expect(asked).toContain("McCraw");
+      // Already picked, so not checked again.
+      expect(asked).not.toContain("Jobidon");
+      expect(sent.a2aj).toEqual([]);
+    });
+
+    it("isn't asked when every one was picked, or the picks fill the page", async () => {
+      await find([jobidon], jobidon);
+      await find([jobidon, cador, MASTER_CASE_LAW_DB[0]], mccraw);
+      expect(checks()).toEqual([]);
+    });
+
+    it.each([
+      ["is cut off", { applies: [1], stop: "max_tokens" }],
+      ["gives no list", { applies: true }],
+    ])("shows none, and isn't cached, when the check %s", async (_why, reply) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      claude = () => reply;
+      const found = await find([jobidon], cador);
+      expect(citations(found)).toEqual([jobidon.citation]);
+      expect(found.meta.upstreamErrors).toBeGreaterThan(0);
+    });
+  });
+
+  it("says why each case matched, and where a looked-up one came from", async () => {
+    a2aj = () => [row()];
+    claude = (body) =>
+      /You explain court cases/.test(body.system[0].text)
+        ? { text: "1. Named.\n2. Looked up." }
+        : /catch the ones that are off topic/.test(body.system[0].text)
+          ? { applies: [1] }
+          : applies();
     const [ours, other] = MASTER_CASE_LAW_DB;
     const { cases } = await findCases({
       ...base(),
-      picks: Promise.resolve({ cases: [ours] }),
-      named: [other, ours].map((c) => ({ citation: `${c.title}, ${c.citation}` })),
+      picks: Promise.resolve({ cases: [ours], why: new Map([[ours, "Picked."]]) }),
+      named: [{ citation: `${other.title}, ${other.citation}` }, ...named],
     });
-    expect(cases.map((c) => c.citation)).toEqual([ours.citation, other.citation]);
-    expect(sent.a2aj).toEqual([]);
+    expect(cases.map((c) => c.why)).toEqual(["Picked.", "Named.", "Looked up."]);
+    expect(cases[2].source_note).toMatch(/unofficial copy/);
+    expect(cases[0]).not.toHaveProperty("source_note");
   });
 
   it("doesn't search when no legal question is asked", async () => {

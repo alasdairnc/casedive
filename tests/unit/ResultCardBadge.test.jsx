@@ -47,7 +47,7 @@ describe("ResultCard verification badge", () => {
   it("opens CanLII without opening the case summary", () => {
     const { onCardClick } = renderCard();
 
-    fireEvent.click(screen.getByRole("link", { name: /verified on canlii/i }));
+    fireEvent.click(screen.getByRole("link", { name: /case exists/i }));
 
     expect(openSpy).toHaveBeenCalledWith(
       CANLII_URL,
@@ -61,7 +61,7 @@ describe("ResultCard verification badge", () => {
     const { onCardClick } = renderCard();
 
     fireEvent.keyDown(
-      screen.getByRole("link", { name: /verified on canlii/i }),
+      screen.getByRole("link", { name: /case exists/i }),
       { key: "Enter" },
     );
 
@@ -156,7 +156,7 @@ describe("ResultCard badge for a section whose paragraph wasn't checked", () => 
   it("names the section it confirmed and says what the check leaves out", () => {
     const link = renderSection({ paragraphChecked: false });
 
-    expect(link.textContent).toContain("Section 267 confirmed — Justice Laws");
+    expect(link.textContent).toContain("Section 267 exists — read it on Justice Laws");
     expect(link.getAttribute("href")).toBe(URL);
     expect(screen.getByText(NOTE).textContent).toBe(
       "We only check section numbers here, not the (b) in s. 267(b).",
@@ -169,14 +169,14 @@ describe("ResultCard badge for a section whose paragraph wasn't checked", () => 
       { citation: "s. 24(2)" },
     );
 
-    expect(link.textContent).toContain("Section 24(2) confirmed — Justice Laws");
+    expect(link.textContent).toContain("Section 24(2) exists — read it on Justice Laws");
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it("keeps the plain label for a bookmark saved without paragraphChecked", () => {
     const link = renderSection({});
 
-    expect(link.textContent).toContain("Confirmed — Justice Laws");
+    expect(link.textContent).toContain("Section exists — read it on Justice Laws");
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

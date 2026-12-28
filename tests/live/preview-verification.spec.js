@@ -62,7 +62,7 @@ test.describe("Preview verification", () => {
       .first();
     await expect(neutralCitations).toBeVisible({ timeout: 15000 });
     await expect(
-      page.getByRole("link", { name: /Verified on CanLII/i }).first(),
+      page.getByRole("link", { name: /Case exists/i }).first(),
     ).toBeVisible({ timeout: 15000 });
   });
 

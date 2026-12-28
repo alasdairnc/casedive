@@ -6,6 +6,7 @@ import {
   buildStatuteGrounding,
   checkStatuteCitations,
   detectDrugContext,
+  SCHEDULE_I_DRUGS,
   detectYouth,
   isStatuteGroundingEnabled,
 } from "../../api/_statuteGrounding.js";
@@ -313,6 +314,70 @@ describe("checkStatuteCitations", () => {
     const r = { civil_law: [null, { citation: 5 }, {}] };
     checkStatuteCitations(r);
     expect(r.civil_law).toHaveLength(3);
+  });
+});
+
+describe("cards for a named Schedule I drug", () => {
+  const card = (citation, scenario) => {
+    const result = { civil_law: [{ citation, summary: "model words" }] };
+    anchorStatuteItems(result, scenario);
+    return result.civil_law[0];
+  };
+
+  it("lists only drugs the Act's own Schedule I names", () => {
+    const schedule = JSON.stringify(
+      CDSA_SECTIONS.get("Schedule I").scheduleItems,
+    ).toLowerCase();
+    for (const [name] of SCHEDULE_I_DRUGS) {
+      expect(schedule).toContain(name.toLowerCase());
+    }
+  });
+
+  it("answers for cocaine and leaves out the other schedules", () => {
+    const five = card("CDSA s. 5(2)", "Police found cocaine and a scale.");
+    expect(five.summary).toBe(
+      "Bans possessing a controlled substance for the purpose of trafficking. Cocaine is in Schedule I, so the maximum is life imprisonment.",
+    );
+    expect(five.offence).toEqual({
+      severity: "Indictable",
+      maxPenalty: "Life imprisonment",
+    });
+    const four = card(
+      "Controlled Drugs and Substances Act, SC 1996, c 19, s. 4(1)",
+      "He had fentanyl and crystal meth.",
+    );
+    expect(four.summary).toContain(
+      "Fentanyl and methamphetamine are in Schedule I, so the maximum is 7 years",
+    );
+    expect(four.summary).not.toMatch(/prescription|Schedule II/);
+    expect(card("CDSA s. 4", "He had cocaine.").offence.maxPenalty).toMatch(
+      /^7 years/,
+    );
+  });
+
+  // The shortened text is written by hand, so check it against the full one.
+  it("matches the verified summaries it was shortened from", () => {
+    for (const num of ["5", "6", "7"]) {
+      expect(CDSA_SECTIONS.get(num).summary).toContain(
+        "For Schedule I or II substances the maximum is life imprisonment.",
+      );
+    }
+    const possession = CDSA_SECTIONS.get("4").summary;
+    expect(possession).toContain("Schedule I substance carries up to 7 years");
+    expect(possession).toContain(
+      "a fine of up to $1,000 or 6 months for a first offence and up to $2,000 or 1 year",
+    );
+  });
+
+  it.each([
+    ["another drug is named too", "CDSA s. 5(2)", "cocaine and LSD"],
+    ["pills could be anything", "CDSA s. 5(2)", "cocaine and pills"],
+    ["the drug is denied", "CDSA s. 5(2)", "They found no cocaine."],
+    ["no drug is named", "CDSA s. 5(2)", "He was selling drugs."],
+    ["it isn't a drug offence", "CDSA s. 10", "He sold cocaine."],
+    ["it's another part of s. 4", "CDSA s. 4(2)", "He had cocaine."],
+  ])("keeps the full text when %s", (_why, citation, scenario) => {
+    expect(card(citation, scenario)).not.toHaveProperty("offence");
   });
 });
 
