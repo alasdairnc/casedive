@@ -21,7 +21,9 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain("label");
     expect(prompt).toContain("issue + statutory anchor");
-    expect(prompt).toContain("Being stopped by police without a good reason (Charter s. 9)");
+    expect(prompt).toContain(
+      "Being stopped by police without a good reason (Charter s. 9)",
+    );
   });
 
   it("requires canlii term to include issue, statutory anchor, and doctrinal phrase", () => {
@@ -170,6 +172,14 @@ describe("buildSystemPrompt", () => {
 });
 
 describe("assault sections", () => {
+  // The backup model called a knife threat in a robbery, with nobody hurt,
+  // aggravated assault, and gave robbery a 14-year maximum. s. 344(1) is life.
+  it("keeps threats out of s. 268 and gives robbery its real maximum", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toContain("with nobody hurt, is never s. 268");
+    expect(prompt).toContain("The maximum for robbery is life in prison");
+  });
+
   it("tells s. 267(b) and s. 268 apart", () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain("s. 267(b) is assault causing bodily harm");
