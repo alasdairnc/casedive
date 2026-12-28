@@ -31,4 +31,4 @@
 - **Preview:** `npm run docs:preview` — serves `docs/`, `reports/`, `artifacts/` with live reload.
 - **Build:** `npm run docs:build -- <file.md>` — standalone HTML into `artifacts/html/`.
 - **Lint:** `npm run docs:lint` — markdownlint over `reports/**` and the top-level `docs/*.md`, except the two parked billing docs. Also runs on staged `.md` in pre-commit. Archived and generated files are excluded on purpose.
-- **Digest:** the `/weekly-report` skill produces the Sunday digest in the standard format.
+- **Digest:** the `/weekly-report` skill writes a project digest when asked. It no longer runs on a schedule.

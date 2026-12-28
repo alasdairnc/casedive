@@ -1,66 +1,86 @@
 # CaseDive Roadmap
 
-Kept deliberately short. Each Claude Code session should start from this list,
-not from archaeology. Delete an item when it is done; the audit log in
-`.claude/skills/casedive-audit/AUDIT_LOG.md` keeps the history.
+What's next, in order. Rebuilt on 27 December 2026 from recent sessions, merged
+PRs and the live setup. Start a session from this list, and delete an item when
+it's done: git keeps the history.
 
-## Owner-only setup
+**The goal for now:** better answers, and a project that stays tidy. Promoting
+the site and charging for it come later.
 
-1. **Roll out sign-in with emailed codes** (the magic link is gone; sign-up and
-   reset now use a code). In order: paste `supabase/templates/confirm_signup.html`
-   and `recovery.html` into Supabase (they carry the code and still the button),
-   deploy, run the live smoke test in section 7 of `docs/auth-setup.md`, then
-   paste the code-only copies of both templates (already in the repo). Delete
-   `VITE_AUTH_MAGIC_LINK` from Vercel if it is set.
-2. **Remove the four `STRIPE_*` variables** from Vercel → Settings → Environment
-   Variables. Nothing reads them since billing was parked.
+## Now: better answers
 
-Done on 2026-09-25: RLS verified on the three user tables, branch protection on
-`main`, Dependabot's first batch merged, custom SMTP through Resend (SPF, DKIM
-and DMARC passing; reset email landed in a Gmail inbox), confirm-signup, reset
-and magic-link templates branded (a live sign-in link from the new modal
-landed in the inbox with the branded template; the magic-link option was
-removed later), `localhost:5173` added to the redirect URLs.
-
-## Product
-
-1. **Keep improving the case finder.** It has been live since 27 December 2026
-   (`CASE_FINDER=on` in Vercel), although it narrowly missed two targets. What's
-   left to read and fix is under "Before turning it on" in `docs/case-finder.md`.
-2. **Then the 19 known search failures**, if they still matter. They test the
+1. **Fix the case finder's weak answers.** It has been live since 27 December
+   2026, although it narrowly missed two of its targets. The details are in
+   `docs/case-finder.md`.
+   - Fix the counsellor question, a real miss: [1999] 1 SCR 455 should show.
+   - Read the cases shown in testing that aren't in the answer key (124),
+     against the judgments and not only the summaries. Start with the weakest,
+     listed there under "To read by hand".
+   - Rerun the evaluation after any change to the finder.
+2. **Finish [PR 133](https://github.com/alasdairnc/casedive/pull/133): 32 Supreme
+   Court cases** for the curated list.
+   - Claude fixes the Cinous and Khelawon summaries and the Briscoe mismatch,
+     then reads all 32 against the judgments and lists every problem found.
+   - The owner spot-checks a sample. Nothing ships before that.
+   - The finder picks from this list too, so rerun its evaluation before merging.
+3. **Then the 19 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
-   fails (`docs/session-failure-evals.md`). CI's `keyed-filter-gate` also covers
-   those rules, but it passes by skipping until `CANLII_API_KEY` is a GitHub
-   secret.
-3. **Finish #133: 32 Supreme Court cases** for the curated list. Fix the Cinous
-   and Khelawon summaries and the Briscoe mismatch, then have a person check all
-   32 against the judgments. The finder picks from this list too, so rerun its
-   evaluation afterwards.
-4. **Traffic before telemetry.** The retrieval-health store had 57 events all time,
-   so it, its dashboard, the autofix and performance workflows were removed in
-   Dec 2026. Retrieval metrics are now one structured log line per search
-   (`api/_retrievalMetrics.js`), and Sentry catches errors. Do not add monitoring
-   until there are users to monitor; do get users. Ask A2AJ for a higher request
-   limit before promoting the site.
-5. **Legal layer before money.** The gate is in `docs/monetization-plan.md`, which
-   is git-ignored, so it's only on the owner's machine. `public/terms.html` exists
-   and says CaseDive isn't legal advice, but it dates from March 2026 and nobody
-   has checked it against the gate. Charging also needs permission from some
-   courts (`docs/case-finder.md`).
-6. **Billing is parked.** Endpoints, Stripe client, tests and one-off scripts were
-   removed; `_subscription.js`, migration `0001` and the docs stay. To revive:
-   restore the files from the commit before `chore(billing): park`, `npm i stripe`,
-   build the UI, clear the legal gate first.
-7. **Google sign-in, optional.** The code is in; it stays hidden until the
-   OAuth client is set up and `VITE_AUTH_GOOGLE=true` (section 5 of
-   `docs/auth-setup.md`). Worth doing once people are signing up.
-8. **Leave `OPEN_CASE_SEARCH` off.** The case finder searches the same index and
-   reads each case before showing it. The older search doesn't, and it still
-   includes the BC and Yukon appeal courts.
+   fails. See `docs/session-failure-evals.md`.
 
-## Hygiene rules that keep this list short
+## Upkeep
 
-- One branch per task, `/verify`, PR, CI green, squash-merge, delete branch.
-- When the Sunday digest lands, spend 20 minutes on its watch list and the
-  Dependabot batch. Close or merge; never let a PR pass 30 days.
-- New dependency majors are pinned by policy; Dependabot is configured to skip them.
+Every task:
+
+- One branch per task, `/verify`, PR, CI green, squash-merge.
+- `/deployer` lists what's ready and ships what the owner names. Merging to
+  `main` deploys the site.
+
+About once a month:
+
+- Merge or close Dependabot PRs and clear its alerts. No PR stays open past 30
+  days without a reason written on it. Major versions are pinned by policy.
+- Delete merged branches on GitHub, and run `/archiver` for old chats and
+  worktrees.
+- Check Sentry for new errors.
+- Reread this file and take out what's done or no longer true.
+
+One-off cleanup:
+
+- **Make `keyed-filter-gate` a real check.** It's required on `main`, but it
+  passes by skipping because `CANLII_API_KEY` isn't a GitHub Actions secret.
+- **Decide on two unmerged branches from September:** `feat/criminal-code-topics`
+  and `wip/auth-polish`. Finish or delete each one.
+
+## Owner only
+
+1. **Finish the 10 trial searches** on casedive.ca and note any odd case. Three
+   are recorded so far, one of them on a preview.
+2. **Add `CANLII_API_KEY`** in GitHub → Settings → Secrets and variables →
+   Actions.
+3. **Check Vercel for unused variables** (Settings → Environment Variables).
+   Delete any that start with `STRIPE_`, and `VITE_AUTH_MAGIC_LINK`. Nothing
+   reads them.
+
+## Later
+
+- **Get users.** Ask A2AJ for a higher request limit first: today's only
+  guarantees about 40 new searches an hour across the whole site. Don't add
+  monitoring until there are users to monitor.
+- **Google sign-in.** The code is in and hidden. Setup is in section 5 of
+  `docs/auth-setup.md`. Worth doing once people are signing up.
+- **A newer model for `/api/analyze`.** The last trial was reverted. Follow
+  `docs/model-upgrade-plan.md`, because a model swap changes which cases show.
+- **Charging.** Billing is parked (`docs/adr/0002-park-stripe-billing.md`). It
+  needs the legal gate cleared first (section 6 of the monetization plan, in the
+  owner's private notes), and permission from some courts
+  (`docs/case-finder.md`). `public/terms.html` dates from March 2026 and hasn't
+  been checked against that gate.
+
+## Leave alone
+
+- **`OPEN_CASE_SEARCH` stays off.** The case finder replaced it, and the older
+  search still includes the BC and Yukon appeal courts.
+- **BC and Yukon courts stay out** of the finder unless the BC courts say a free
+  public tool is fine.
+- **Retrieval health stays removed.** Search metrics are one log line per search,
+  and Sentry catches errors.
