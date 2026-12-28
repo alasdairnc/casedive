@@ -88,7 +88,7 @@ permission, or get the permission first.
 
 ```bash
 npm run eval:case-finder -- --limit 28   # the session failures, which run first
-npm run eval:case-finder                 # all 192
+npm run eval:case-finder                 # all 212
 ```
 
 Runs the labelled scenarios through the real code and scores the cases shown.
@@ -105,8 +105,25 @@ It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 
 The 28 [session failures](session-failure-evals.md) were added on 25 December
-2026 and **haven't been run yet**. The word-matching rules pass 9 of them. The
+2026 and [run since](#results-with-bc-and-yukon-out). The rules pass 10. The
 prompts were never adjusted on them, so they're the fairest test so far.
+
+**Changes to the key, 25 December 2026** (owner's decision). These cases were
+marked wrong, or not listed, because the shared key covers criminal law only. The
+finder isn't limited to criminal law, and they fit the questions:
+
+- Appealing a licensing tribunal's decision: *Baker* and *Vavilov* now count as
+  right, and *Housen* as acceptable.
+- Digital music royalties: *SOCAN v Entertainment Software Association* now
+  counts as right, and *Rogers v SOCAN* as acceptable.
+
+Both changes were made after runs showed these cases, so the two questions no
+longer test anything new. The word-matching rules keep the old labels.
+
+Every run up to that date was scored with the old labels, and those scores stand:
+the full run of 192 got 111 of 114 with 1 wrong case, which missed the target of
+0. The new labels would make it 113 of 116 with none wrong. That is worked out
+from the saved answers, not from a new run.
 
 ### Results, 24 December 2026
 
@@ -138,18 +155,135 @@ courts still in. No right answer in the key is from those courts:
 - The prompts were adjusted using these scenarios, including the 21 added for
   this fix, so expect new questions to do somewhat worse.
 
+### Results with BC and Yukon out
+
+Both runs were on the subscription, on the finder code in `main` at 6104456.
+Each question was run once. No prompt or pass mark was changed after. Two labels
+were, on 25 December (see "Changes to the key" above). These are the scores with
+the old ones.
+
+| Check | Target | 28 session failures | All 192 | 20 fresh questions |
+| --- | --- | --- | --- | --- |
+| Right case shown | 9 in 10 | **14 of 17** | 111 of 114 | 14 of 14 |
+| Best case shown | none set | 12 of 17 | 102 of 114 | 14 of 14 |
+| Scenarios with a wrong case | 0 | 0 | **1** | 0 |
+| Look-alikes refused | all but 1 | none in this set | 16 of 16 | none in this set |
+| No answer in the key, nothing shown | none set | 8 of 11 | 52 of 78 | 6 of 6 |
+
+**The full evaluation missed its written targets** (run 24 December 2026). The
+bar for the 28 was 15 of 17. The three misses:
+
+- *Back door kicked in, belongings gone:* nothing shown, R v Auger expected. The
+  finder is meant to show nothing when someone only reports a crime, so the key
+  and the design disagree.
+- *Charged after leaving bruises on a stepson:* showed Canadian Foundation for
+  Children, on parents using force. R v Moquin, on bodily harm, was expected.
+- *Counsellor told the police:* showed R v Gruenke and R v Hodgson. [1999] 1 SCR
+  455, on when confidential talks can be disclosed, was expected.
+
+The owner left the first two to Claude, which counted them as misses: changing
+the key after seeing the answers would have made a pass out of a fail. The one
+wrong scenario is the tribunal question, which the new labels count as right. The
+14 of 17 is the same either way.
+
+**The 20 fresh questions passed** (run 27 December 2026). They are in
+`tests/unit/caseFinderFreshSet.js`: 14 with an answer and 6 that should show
+nothing. The key and the pass mark (13 of 14, no wrong case) were committed
+before the run. Read it with care. The set is small, Claude wrote it after seeing
+the finder's prompts, and most of its questions have one well-known leading case.
+
+**To read by hand:** 121 cases from the 192 and 3 from the 20 aren't in the key.
+From their summaries, not the decisions, the weakest are:
+
+- R v Briscoe for a coworker with a box cutter, where nobody else was involved.
+- R v Marakah for a teacher reading a phone. The key calls it wrong for the
+  near-identical vice-principal question.
+- R v Mann and R v Grant for a brief ID check. The key calls both wrong for a
+  traffic stop with no search.
+- Hartley v Cunningham, on who owns a boundary tree, for a fallen branch.
+- R v L.T. for a bookstore guard, R v J.F. for speeding, R v Jordan for a bail
+  denial, and R v Sheppard for a peace bond.
+- R v Hart and R v Oickle for an undercover officer in a cell, both listed ahead
+  of R v Hebert, the right one.
+
+### Results with Smith v Jones added
+
+Run 27 December 2026, on the subscription, on all 212 questions at b9b2e00. Only
+the curated list changed since the last runs. The answer key and prompts didn't.
+
+| Check | Target | Result |
+| --- | --- | --- |
+| Right case shown | 9 in 10 | 128 of 130 |
+| Best case shown | none set | 118 of 130 |
+| Scenarios with a wrong case | 0 | **2** |
+| Look-alikes refused | all but 1 | 16 of 16 |
+| No answer in the key, nothing shown | none set | 57 of 82 |
+
+**It still misses the target of no wrong case.** The two wrong ones:
+
+- *Vice-principal scrolled through a tablet:* showed R v Marakah, on police
+  reading text messages.
+- *"Someone robbed me":* showed R v Steele, on dangerous offenders. The finder is
+  meant to show nothing when someone only reports a crime.
+
+The two misses:
+
+- *Back door kicked in:* nothing shown, as before.
+- *Threatened into carrying drugs:* showed R v Noureddine, decided on jury
+  selection. The answer named the right cases, R v Ruzic and R v Ryan, and A2AJ
+  has both, so the reading step must have turned them down.
+
+The counsellor question is fixed: it shows Smith v Jones, and so does the
+therapist one. It no longer shows R v Gruenke, which the answer also named. Smith
+v Jones is about warning of future danger, so Gruenke is closer to whether the
+Crown can use a confession.
+
+Each question was run once, and answers change between runs. Don't read a
+difference of one or two questions as better or worse.
+
+**Cases outside the key, read by Claude.** It read the official summary of each
+decision on A2AJ, plus specific paragraphs where the fit was in doubt. No lawyer
+has checked this.
+
+| Run | Fits | Weak | Doesn't fit | Couldn't be read |
+| --- | --- | --- | --- | --- |
+| Earlier runs (124) | 102 | 15 | 5 | 2 |
+| This run (120) | 97 | 21 | 2 | 0 |
+
+The two that don't fit in this run are Marakah again, for a teacher who read a
+phone, and R v Hilbach, on a minimum sentence, for a lookout. Of the cases listed
+above under "To read by hand", Mann and Grant do fit the brief ID check: both say
+when an ID stop becomes a detention. The two that couldn't be read are R v Moquin
+and R v Sheppard, because A2AJ has no Manitoba or Alberta courts.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
 - [x] BC and Yukon courts are out.
 - [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
-  look-alike let through.
+  look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
+  28. The 20 fresh questions passed. **Run again on 27 December, still not
+  met:** 2 wrong cases. The other two targets were met.
 - [ ] Someone reads every case shown that isn't in the answer key, including the
-  ones shown for questions the key has no answer to.
-- [ ] A monthly spend limit is set in the Anthropic console.
+  ones shown for questions the key has no answer to. Claude has, except R v
+  Moquin and R v Sheppard.
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
+
+**Live on casedive.ca since 27 December 2026.** The owner launched it with boxes
+still open above: "it's good enough, we'll keep improving". They ran two searches
+on the live site: someone let go after twelve years got a case, and a stolen bike
+got none, both as intended.
+
+Left to do:
+
+- Stop R v Marakah showing when a school, not the police, reads a phone.
+- Find out why the reading step turned down R v Ruzic, R v Ryan and R v Gruenke.
+- Read R v Moquin and R v Sheppard on CanLII.
+- Finish the 10 searches. Only one was tried on the preview: someone let go after
+  twelve years got Machtinger v HOJ, a right answer, where the live site with the
+  finder off showed no case.
 
 ## Known limits
 

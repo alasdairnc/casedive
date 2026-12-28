@@ -9,7 +9,7 @@
 ## Core
 
 - `architecture.md` — System architecture and component boundaries.
-- `design-system.md` — UI patterns, tokens, and design conventions.
+- `design-system.md` — UI patterns, tokens, and design conventions, and how to take pictures of the UI or have it reviewed with real answers.
 - `statute-grounding.md` — CDSA/YCJA in the analysis pipeline: how it works, what is verified, and the live eval to run before turning `STATUTE_GROUNDING` on.
 - `case-finder.md` — The plan and design for finding accurate, relevant cases: how it works, the courts' terms, the evaluation, and the checklist before turning `CASE_FINDER` on.
 - `open-case-search.md` — A2AJ full-text case-law search for scenarios the corpus and model miss: how it works, coverage limits (no QCCA), the live eval, and the checklist before turning `OPEN_CASE_SEARCH` on.
@@ -31,4 +31,4 @@
 - **Preview:** `npm run docs:preview` — serves `docs/`, `reports/`, `artifacts/` with live reload.
 - **Build:** `npm run docs:build -- <file.md>` — standalone HTML into `artifacts/html/`.
 - **Lint:** `npm run docs:lint` — markdownlint over `reports/**` and the top-level `docs/*.md`, except the two parked billing docs. Also runs on staged `.md` in pre-commit. Archived and generated files are excluded on purpose.
-- **Digest:** the `/weekly-report` skill produces the Sunday digest in the standard format.
+- **Digest:** the `/weekly-report` skill writes a project digest when asked. It no longer runs on a schedule.

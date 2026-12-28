@@ -179,6 +179,7 @@ adds nothing new, and the Supabase email rate limits cover both.
 | --- | --- |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Auth at all (no sign-in button without them) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Cloud sync (`api/user-data.js`) |
+| `UNLIMITED_EMAILS` | Comma-separated account emails that skip the normal hourly limits (optional; needs the two above) |
 | `VITE_AUTH_GOOGLE` | `true` to show "Continue with Google" |
 
 `VITE_*` vars are baked in at build time, so redeploy after changing them.

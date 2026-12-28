@@ -102,7 +102,7 @@ describe("App while an answer is being written", () => {
     expect(verifyCalls).toBe(0);
     const card = screen.getByText("s. 348(1)(b)");
     screen.getByText("Not checked yet");
-    expect(screen.getByLabelText("Bookmark this citation").disabled).toBe(true);
+    expect(screen.getByLabelText("Save this citation").disabled).toBe(true);
     const spoken = screen.getByText(/More sections are on the way/);
     expect(spoken.getAttribute("aria-live")).toBe("polite");
 

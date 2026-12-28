@@ -40,6 +40,7 @@
     "test:guardrails": "vitest run --configLoader native tests/unit/resultCardSanitizer.test.js && npm run test:retrieval-failures && npm run test:filter",
     "test:security": "vitest run --configLoader native tests/unit/rateLimit.test.js tests/unit/analyzeApi.test.js tests/unit/canlii.test.js tests/unit/securityConfig.test.js tests/unit/resultCardSanitizer.test.js",
     "shots": "node scripts/shots.mjs",
+    "real-answers": "node scripts/real-answers.mjs",
     "docs:build": "node scripts/docs-build.js",
     "docs:preview": "node scripts/docs-preview.js",
     "docs:lint": "markdownlint-cli2 \"reports/**/*.md\" \"docs/*.md\" \"docs/adr/*.md\" \"!docs/monetization-plan.md\" \"!docs/billing-setup-walkthrough.md\"",
@@ -48,9 +49,9 @@
     "security:hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "@sentry/node": "^11.28.0",
-    "@sentry/react": "^11.28.0",
-    "@supabase/supabase-js": "^2.120.1",
+    "@sentry/node": "^11.29.0",
+    "@sentry/react": "^11.29.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@upstash/redis": "1.41.1",
     "@vercel/analytics": "^2.0.1",
     "pdfkit": "^0.21.0",
@@ -60,20 +61,20 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "browser-sync": "^3.0.4",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "happy-dom": "^21.0.4",
-    "markdownlint-cli2": "^0.24.2",
-    "marked": "^18.4.1",
-    "vite": "^8.4.2",
+    "markdownlint-cli2": "^0.25.0",
+    "marked": "^18.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.0.5"
   }
 }

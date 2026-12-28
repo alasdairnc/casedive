@@ -98,7 +98,7 @@ test.describe("Bookmarks", () => {
     await page.locator('[data-testid="bookmark-add"]').first().click();
     // Open bookmarks panel via header button
     await openNavMenuIfCollapsed(page);
-    await page.locator("button", { hasText: /saved/i }).click();
+    await page.getByRole("button", { name: /^saved citations/i }).click();
     await expect(page.locator("text=s. 348").first()).toBeVisible();
   });
 
@@ -106,7 +106,7 @@ test.describe("Bookmarks", () => {
     await runSearch(page);
     await page.locator('[data-testid="bookmark-add"]').first().click();
     await openNavMenuIfCollapsed(page);
-    await page.locator("button", { hasText: /saved/i }).click();
+    await page.getByRole("button", { name: /^saved citations/i }).click();
     const panel = page.locator('[data-testid="bookmarks-panel"]');
     await expect(panel).toBeVisible();
     await panel.locator('button[aria-label="Remove bookmark"]').first().click();

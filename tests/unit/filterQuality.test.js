@@ -72,6 +72,20 @@ describe("filter-quality handler", () => {
     expect(res.body).toEqual({ error: "Unauthorized" });
   });
 
+  it("returns 401 for a token with the same length but more bytes", async () => {
+    const token = "test-tok\u00e9n";
+    expect(token).toHaveLength("test-token".length);
+    const res = createRes();
+
+    await handler(
+      { method: "GET", headers: { authorization: `Bearer ${token}` } },
+      res,
+    );
+
+    expect(res.statusCode).toBe(401);
+    expect(res.body).toEqual({ error: "Unauthorized" });
+  });
+
   it("returns 401 when the token is not configured", async () => {
     process.env.RETRIEVAL_HEALTH_TOKEN = "";
     const req = {

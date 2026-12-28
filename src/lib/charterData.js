@@ -694,6 +694,34 @@ export function normalizeCharterSection(citation) {
   return cleaned || null;
 }
 
+// Sections whose every paragraph has its own entry above, so a paragraph that
+// isn't there doesn't exist. The others (such as 4, 6 and 23) hold one entry for
+// the whole section. Add a section here only once all its paragraphs are listed.
+const FULLY_LISTED_SECTIONS = new Set(["2", "10", "11", "15", "24"]);
+
+// What the data can say about a Charter citation:
+//   { entry }                           the whole section was cited, and found
+//   { entry, paragraphChecked: true }   the paragraph cited was found
+//   { entry, paragraphChecked: false }  only the section around it was found
+//   { noSuchParagraph: true }           the section has no such paragraph
+//   null                                not a Charter section we hold
+export function checkCharterSection(citation) {
+  const key = normalizeCharterSection(citation)
+    ?.replace(/\s+(?=\()/g, "")
+    .toLowerCase();
+  if (!key) return null;
+  const exact = CHARTER_SECTIONS.get(key);
+  if (exact)
+    return key.includes("(")
+      ? { entry: exact, paragraphChecked: true }
+      : { entry: exact };
+  const [, section] = key.match(/^(\d+(?:\.\d+)?)(?:\(\w{1,5}\))+$/) || [];
+  if (!section) return null;
+  if (FULLY_LISTED_SECTIONS.has(section)) return { noSuchParagraph: true };
+  const entry = CHARTER_SECTIONS.get(section);
+  return entry ? { entry, paragraphChecked: false } : null;
+}
+
 // Look up a Charter section by citation string.
 // Returns the entry or null.
 export function lookupCharterSection(citation) {

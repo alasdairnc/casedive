@@ -52,16 +52,16 @@ afterEach(() => {
 });
 
 describe("plan limit config", () => {
-  it("maps each plan to its hourly abuse limit; free matches the legacy anon cap", async () => {
+  it("maps each plan to its hourly abuse limit", async () => {
     const m = await loadModule();
-    expect(m.getHourlyRateLimit("free")).toBe(5);
+    expect(m.getHourlyRateLimit("free")).toBe(20);
     expect(m.getHourlyRateLimit("plus")).toBe(100);
     expect(m.getHourlyRateLimit("student")).toBe(100);
   });
 
   it("falls back to the free limit for an unknown plan", async () => {
     const m = await loadModule();
-    expect(m.getHourlyRateLimit("enterprise")).toBe(5);
+    expect(m.getHourlyRateLimit("enterprise")).toBe(20);
     expect(m.getPlanLimits("nonsense").label).toBe("Free");
   });
 });
@@ -138,9 +138,9 @@ describe("checkRequestRateLimit", () => {
     expect(identity).toBe("9.9.9.9");
     expect(plan).toBe("free");
     expect(mockCheckRateLimit).toHaveBeenCalledWith("9.9.9.9", "analyze", {
-      limit: 5,
+      limit: 20,
     });
-    expect(result.limit).toBe(5);
+    expect(result.limit).toBe(20);
   });
 
   it("keys an authenticated paid user on user:<id> with the plan limit", async () => {
@@ -162,5 +162,57 @@ describe("checkRequestRateLimit", () => {
     });
     // A real IP can never collide with the user namespace.
     expect(mockGetClientIp).not.toHaveBeenCalled();
+  });
+
+  describe("UNLIMITED_EMAILS", () => {
+    const CONFIRMED = "2026-01-01T00:00:00Z";
+
+    async function limitFor(user) {
+      mockGetUser.mockResolvedValue({
+        data: { user: { id: "u1", ...user } },
+        error: null,
+      });
+      mockMaybeSingle.mockResolvedValue({ data: null, error: null });
+      const m = await loadModule();
+      const { result } = await m.checkRequestRateLimit(
+        reqWith("tok"),
+        "analyze",
+      );
+      return result.limit;
+    }
+
+    it("raises the limit for a listed, confirmed email in any case", async () => {
+      process.env.UNLIMITED_EMAILS = "other@example.com, Owner@example.com";
+      expect(
+        await limitFor({
+          email: "owner@example.com",
+          email_confirmed_at: CONFIRMED,
+        }),
+      ).toBe(1000);
+    });
+
+    it("keeps the free limit for unlisted or unconfirmed emails", async () => {
+      process.env.UNLIMITED_EMAILS = "owner@example.com";
+      expect(
+        await limitFor({
+          email: "someone@example.com",
+          email_confirmed_at: CONFIRMED,
+        }),
+      ).toBe(20);
+      expect(await limitFor({ email: "owner@example.com" })).toBe(20);
+    });
+
+    it("exempts nobody when unset", async () => {
+      delete process.env.UNLIMITED_EMAILS;
+      expect(
+        await limitFor({
+          email: "owner@example.com",
+          email_confirmed_at: CONFIRMED,
+        }),
+      ).toBe(20);
+      expect(await limitFor({ email: "", email_confirmed_at: CONFIRMED })).toBe(
+        20,
+      );
+    });
   });
 });

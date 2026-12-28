@@ -40,6 +40,16 @@ export default function FiltersPanel({
         gap: 12,
       }}
     >
+      <p
+        style={{
+          margin: "8px 0 -4px",
+          fontFamily: "var(--font-body)",
+          fontSize: 13,
+          color: t.textSecondary,
+        }}
+      >
+        Filters (optional). You can leave these as they are.
+      </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <SelectControl
           value={filters.jurisdiction}

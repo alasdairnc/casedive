@@ -8,6 +8,7 @@ import { randomUUID, createHash } from "crypto";
 import {
   applyStandardApiHeaders,
   handleOptionsAndMethod,
+  isPlainObject,
   respondRateLimit,
   validateJsonRequest,
 } from "./_apiCommon.js";
@@ -19,6 +20,7 @@ import {
 } from "./_logging.js";
 import { API_REDIS_TIMEOUT_MS } from "./_constants.js";
 import { withRedisTimeout } from "./_redisTimeout.js";
+import { orderedSections } from "../src/lib/resultSections.js";
 
 const ACCENT = "#d4a040";
 const TEXT = "#2c2825";
@@ -53,12 +55,12 @@ const MAX_ANALYSIS_LEN = 10_000;
 const MAX_ARRAY_ITEMS = 20;
 const MAX_CASE_LAW_ITEMS = 10;
 
-const SECTIONS = [
-  { key: "criminal_code", label: "Criminal Code" },
-  { key: "case_law", label: "Case Law" },
-  { key: "civil_law", label: "Civil Law" },
-  { key: "charter", label: "Charter Rights" },
-];
+function isExportableItem(item) {
+  return (
+    isPlainObject(item) &&
+    (item.citation == null || typeof item.citation === "string")
+  );
+}
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -102,15 +104,6 @@ export default async function handler(req, res) {
   if (respondRateLimit(res, rlResult)) return;
 
   const body = req.body;
-  if (!body || typeof body !== "object") {
-    logValidationError(
-      requestId,
-      "export-pdf",
-      "Request body is required",
-      "body",
-    );
-    return res.status(400).json({ error: "Request body is required" });
-  }
 
   const cacheKey = `cache:export-pdf:${createHash("sha256").update(JSON.stringify(body)).digest("hex")}`;
   if (redis) {
@@ -179,6 +172,14 @@ export default async function handler(req, res) {
   if (Array.isArray(case_law)) case_law = case_law.slice(0, MAX_CASE_LAW_ITEMS);
   if (Array.isArray(civil_law)) civil_law = civil_law.slice(0, MAX_ARRAY_ITEMS);
   if (Array.isArray(charter)) charter = charter.slice(0, MAX_ARRAY_ITEMS);
+
+  const listsAreValid = [criminal_code, case_law, civil_law, charter].every(
+    (list) => !Array.isArray(list) || list.every(isExportableItem),
+  );
+  if (!listsAreValid) {
+    logValidationError(requestId, "export-pdf", "Invalid list item", "data");
+    return res.status(400).json({ error: "Invalid item in results data" });
+  }
 
   const verifs =
     verifications && typeof verifications === "object" ? verifications : {};
@@ -268,7 +269,7 @@ export default async function handler(req, res) {
   // ── Law Sections ───────────────────────────────────────────────────────────
   const sectionData = { criminal_code, case_law, civil_law, charter };
 
-  for (const { key, label } of SECTIONS) {
+  for (const { key, label } of orderedSections(sectionData)) {
     const items = sectionData[key];
     if (!Array.isArray(items) || items.length === 0) continue;
 

@@ -67,6 +67,15 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   search". Below 1080px, and on the landing page, everything stays in the 760 column.
   Results render each piece once per layout (conditional render, never a hidden
   duplicate), so e2e locators stay unique.
+  Phones read in this order: summary, Legal Analysis, the "arrested or charged" box,
+  cards, links. On desktop that box follows the cards.
+- Statutes outside the Criminal Code are labelled "Other Statutes", not "Civil Law",
+  because they include the CDSA and YCJA. The data key is still `civil_law`.
+- Card wording for offence types, penalties and citations lives in
+  `src/lib/statuteDetails.js`. Statute data is per section, so never let a card imply a
+  subsection or drug schedule that the data doesn't separate.
+- About, Privacy and Terms are static files styled by `public/pages.css`. Production's
+  CSP blocks inline `<style>` blocks, so don't add any there.
 - `MOBILE_NAV_QUERY` — at or below 719px the header collapses into a Menu toggle;
   read it with `useMediaQuery` (`src/hooks/useMediaQuery.js`). Render one DOM copy of
   each nav item, never a hidden duplicate. Sign in stays in the bar on phones.
@@ -89,3 +98,20 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   imported by a node-env CI test)
 - Colour tokens defined in `src/lib/themes.js`; font tokens in `src/index.css` `:root`
 - `ThemeContext.jsx` provides theme to all components
+
+## Looking at the UI
+
+- `npm run shots` takes pictures of the main screens. It needs no keys. Use it for any
+  visible change.
+- `npm run shots -- --panel` takes every screen the persona reviewers look at (lawyer,
+  student, accused, layperson, newcomer, designer). The answer in them is a hand-written
+  sample, so it can't show problems with what the AI writes.
+- `npm run real-answers` saves real answers to three fixed scenarios (`car-search`,
+  `assault`, `robbery`) in `tmp/real-answers/`. It runs the site's own code on the
+  owner's Claude plan, not the API key, and reuses an answer until that code changes.
+  Never in CI.
+- `npm run shots -- --panel --answer assault` shows a saved real answer instead of the
+  sample. `00-answer.txt` beside the pictures says which one they show.
+
+The panel is for a big visible change to a main screen or a change to
+`src/lib/prompts.js`, not for every PR.

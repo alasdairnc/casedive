@@ -241,6 +241,43 @@ describe("api/user-data.js", () => {
     expect(res._status).toBe(400);
   });
 
+  it.each(["constructor", "__proto__", "toString", ["bookmarks"], 1, null])(
+    "returns 400 for type %j, in the query or the body",
+    async (type) => {
+      const get = makeReq("GET", null);
+      get.query = { type };
+      for (const req of [get, makeReq("POST", { type, data: [] })]) {
+        const res = makeRes();
+        await handler(req, res);
+        expect(res._status).toBe(400);
+        expect(res._body.error).toMatch(/invalid type/i);
+      }
+      expect(mockFrom).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["bookmarks", "history", "scenarios"])(
+    "returns 400 for %s items that aren't objects, before any query",
+    async (type) => {
+      for (const item of [null, "text", 1, []]) {
+        const res = makeRes();
+        await handler(makeReq("POST", { type, data: [{}, item] }), res);
+        expect(res._status).toBe(400);
+        expect(res._body.error).toBe("Each data item must be an object");
+      }
+      expect(mockFrom).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns 400 for a null body, even with the type in the query", async () => {
+    const req = makeReq("POST", null);
+    req.query = { type: "bookmarks" };
+    const res = makeRes();
+    await handler(req, res);
+    expect(res._status).toBe(400);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("returns 405 for unsupported HTTP method", async () => {
     const req = makeReq("DELETE", null);
     req.query = { type: "bookmarks" };

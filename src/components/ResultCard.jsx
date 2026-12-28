@@ -7,6 +7,14 @@ import {
   MAX_CASE_LAW_REPORT_NOTE_LENGTH,
 } from "../lib/caseLawReportReasons.js";
 import Button from "./ui/Button.jsx";
+import CopyCitationButton from "./CopyCitationButton.jsx";
+import {
+  caseCitationText,
+  citedParagraph,
+  offenceDetails,
+  sectionHeadingLabel,
+  statuteCitationText,
+} from "../lib/statuteDetails.js";
 import { RADIUS } from "../lib/ui.js";
 
 export function sanitizeMatchedTextForDisplay(text) {
@@ -103,6 +111,34 @@ function isPre2000Case(item) {
   return year > 0 && year < 2000;
 }
 
+// Provincial statutes are checked against the province's own site.
+function statuteSourceLabel(url, section) {
+  const source = url.startsWith("https://laws-lois.justice.gc.ca/")
+    ? "Justice Laws"
+    : "official statute";
+  return section
+    ? `Section ${section} confirmed — ${source}`
+    : `Confirmed — ${source}`;
+}
+
+// One labelled line of a statute's details.
+function DetailRow({ label, children, t }) {
+  return (
+    <div>
+      <dt
+        style={{
+          fontSize: 12,
+          fontWeight: 600,
+          color: t.textTertiary,
+        }}
+      >
+        {label}
+      </dt>
+      <dd style={{ margin: "2px 0 0", color: t.textSecondary }}>{children}</dd>
+    </div>
+  );
+}
+
 function VerificationBadge({ verification, checking, item, t, type }) {
   if (!verification) {
     // Same size as the badge that replaces it, so the page doesn't move.
@@ -121,18 +157,45 @@ function VerificationBadge({ verification, checking, item, t, type }) {
   if (status === "verified") {
     const safeUrl = isValidUrl(url) ? url : null;
     if (!safeUrl) return null;
+    // Answers saved before the check said this have no paragraphChecked, and
+    // keep the plain label.
+    const { paragraphChecked } = verification;
+    const cited =
+      type !== "case_law" && typeof paragraphChecked === "boolean"
+        ? citedParagraph(item?.citation || item?.section)
+        : null;
+    const fullNumber = cited && `${cited.section}${cited.paragraph}`;
     const label =
-      type === "criminal_code"
-        ? "Confirmed — Justice Laws"
-        : "Verified on CanLII";
+      type === "case_law"
+        ? "Verified on CanLII"
+        : statuteSourceLabel(
+            safeUrl,
+            paragraphChecked ? fullNumber : cited?.section,
+          );
     return (
-      <BadgeLink
-        href={safeUrl}
-        color={t.accentGreen}
-        icon={"\u2713"}
-        label={label}
-        t={t}
-      />
+      <>
+        <BadgeLink
+          href={safeUrl}
+          color={t.accentGreen}
+          icon={"\u2713"}
+          label={label}
+          t={t}
+        />
+        {cited && !paragraphChecked && (
+          <div
+            style={{
+              marginTop: 6,
+              fontFamily: "var(--font-body)",
+              fontSize: 12,
+              lineHeight: 1.5,
+              color: t.textSecondary,
+            }}
+          >
+            We only check section numbers here, not the {cited.paragraph} in s.{" "}
+            {fullNumber}.
+          </div>
+        )}
+      </>
     );
   }
 
@@ -155,7 +218,7 @@ function VerificationBadge({ verification, checking, item, t, type }) {
   }
 
   if (status === "unverified") {
-    const isSection = type === "criminal_code";
+    const isSection = type === "criminal_code" || type === "charter";
     const links = isSection ? [url, searchUrl] : [itemUrl, searchUrl, url];
     const safeUrl = links.find((link) => isValidUrl(link));
     if (!safeUrl) return null;
@@ -223,7 +286,12 @@ export default function ResultCard({
   const matchedText = sanitizeMatchedTextForDisplay(
     item.matched_section || item.matched_content,
   );
-  const showCanLII = type === "case_law" || type === "criminal_code";
+  const isStatute = type !== "case_law";
+  const verifiedStatute =
+    isStatute && verification?.status === "verified" ? verification : null;
+  const { type: offenceType, penalties: penaltyParts } = offenceDetails(
+    verifiedStatute || undefined,
+  );
   const clickable = type === "case_law" && typeof onCardClick === "function";
   const citationId = item.citation || item.section || "";
   const bookmarked = isBookmarked ? isBookmarked(citationId) : false;
@@ -231,6 +299,13 @@ export default function ResultCard({
     type === "case_law" &&
     typeof onReportCaseLaw === "function" &&
     Boolean(citationId);
+  // Only a section we found gets a citation to copy.
+  let citationToCopy = "";
+  if (type === "case_law") {
+    citationToCopy = citationId && caseCitationText(item);
+  } else if (verifiedStatute) {
+    citationToCopy = statuteCitationText(citationId, type);
+  }
   const [hovered, setHovered] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
@@ -387,6 +462,40 @@ export default function ResultCard({
             </div>
           )}
 
+          {/* "CDSA" means nothing to most readers. */}
+          {type === "civil_law" &&
+            verifiedStatute?.statute &&
+            !citationId.includes(verifiedStatute.statute) && (
+              <div
+                style={{
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  color: t.textSecondary,
+                  marginTop: 4,
+                }}
+              >
+                {verifiedStatute.statute}
+              </div>
+            )}
+
+          {/* The Act's own heading, so "s. 8" says what it is and a wrong
+              description shows. */}
+          {verifiedStatute?.title && (
+            <div
+              style={{
+                fontFamily: "var(--font-body)",
+                fontSize: 14,
+                fontWeight: 500,
+                color: t.text,
+                lineHeight: 1.5,
+                marginTop: 4,
+              }}
+            >
+              {sectionHeadingLabel(citationId, type)}
+              <span>{verifiedStatute.title}</span>
+            </div>
+          )}
+
           {/* Court / year / jurisdiction tag — same line below citation */}
           <div
             style={{
@@ -441,6 +550,125 @@ export default function ResultCard({
           }}
           onClick={(e) => e.stopPropagation()}
         >
+          {addBookmark && removeBookmark && isBookmarked && citationId && (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid={bookmarked ? "bookmark-remove" : "bookmark-add"}
+              onClick={handleBookmarkClick}
+              aria-label={
+                bookmarked
+                  ? "Saved. Remove this citation"
+                  : "Save this citation"
+              }
+              disabled={pending}
+              style={bookmarked ? { color: t.accent } : undefined}
+            >
+              <BookmarkIcon filled={bookmarked} />
+              {bookmarked ? "Saved" : "Save"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Summary */}
+      {item.summary && (
+        <div
+          style={{
+            fontFamily: "var(--font-body)",
+            fontSize: 14,
+            color: t.textSecondary,
+            lineHeight: 1.6,
+            marginTop: 10,
+          }}
+        >
+          {item.summary}
+        </div>
+      )}
+
+      {/* Why It Matched */}
+      {matchedText && (
+        <div style={{ marginTop: 14 }}>
+          <div style={{ ...eyebrowStyle, marginBottom: 6 }}>Why it matched</div>
+          <div
+            style={{
+              fontFamily: "var(--font-body)",
+              fontSize: 13,
+              color: t.textSecondary,
+              lineHeight: 1.6,
+              borderLeft: `2px solid ${t.border}`,
+              paddingLeft: 12,
+            }}
+          >
+            {matchedText}
+          </div>
+        </div>
+      )}
+
+      {(offenceType || penaltyParts.length > 0) && (
+        <dl
+          style={{
+            margin: "14px 0 0",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            fontFamily: "var(--font-body)",
+            fontSize: 13,
+            lineHeight: 1.6,
+          }}
+        >
+          {offenceType && (
+            <DetailRow label="Type of offence" t={t}>
+              {offenceType}
+            </DetailRow>
+          )}
+          {penaltyParts.length > 0 && (
+            <DetailRow label="Highest penalty the law allows" t={t}>
+              {penaltyParts.length === 1 ? (
+                penaltyParts[0]
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {penaltyParts.map((part) => (
+                    <li key={part}>{part}</li>
+                  ))}
+                </ul>
+              )}
+            </DetailRow>
+          )}
+        </dl>
+      )}
+
+      {/* Verification badge */}
+      <VerificationBadge
+        verification={verification}
+        checking={checking}
+        item={item}
+        t={t}
+        type={type}
+      />
+
+      {citationToCopy && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 4,
+            marginTop: 14,
+            cursor: "default",
+          }}
+        >
+          {clickable && (
+            <Button size="sm" onClick={() => onCardClick(item)}>
+              Read case summary
+            </Button>
+          )}
+          <CopyCitationButton
+            text={citationToCopy}
+            // On its own, line the words up with the text above.
+            style={clickable ? undefined : { marginLeft: -13 }}
+          />
           {reportable &&
             (reportState === "success" ? (
               <div
@@ -466,44 +694,12 @@ export default function ResultCard({
                 size="sm"
                 data-testid="report-case-law-open"
                 onClick={handleReportToggle}
-                aria-label="Report this case law result"
                 aria-expanded={reportOpen}
                 aria-controls={reportOpen ? reportPanelId : undefined}
               >
-                Report
+                Report a mistake
               </Button>
             ))}
-
-          {addBookmark && removeBookmark && isBookmarked && citationId && (
-            <Button
-              variant="ghost"
-              size="icon"
-              data-testid={bookmarked ? "bookmark-remove" : "bookmark-add"}
-              onClick={handleBookmarkClick}
-              aria-label={
-                bookmarked ? "Remove bookmark" : "Bookmark this citation"
-              }
-              disabled={pending}
-              style={bookmarked ? { color: t.accent } : undefined}
-            >
-              <BookmarkIcon filled={bookmarked} />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Summary */}
-      {item.summary && (
-        <div
-          style={{
-            fontFamily: "var(--font-body)",
-            fontSize: 14,
-            color: t.textSecondary,
-            lineHeight: 1.6,
-            marginTop: 10,
-          }}
-        >
-          {item.summary}
         </div>
       )}
 
@@ -628,65 +824,6 @@ export default function ResultCard({
             </Button>
           </div>
         </div>
-      )}
-
-      {/* Why It Matched */}
-      {matchedText && (
-        <div style={{ marginTop: 14 }}>
-          <div style={{ ...eyebrowStyle, marginBottom: 6 }}>Why it matched</div>
-          <div
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 13,
-              color: t.textSecondary,
-              lineHeight: 1.6,
-              borderLeft: `2px solid ${t.border}`,
-              paddingLeft: 12,
-            }}
-          >
-            {matchedText}
-          </div>
-        </div>
-      )}
-
-      {/* Official title of a verified section, so a wrong description shows */}
-      {(type === "criminal_code" || type === "civil_law") &&
-        verification?.status === "verified" &&
-        verification.title && (
-          <div
-            style={{
-              marginTop: 10,
-              fontFamily: "var(--font-mono)",
-              fontSize: 12,
-              color: t.textTertiary,
-              lineHeight: 1.5,
-            }}
-          >
-            <span style={{ color: t.text }}>{verification.title}</span>
-            {verification.severity && verification.severity !== "N/A" && (
-              <span style={{ color: t.textTertiary }}>
-                {" "}
-                &middot; {verification.severity}
-              </span>
-            )}
-            {verification.maxPenalty && verification.maxPenalty !== "N/A" && (
-              <span style={{ color: t.textTertiary }}>
-                {" "}
-                &middot; Max: {verification.maxPenalty}
-              </span>
-            )}
-          </div>
-        )}
-
-      {/* Verification badge */}
-      {showCanLII && (
-        <VerificationBadge
-          verification={verification}
-          checking={checking}
-          item={item}
-          t={t}
-          type={type}
-        />
       )}
     </div>
   );

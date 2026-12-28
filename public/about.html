@@ -3,200 +3,120 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>About CaseDive - Educational Criminal Code Analysis Tool</title>
+    <title>About CaseDive</title>
     <meta
       name="description"
-      content="Learn about CaseDive, an AI-powered educational tool for Canadian criminal code analysis, case law research, and Justice Studies education."
+      content="What CaseDive does, how it checks citations, and what it can't do. A free Canadian legal research tool, not legal advice."
     />
     <link rel="canonical" href="https://casedive.ca/about" />
-    <style>
-      body {
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        line-height: 1.6;
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 20px;
-        color: #333;
-      }
-      h1,
-      h2 {
-        color: #2c3e50;
-      }
-      h1 {
-        border-bottom: 2px solid #3498db;
-        padding-bottom: 10px;
-      }
-      .feature {
-        background: #f8f9fa;
-        padding: 20px;
-        border-radius: 8px;
-        margin: 20px 0;
-      }
-      .feature h3 {
-        color: #3498db;
-        margin-top: 0;
-      }
-      .warning {
-        background: #fff3cd;
-        border: 1px solid #ffeaa7;
-        padding: 15px;
-        border-radius: 5px;
-        margin: 20px 0;
-      }
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 20px;
-        margin: 30px 0;
-      }
-      .stat {
-        text-align: center;
-        padding: 20px;
-        background: #f8f9fa;
-        border-radius: 8px;
-      }
-      .stat-number {
-        font-size: 2em;
-        font-weight: bold;
-        color: #3498db;
-      }
-    </style>
+    <meta name="theme-color" content="#0B1220" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/pages.css" />
   </head>
   <body>
+    <header class="site-header">
+      <div>
+        <a href="/"><img src="/logos/casedive-header-dark.svg" alt="CaseDive home" /></a>
+        <a href="/">Back to search</a>
+      </div>
+    </header>
+    <main>
     <h1>About CaseDive</h1>
 
     <p>
-      <strong>CaseDive</strong> is an AI-powered educational platform designed
-      to help Justice Studies students, legal researchers, and educators better
-      understand Canadian criminal law through interactive analysis and case law
-      exploration.
+      CaseDive is a free research tool for Canadian law. You describe a
+      situation, and it lists the laws, court cases and Charter rights that may
+      apply, with links so you can check them yourself.
     </p>
+    <p><a class="button" href="/">Start a search</a></p>
 
     <div class="warning">
-      <strong>⚠️ Educational Purpose Only</strong><br />
-      CaseDive is strictly an educational research tool. It does not provide
-      legal advice, and all information should be verified with official
-      sources. Always consult qualified legal professionals for any legal
-      matters.
+      <p>
+        <strong>It isn't legal advice.</strong> AI helps write the
+        explanations, and they can be wrong. If you've been charged or have a
+        court date, talk to a lawyer. Justice Canada lists the
+        <a href="https://www.justice.gc.ca/eng/fund-fina/gov-gouv/aid-aide/index.html"
+          >legal aid plan for every province and territory</a
+        >.
+      </p>
     </div>
 
-    <h2>Our Mission</h2>
+    <h2>Who it's for</h2>
     <p>
-      To democratize access to criminal law education by providing an intuitive,
-      AI-assisted platform that makes complex legal concepts more accessible to
-      students and researchers while maintaining the highest standards of
-      accuracy and educational integrity.
+      It was built with justice studies students in mind. It can also help
+      anyone who wants a starting point for understanding a charge or a legal
+      situation, and lawyers or paralegals who want a quick first pass.
     </p>
 
-    <h2>How CaseDive Works</h2>
+    <h2>How it works</h2>
+    <ol>
+      <li>You describe what happened in your own words.</li>
+      <li>
+        AI suggests which Criminal Code sections, other statutes and Charter
+        rights may apply, and helps look for court decisions on similar facts.
+      </li>
+      <li>
+        CaseDive checks citations. Criminal Code sections are compared with a
+        copy of the Code, and cases are looked up on CanLII.
+      </li>
+      <li>
+        Results that were checked say whether they were confirmed, with a link
+        to the source.
+      </li>
+    </ol>
 
-    <div class="feature">
-      <h3>🔍 Intelligent Charge Analysis</h3>
-      <p>
-        Our AI analyzes scenario descriptions to identify potentially applicable
-        Criminal Code sections, helping students understand how legal principles
-        apply to real-world situations.
-      </p>
-    </div>
-
-    <div class="feature">
-      <h3>📚 Case Law Integration</h3>
-      <p>
-        Seamlessly connects to CanLII (Canadian Legal Information Institute) to
-        provide relevant judicial decisions and precedents, showing how courts
-        have interpreted and applied criminal law.
-      </p>
-    </div>
-
-    <div class="feature">
-      <h3>🎓 Educational Framework</h3>
-      <p>
-        Designed specifically for Justice Studies curricula, helping students
-        bridge the gap between theoretical legal concepts and practical
-        application.
-      </p>
-    </div>
-
-    <div class="feature">
-      <h3>✅ Citation Verification</h3>
-      <p>
-        Automatically verifies all legal citations and case references to ensure
-        accuracy and reliability for academic research.
-      </p>
-    </div>
-
-    <h2>Educational Impact</h2>
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-number">50+</div>
-        <div>Key Criminal Code Sections</div>
-      </div>
-      <div class="stat">
-        <div class="stat-number">1000s</div>
-        <div>Case Law References</div>
-      </div>
-      <div class="stat">
-        <div class="stat-number">24/7</div>
-        <div>Research Access</div>
-      </div>
-    </div>
-
-    <h2>Technology & Data Sources</h2>
+    <h2>What a check mark means</h2>
     <p>
-      CaseDive leverages advanced AI language models combined with authoritative
-      Canadian legal databases:
+      A green check means that section or case exists. For most sections it
+      covers the number only, not the part in brackets, such as the (b) in
+      s. 267(b). It doesn't mean the explanation beside it is right, or that it
+      fits your situation. "Not
+      confirmed" means CaseDive couldn't check the citation, so look it up
+      before you rely on it.
     </p>
+
+    <h2>Where the information comes from</h2>
     <ul>
       <li>
-        <strong>CanLII</strong> - Primary source for Canadian case law and
-        legislation
+        <a href="https://laws-lois.justice.gc.ca/eng/">Justice Laws</a>, the
+        federal government's site for Acts and regulations
       </li>
       <li>
-        <strong>Justice.gc.ca</strong> - Official Criminal Code interpretations
+        <a href="https://www.canlii.org/en/">CanLII</a>, for checking and
+        linking to court decisions
       </li>
       <li>
-        <strong>AI Analysis</strong> - Pattern recognition and legal reasoning
-        assistance
-      </li>
-      <li>
-        <strong>Real-time Verification</strong> - Automated citation checking
-        and validation
+        <a href="https://a2aj.ca/">A2AJ</a>, an open index of Canadian court
+        decisions
       </li>
     </ul>
-
-    <h2>Academic Integrity</h2>
     <p>
-      We are committed to maintaining the highest standards of academic
-      integrity:
+      CaseDive is an independent project. It isn't run or endorsed by any of
+      them, or by a government.
     </p>
+
+    <h2>What it can't do</h2>
     <ul>
-      <li>
-        All analysis includes clear disclaimers about educational use only
-      </li>
-      <li>Direct links to primary legal sources for verification</li>
-      <li>Transparent methodology and AI limitations</li>
-      <li>Regular content updates to reflect legal changes</li>
+      <li>Tell you what will happen in a case, or how to plead.</li>
+      <li>Find every relevant decision. No result doesn't mean no case exists.</li>
+      <li>Replace reading the decision or the section itself.</li>
     </ul>
 
-    <h2>Contact & Support</h2>
-    <p>
-      For questions about CaseDive or suggestions for educational features,
-      please contact us:
-    </p>
-    <p><strong>Email:</strong> contact@casedive.ca</p>
-    <p><strong>Subject:</strong> CaseDive Support</p>
-    <p>
-      We're particularly interested in feedback from educators and students to
-      improve the learning experience.
-    </p>
-
-    <p>
-      <em
-        >CaseDive is developed and maintained by legal education technology
-        specialists committed to advancing Justice Studies education in
-        Canada.</em
-      >
-    </p>
+    <div class="contact">
+      <h2>Contact</h2>
+      <p>
+        Found a mistake, or have a suggestion? Email
+        <a href="mailto:contact@casedive.ca">contact@casedive.ca</a>.
+      </p>
+    </div>
+    </main>
+    <footer class="site-footer">
+      <div>
+        <a href="/">Search</a>
+        <a href="/about.html">About</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+      </div>
+    </footer>
   </body>
 </html>

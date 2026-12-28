@@ -2,11 +2,14 @@ import { useTheme } from "../lib/ThemeContext.jsx";
 import { useTypewriter } from "../hooks/useTypewriter.js";
 import ResultCard from "./ResultCard.jsx";
 import CaseSummaryModal from "./CaseSummaryModal.jsx";
+import ChargedHelp from "./ChargedHelp.jsx";
 import SuggestionLink from "./SuggestionLink.jsx";
 import Button from "./ui/Button.jsx";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
 import { keepPlace, scrollBehavior } from "../lib/scroll.js";
+import { orderedSections } from "../lib/resultSections.js";
+import { jsonHeaders } from "../lib/apiHeaders.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
 import { flushSync } from "react-dom";
 
@@ -171,8 +174,8 @@ function ResultsSidebar({ t, jumpLinks, exportButton, children }) {
         overscrollBehavior: "contain",
         margin: "32px 0 0 -4px",
         padding: "0 4px 16px",
-        scrollbarWidth: "thin",
-        scrollbarColor: `${t.border} transparent`,
+        // It still scrolls. The bar read as a stray line down the page.
+        scrollbarWidth: "none",
       }}
     >
       <div
@@ -255,13 +258,6 @@ const CASE_LAW_EMPTY_SOURCES = new Set([
   "case_finder",
 ]);
 
-const SECTIONS = [
-  { key: "criminal_code", label: "Criminal Code" },
-  { key: "case_law", label: "Case Law" },
-  { key: "civil_law", label: "Civil Law" },
-  { key: "charter", label: "Charter Rights" },
-];
-
 // `pending` means the answer is still being written: `data` holds the sections
 // that have arrived, and the checked case law comes last.
 export default function Results({
@@ -273,6 +269,7 @@ export default function Results({
   addBookmark,
   removeBookmark,
   isBookmarked,
+  token,
 }) {
   const t = useTheme();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
@@ -280,6 +277,11 @@ export default function Results({
   const [verifications, setVerifications] = useState({});
   const [checkEnded, setCheckEnded] = useState(false);
   const rootRef = useRef(null);
+  // Read when a request goes out, so a token refresh doesn't repeat the check.
+  const tokenRef = useRef(token);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
   const [selectedCase, setSelectedCase] = useState(null);
   const [pdfState, setPdfState] = useState("idle");
   const pdfErrorTimer = useRef(null);
@@ -308,7 +310,7 @@ export default function Results({
         ? "No search terms could be formed from this scenario."
         : issuePrimary === "minor_traffic_stop"
           ? "This looks like a routine traffic-stop fact pattern. Broader landmark cases were filtered out because they were not close enough to the facts."
-          : "No directly on-point verified case law was found. Broader landmark cases were filtered out because they were not close enough to the facts.";
+          : "We didn't find a court case close enough to these facts. That doesn't mean there isn't one.";
 
   const caseLawEmptyGuidance =
     caseLawMeta?.reason === "no_terms_or_databases"
@@ -327,9 +329,9 @@ export default function Results({
               "Add the specific Charter section or offence provision only if there is an actual issue to analyze.",
             ]
           : [
-              "Add the specific legal issue you want researched.",
-              "Use the exact fact pattern that matters, not just a nearby topic.",
-              "For routine traffic stops or low-detail facts, no case-law result can be the correct answer.",
+              "Add more detail about what happened.",
+              "Name the legal issue if you know it, such as search, detention or self-defence.",
+              "Search CanLII yourself. It covers far more decisions than we check.",
             ];
 
   const canliiSearchUrl = scenario
@@ -337,7 +339,8 @@ export default function Results({
     : null;
 
   const retrievalStats = caseLawMeta?.retrieval;
-  const showRetrievalStats = retrievalStats && retrievalStats.candidateCount > 0;
+  const showRetrievalStats =
+    retrievalStats && retrievalStats.candidateCount > 0;
   const analysisRequestId = data?.meta?.requestId || null;
 
   // Check this result's citations. A newer result cancels the check for the
@@ -362,7 +365,7 @@ export default function Results({
     let cancelled = false;
     fetch("/api/verify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: jsonHeaders(tokenRef.current),
       body: JSON.stringify({ citations: Array.from(citationSet).slice(0, 10) }),
     })
       .then((res) => res.json())
@@ -393,7 +396,7 @@ export default function Results({
     try {
       const res = await fetch("/api/export-pdf", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: jsonHeaders(tokenRef.current),
         body: JSON.stringify({
           scenario,
           summary: data.summary,
@@ -563,10 +566,10 @@ export default function Results({
 
     if (key === "case_law" && Object.keys(verifications).length > 0) {
       items = rawItems.filter((item) => isCaseShown(item, verifications));
+      // Only what CanLII confirmed. An item's own "verified" can just mean it is
+      // on our curated list.
       const verified = rawItems.filter(
-        (item) =>
-          item.verificationStatus === "verified" ||
-          verifications[item.citation]?.status === "verified",
+        (item) => verifications[item.citation]?.status === "verified",
       ).length;
       const removed = rawItems.length - items.length;
       if (removed > 0) {
@@ -622,14 +625,16 @@ export default function Results({
           ? v.jurisdiction === "Federal"
             ? "Federal Statutes"
             : `${v.jurisdiction} Statutes`
-          : "Civil Law";
+          : "Other Statutes";
         if (!groups[groupName]) groups[groupName] = [];
         groups[groupName].push(item);
       });
 
       return {
         key,
-        label,
+        // The same words as the heading it jumps to, when there is only one.
+        label:
+          Object.keys(groups).length === 1 ? Object.keys(groups)[0] : label,
         count: items.length,
         node: Object.entries(groups).map(([groupName, groupItems], idx) => (
           <div key={`${key}-${idx}`}>
@@ -642,6 +647,7 @@ export default function Results({
                 type={key}
                 verification={verifications[item.citation]}
                 pending={pending}
+                checking={!checkEnded}
                 addBookmark={addBookmark}
                 removeBookmark={removeBookmark}
                 isBookmarked={isBookmarked}
@@ -667,7 +673,7 @@ export default function Results({
               type={key}
               verification={verifications[item.citation]}
               pending={pending}
-              checking={key === "criminal_code" && !checkEnded}
+              checking={key !== "case_law" && !checkEnded}
               onCardClick={key === "case_law" ? setSelectedCase : undefined}
               addBookmark={addBookmark}
               removeBookmark={removeBookmark}
@@ -683,9 +689,9 @@ export default function Results({
     };
   };
 
-  const sections = SECTIONS.map(({ key, label }) =>
-    buildSection(key, label),
-  ).filter(Boolean);
+  const sections = orderedSections(data)
+    .map(({ key, label }) => buildSection(key, label))
+    .filter(Boolean);
 
   // Jump-link targets, in page order.
   const jumpLinks = sections.map(({ key, label, count }) => ({
@@ -742,6 +748,20 @@ export default function Results({
       >
         {data.summary}
       </p>
+      <p
+        style={{
+          fontFamily: "var(--font-body)",
+          fontSize: 13,
+          lineHeight: 1.6,
+          color: t.textSecondary,
+          margin: "16px 0 0",
+        }}
+      >
+        AI helped write the explanations on this page, and they can be wrong. A
+        green check means we found that section or case in an official or CanLII
+        source, not that the explanation is right. &ldquo;Not confirmed&rdquo;
+        means we couldn&apos;t check it, so look it up before relying on it.
+      </p>
     </>
   );
 
@@ -773,10 +793,14 @@ export default function Results({
           color: t.text,
         }}
       >
-        {analysisText}
+        {/* On phones the cards sit below this, so typing it out would push
+            them down while someone reads. */}
+        {isWide ? analysisText : data.analysis}
       </Callout>
     </div>
   );
+
+  const chargedHelp = !pending && <ChargedHelp style={{ marginTop: 32 }} />;
 
   // Suggested Links
   const suggestionLinks = data.suggestions?.length > 0 && (
@@ -858,10 +882,12 @@ export default function Results({
       >
         <div style={{ minWidth: 0 }}>
           {summary}
-          {sectionNodes}
           {!isWide && analysis}
+          {!isWide && chargedHelp}
+          {sectionNodes}
           {!isWide && suggestionLinks}
           {progress}
+          {isWide && chargedHelp}
           {disclaimer}
         </div>
 
@@ -887,6 +913,7 @@ export default function Results({
             null
           }
           onClose={() => setSelectedCase(null)}
+          token={token}
         />
       )}
     </section>

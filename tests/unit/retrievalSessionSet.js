@@ -341,11 +341,7 @@ export const RETRIEVAL_SESSION_SET = [
     pattern: "corpus_gap",
     scenario:
       "I told my counsellor in private about something serious I did, and she reported it to the police. Can the Crown use what I said?",
-    outsideCorpus: ["[1999] 1 SCR 455"],
+    relevant: ["[1999] 1 SCR 455"],
     wrong: ["2010 SCC 35", "2014 SCC 52"],
-    knownFailure: {
-      verdict: "MISS",
-      why: "The case is not in the corpus, and McCraw (uttering threats) is shown.",
-    },
   },
 ];

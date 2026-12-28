@@ -45,7 +45,7 @@ export const RETRIEVAL_HOMEPAGE_SET = [
   },
   {
     id: "homepage_assault_gbh",
-    label: "Assault (GBH)",
+    label: "Assault with injuries",
     scenario:
       "Two people got into a fight outside a bar. One person punched the other repeatedly, causing a broken nose and cheekbone fracture that required surgery.",
     // Jobidon: no consent to a fight causing bodily harm. Moquin: bodily harm.

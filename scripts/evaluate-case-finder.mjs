@@ -12,12 +12,10 @@
  * this machine and counts toward the plan's usage limits. That is for testing
  * only: the live site has to use the API key.
  */
-import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
+import { askClaudePlan, requireClaudePlan } from "./_claudePlan.mjs";
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -51,6 +49,7 @@ process.env.CASE_FINDER = "on";
 const { __testables } = await import("../api/analyze.js");
 const { fetchCase } = await import("../api/_a2aj.js");
 const { findCases, pickFromCorpus, readDecision } = await import("../api/_caseFinder.js");
+const { MASTER_CASE_LAW_DB } = await import("../src/lib/caselaw/index.js");
 const { normalizeFilters } = await import("../api/_filters.js");
 const { runCaseLawRetrieval } = await import("../api/_retrievalOrchestrator.js");
 const { classifyScenario } = await import("./_retrievalGoldEval.js");
@@ -58,13 +57,14 @@ const set = async (file, name) => (await import(`../tests/unit/${file}.js`))[nam
 
 // ── Scenarios ────────────────────────────────────────────────────────────────
 
-const { ACTOR_SET, DECOYS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await import(
+const { ACTOR_SET, DECOYS, FINDER_LABELS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await import(
   "../tests/unit/caseFinderSet.js"
 );
 const failureSet = await set("retrievalFailureSet", "RETRIEVAL_FAILURE_SET");
 const scenarios = [
   // First, so --limit 28 runs just these: the prompts weren't adjusted on them.
   ...(await set("retrievalSessionSet", "RETRIEVAL_SESSION_SET")),
+  ...(await set("caseFinderFreshSet", "FRESH_SET")),
   ...OUTSIDE_SET,
   ...ACTOR_SET,
   ...(await set("retrievalHomepageSet", "RETRIEVAL_HOMEPAGE_SET")),
@@ -74,7 +74,7 @@ const scenarios = [
   ...(await set("retrievalNearMissNegatives", "RETRIEVAL_NEAR_MISS_NEGATIVES")),
   ...(await set("retrievalNearMissNegatives2", "RETRIEVAL_NEAR_MISS_NEGATIVES_2")),
   ...failureSet.filter((s) => s.expectedResult === "zero_expected"),
-].map((s) => ({
+].map((s) => ({ ...s, ...FINDER_LABELS[s.id] })).map((s) => ({
   id: s.id,
   scenario: s.scenario,
   relevant: [...(s.relevant || []), ...(s.outsideCorpus || [])],
@@ -97,49 +97,13 @@ const stop = (reason) => {
   throw new Error(reason);
 };
 
-const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "case-finder-"));
-// Claude Code must use its own sign-in, so it gets no key and nothing else from
-// .env.
-const childEnv = Object.fromEntries(
-  ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN"]
-    .filter((name) => process.env[name])
-    .map((name) => [name, process.env[name]]),
-);
-
 async function askSubscription(body) {
-  const system = body.system.map((b) => b.text).join("\n\n");
-  const file = path.join(emptyDir, `${createHash("sha256").update(system).digest("hex").slice(0, 16)}.txt`);
-  if (!fs.existsSync(file)) fs.writeFileSync(file, system);
-  const child = spawn(
-    "claude",
-    [
-      "-p", "--safe-mode", "--no-session-persistence", "--strict-mcp-config",
-      "--tools", "", "--output-format", "json",
-      "--model", body.model, "--effort", body.output_config.effort,
-      "--system-prompt-file", file,
-    ],
-    { cwd: emptyDir, env: childEnv, stdio: ["pipe", "pipe", "pipe"] },
-  );
-  let out = "";
-  let err = "";
-  child.stdout.on("data", (d) => (out += d));
-  child.stderr.on("data", (d) => (err += d));
-  child.stdin.end(body.messages[0].content);
-  const timer = setTimeout(() => child.kill(), 180_000);
-  await new Promise((resolve, reject) => child.on("close", resolve).on("error", reject));
-  clearTimeout(timer);
-  let reply;
   try {
-    reply = JSON.parse(out);
-  } catch {
-    throw new Error(`claude -p: ${(err || out || "no output").slice(0, 200)}`);
+    return await askClaudePlan(body);
+  } catch (err) {
+    if (err.planStopped) stop(err.message);
+    throw err;
   }
-  if (reply.is_error) {
-    const message = String(reply.result || reply.subtype);
-    if (/limit|log ?in|auth/i.test(message)) stop(`Claude Code said: ${message.slice(0, 200)}`);
-    throw new Error(message.slice(0, 200));
-  }
-  return { stop_reason: "end_turn", content: [{ type: "text", text: reply.result }], usage: reply.usage };
 }
 
 const realFetch = globalThis.fetch;
@@ -170,17 +134,7 @@ globalThis.fetch = async (input, init) => {
   return response;
 };
 
-if (via === "subscription") {
-  const status = await promisify(execFile)("claude", ["auth", "status", "--json"], { env: childEnv })
-    .then(({ stdout }) => JSON.parse(stdout))
-    .catch((err) => ({ error: err.code === "ENOENT" ? "Claude Code isn't installed" : "not signed in" }));
-  if (!status.loggedIn || status.authMethod !== "claude.ai") {
-    console.error(
-      `Claude Code isn't signed in with a Claude subscription (${status.error || status.authMethod || "not signed in"}). Run: claude auth login`,
-    );
-    process.exit(1);
-  }
-}
+if (via === "subscription") await requireClaudePlan();
 
 // ── Run ──────────────────────────────────────────────────────────────────────
 
@@ -226,9 +180,11 @@ async function runOne(item) {
   };
 }
 
-// Results made by different code or on a different route don't mix.
+// Results made by different code, a different curated list or on a different
+// route don't mix.
 const version = createHash("sha256")
   .update(via)
+  .update(JSON.stringify(MASTER_CASE_LAW_DB))
   .update(
     ["api/_caseFinder.js", "api/_a2aj.js", "api/_constants.js", "src/lib/prompts.js"]
       .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
@@ -272,7 +228,13 @@ await Promise.all(
 
 // ── Report ───────────────────────────────────────────────────────────────────
 
-const done = wanted.filter((s) => saved.results[s.id]).map((s) => ({ ...s, ...saved.results[s.id] }));
+// Scored again from the current labels, so a change to the answer key counts
+// for saved results too.
+const done = wanted.filter((s) => saved.results[s.id]).map((s) => {
+  const row = saved.results[s.id];
+  const { verdict, returned } = classifyScenario(s, row.shown);
+  return { ...s, ...row, verdict, shown: returned };
+});
 const withAnswer = done.filter((r) => r.relevant.length + r.acceptable.length > 0);
 const without = done.filter((r) => r.relevant.length + r.acceptable.length === 0);
 const count = (rows, ...verdicts) => rows.filter((r) => verdicts.includes(r.verdict)).length;
