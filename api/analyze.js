@@ -226,16 +226,16 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v7". v7 (Dec 2026) retired results that
-  // called s. 268 "assault causing bodily harm", which would otherwise show for
-  // up to 7 days.
+  // users' cache. All off is plain "v9". v9 (Dec 2026) retired results that
+  // left out or misstated liability for helping or encouraging (s. 21), which
+  // would otherwise show for up to 7 days. v8 was taken by another branch.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c" : "");
   return (
-    `cache:analyze:v7${flags}:` +
+    `cache:analyze:v9${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")

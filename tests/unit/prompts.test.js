@@ -169,3 +169,35 @@ describe("assault sections", () => {
     expect(prompt).toContain("s. 268(1) is aggravated assault");
   });
 });
+
+describe("party liability", () => {
+  const prompt = buildSystemPrompt();
+
+  it("says helping or encouraging can make someone guilty under s. 21", () => {
+    expect(prompt).toMatch(
+      /under s\. 21, a person who does something for the purpose of helping .* or who intentionally encourages them .* can be guilty of that offence as a party/,
+    );
+    expect(prompt).toContain(
+      "the Crown need not always prove who struck which blow",
+    );
+  });
+
+  it("gives the right paragraph for helping and for encouraging", () => {
+    expect(prompt).toContain(
+      "Cite s. 21(1)(b) for helping and s. 21(1)(c) for encouraging",
+    );
+  });
+
+  it("keeps mere presence and lone offenders out of it", () => {
+    expect(prompt).toContain(
+      "Being there, without more, is generally not enough",
+    );
+    expect(prompt).toContain(
+      "If one person acted alone, do not mention s. 21 or parties",
+    );
+  });
+
+  it("lets the analysis name s. 21 beside the assault sections", () => {
+    expect(prompt).toContain("s. 21 may be named there too");
+  });
+});
