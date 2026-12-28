@@ -24,10 +24,9 @@ removed later), `localhost:5173` added to the redirect URLs.
 
 ## Product
 
-1. **Launch the case finder, then keep improving it.** The owner decided on 27
-   December 2026 to switch it on (`CASE_FINDER=on` in Vercel) although it narrowly
-   missed two targets. What's left to read and fix is at the end of
-   `docs/case-finder.md`.
+1. **Keep improving the case finder.** It has been live since 27 December 2026
+   (`CASE_FINDER=on` in Vercel), although it narrowly missed two targets. What's
+   left to read and fix is under "Before turning it on" in `docs/case-finder.md`.
 2. **Then the 19 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
    fails (`docs/session-failure-evals.md`). CI's `keyed-filter-gate` also covers

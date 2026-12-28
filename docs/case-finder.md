@@ -200,12 +200,14 @@ From their summaries, not the decisions, the weakest are:
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
 
-**The owner decided to launch on 27 December 2026** with boxes still open
-above: "it's good enough, we'll keep improving". They believe the spend limit is
-set, but it hasn't been confirmed. Left to do after launch:
+**Live on casedive.ca since 27 December 2026.** The owner launched it with boxes
+still open above: "it's good enough, we'll keep improving". They believe the
+spend limit is set, but it hasn't been confirmed. They ran two searches on the
+live site: someone let go after twelve years got a case, and a stolen bike got
+none, both as intended. Left to do:
 
 - Read the cases that aren't in the key.
-- Finish the preview searches. One of the 10 was tried: someone let go after
+- Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the
   finder off showed no case.
 - Look at the counsellor question, which was a real miss.
