@@ -113,6 +113,32 @@ describe("verify handler", () => {
     expect(mockCheckRateLimit).not.toHaveBeenCalled();
   });
 
+  it.each([null, [], "text"])("returns 400 for a JSON body of %j", async (body) => {
+    const res = createRes();
+
+    await handler(createReq({ body }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ error: "Request body must be a JSON object" });
+  });
+
+  it("marks citations it can't read as unparseable instead of failing", async () => {
+    const splitEmoji = `${"x".repeat(499)}\u{1f600}`;
+    const res = createRes();
+
+    await handler(
+      createReq({
+        body: { citations: [null, { toString: 1 }, "\ud800", splitEmoji] },
+      }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    const results = Object.values(res.body);
+    expect(results).toHaveLength(4);
+    expect(results.every((r) => r.status === "unparseable")).toBe(true);
+  });
+
   it("returns 413 when body exceeds 50kb", async () => {
     const req = createReq({
       body: { citations: ["x".repeat(50_001)] },
