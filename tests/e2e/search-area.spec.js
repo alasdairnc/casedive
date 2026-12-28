@@ -17,7 +17,7 @@ test.describe("SearchArea", () => {
 
     await expect(input).toHaveAttribute(
       "placeholder",
-      /Describe your legal scenario in plain language/,
+      /Police stopped my car/,
     );
   });
 

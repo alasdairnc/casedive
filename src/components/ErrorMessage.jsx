@@ -3,7 +3,12 @@ import Button from "./ui/Button.jsx";
 import { RADIUS } from "../lib/ui.js";
 
 // Rendered inside App's results container, so no own max-width or gutter.
-export default function ErrorMessage({ message, onRetry }) {
+// Leave out `onRetry` when trying again can't work yet.
+export default function ErrorMessage({
+  title = "Something went wrong",
+  message,
+  onRetry,
+}) {
   const t = useTheme();
   return (
     <div
@@ -21,13 +26,13 @@ export default function ErrorMessage({ message, onRetry }) {
       <div
         style={{
           fontFamily: "var(--font-body)",
-          fontSize: 13,
+          fontSize: 15,
           fontWeight: 600,
           color: t.accentRed,
           marginBottom: 6,
         }}
       >
-        Error
+        {title}
       </div>
       <p
         style={{
@@ -39,14 +44,16 @@ export default function ErrorMessage({ message, onRetry }) {
       >
         {message}
       </p>
-      <Button
-        variant="primary"
-        size="md"
-        onClick={onRetry}
-        style={{ marginTop: 16 }}
-      >
-        Try again
-      </Button>
+      {onRetry && (
+        <Button
+          variant="primary"
+          size="md"
+          onClick={onRetry}
+          style={{ marginTop: 16 }}
+        >
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

@@ -8,8 +8,8 @@ import { installViewport } from "./helpers/viewport.js";
 
 const UNAVAILABLE =
   "Case law retrieval is temporarily unavailable. Please try again in a moment.";
-const NO_MATCH_PREFIX = "No directly on-point verified case law was found.";
-const REPHRASE_TIP = "Add the specific legal issue you want researched.";
+const NO_MATCH_PREFIX = "We didn't find a court case close enough to these facts.";
+const REPHRASE_TIP = "Add more detail about what happened.";
 
 function dataWithCaseLawMeta(caseLawMeta) {
   return {
