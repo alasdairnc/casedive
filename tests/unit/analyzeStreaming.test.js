@@ -170,6 +170,34 @@ describe("/api/analyze streaming", () => {
     }
   });
 
+  it("makes one call when the model adds a note after the JSON", async () => {
+    const noted = `\`\`\`json\n${JSON.stringify(ANSWER)}\n\`\`\`\n\n**Note:** that {case} does not exist.`;
+    const calls = () =>
+      globalThis.fetch.mock.calls.filter(([to]) => String(to).includes("anthropic"))
+        .length;
+    for (const accept of [STREAM, undefined]) {
+      const before = calls();
+      replies = [{ text: noted }];
+      const response = await post(accept);
+      expect(response.status).toBe(200);
+      const result = accept
+        ? (await events(response)).pop().result
+        : await response.json();
+      expect(result.analysis).toBe(ANSWER.analysis);
+      expect(calls() - before).toBe(1);
+    }
+  });
+
+  it("still retries a reply that was cut off", async () => {
+    replies = [
+      { text: JSON.stringify(ANSWER).slice(0, -20) },
+      { text: JSON.stringify(ANSWER) },
+    ];
+    const response = await post();
+    expect((await response.json()).analysis).toBe(ANSWER.analysis);
+    expect(replies).toHaveLength(0);
+  });
+
   it("keeps a retry off the page until it is finished", async () => {
     const cut = JSON.stringify({ ...ANSWER, summary: "First try." });
     replies = [

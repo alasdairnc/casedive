@@ -56,8 +56,8 @@ export function createSectionReader(onSection) {
     if (stopped) return;
     text += chunk;
     if (start === -1) {
-      // Only an opening code fence may come before the object. Any other
-      // preamble makes the finished text unparseable, so it will be retried.
+      // Only an opening code fence may come before the object. With any other
+      // preamble nothing is shown early; the finished text is still parsed.
       const open = text.indexOf("{");
       if (open === -1) return;
       if (!/^\s*(?:```(?:json)?\s*)?$/.test(text.slice(0, open))) {
