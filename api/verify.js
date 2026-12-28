@@ -40,8 +40,9 @@ import {
 import { withRedisTimeout } from "./_redisTimeout.js";
 import { cachedVerifiedCases, rememberVerifiedCase } from "./_canliiCache.js";
 
-// Matches bare Criminal Code section references like "s. 348(1)(b)", "section 7", "348"
-const CRIMINAL_CODE_PATTERN = /^(s\.\s*|section\s+)?\d+/i;
+// Matches section references like "s. 348(1)(b)", "section 7", "348" and
+// "Criminal Code s. 348"
+const CRIMINAL_CODE_PATTERN = /^(criminal\s+code\s+)?(s\.\s*|section\s+)?\d+/i;
 
 // Matches civil law statute citations with a statute name prefix
 const CIVIL_LAW_PATTERN =
@@ -274,8 +275,9 @@ export default async function handler(req, res) {
       const sectionNum = normalizeSection(citation);
       const num = parseFloat(sectionNum);
 
-      // Prioritize Charter for bare references in the 1-35 range (except if explicitly specified as CC earlier)
-      if (num >= 1 && num <= 35) {
+      // Prioritize Charter for bare references in the 1-35 range. The results
+      // page names the Act on its Criminal Code cards (citationToCheck).
+      if (num >= 1 && num <= 35 && !EXPLICIT_CC_PATTERN.test(citation)) {
         const charter = checkCharterSection(citation);
         // A partial match such as "s. 34(2)" is more likely the Criminal Code's.
         if (charter?.entry && charter.paragraphChecked !== false) {

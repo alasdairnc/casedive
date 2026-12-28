@@ -128,3 +128,14 @@ export function caseCitationText({ title, citation } = {}) {
   const startsWithYear = /^[[(]?\d{4}\b/.test(cite);
   return name && startsWithYear ? `${name}, ${cite}` : cite || name;
 }
+
+// What to ask /api/verify about a card. Its answer comes back under this name.
+// A plain "s. 34" could be the Charter's or the Criminal Code's, as the Charter
+// runs to s. 35, and /api/verify takes it as the Charter's. So a Criminal Code
+// card names its Act, or self-defence would link to the Charter.
+export function citationToCheck(section, citation) {
+  const number = /^(?:s\.\s*|section\s+)?(\d+)/i.exec(citation || "")?.[1];
+  return section === "criminal_code" && number && Number(number) <= 35
+    ? `Criminal Code ${citation}`
+    : citation;
+}

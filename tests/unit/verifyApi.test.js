@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { citationToCheck } from "../../src/lib/statuteDetails.js";
 
 const mockCheckRateLimit = vi.fn();
 const mockGetClientIp = vi.fn(() => "127.0.0.1");
@@ -339,6 +340,40 @@ describe("verify handler", () => {
       },
     );
   });
+  // The self-defence card was titled "Citation" and linked to the Charter.
+  it.each([
+    ["s. 16", "Defence of mental disorder"],
+    ["s. 17", "Compulsion by threats"],
+    ["s. 21(1)(b)", "Parties to offence"],
+    ["s. 25", "Protection of persons acting under authority"],
+    ["s. 34", "Defence — use or threat of force"],
+  ])("tells a Criminal Code card's %s from the Charter's", async (cited, title) => {
+    globalThis.fetch = vi.fn();
+    const asked = citationToCheck("criminal_code", cited);
+    const res = createRes();
+    await handler(createReq({ body: { citations: [asked] } }), res);
+
+    const number = cited.match(/\d+/)[0];
+    expect(res.body[asked]).toMatchObject({
+      status: "verified",
+      title,
+      url: expect.stringMatching(new RegExp(`/c-46/section-${number}\\.html$`, "i")),
+    });
+  });
+
+  it("links to the Criminal Code when it has no such low section", async () => {
+    globalThis.fetch = vi.fn();
+    const res = createRes();
+    await handler(
+      createReq({ body: { citations: ["Criminal Code s. 8.5"] } }),
+      res,
+    );
+    expect(res.body["Criminal Code s. 8.5"]).toMatchObject({
+      status: "unverified",
+      url: "https://laws-lois.justice.gc.ca/eng/acts/c-46/section-8.5.html",
+    });
+  });
+
   it("verifies CDSA and YCJA schedules and rejects repealed ones", async () => {
     globalThis.fetch = vi.fn();
     const req = createReq({
