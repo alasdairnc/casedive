@@ -8,7 +8,7 @@ import SearchArea from "./components/SearchArea.jsx";
 import StagedLoading from "./components/StagedLoading.jsx";
 import Results from "./components/Results.jsx";
 import SearchSummaryBar from "./components/SearchSummaryBar.jsx";
-import ChargedHelp from "./components/ChargedHelp.jsx";
+import ChargedHelp, { CHARGED_HEADING_ID } from "./components/ChargedHelp.jsx";
 import ErrorMessage from "./components/ErrorMessage.jsx";
 import Button from "./components/ui/Button.jsx";
 import { MAX_CASE_LAW_REPORT_SCENARIO_SNIPPET_LENGTH } from "./lib/caseLawReportReasons.js";
@@ -101,6 +101,14 @@ const contentColumn = {
   paddingRight: PAGE_GUTTER,
 };
 
+// A plain #link would stay in the address bar after a search, and in any link
+// someone copies from there.
+function goToChargedHelp() {
+  const heading = document.getElementById(CHARGED_HEADING_ID);
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+}
+
 // Landing headline above the search box. Hidden once there's a result.
 function Hero({ t }) {
   return (
@@ -143,7 +151,7 @@ function Hero({ t }) {
       <Button
         variant="link"
         size="sm"
-        href="#cd-charged-heading"
+        onClick={goToChargedHelp}
         style={{ marginTop: 8, fontSize: 14, minHeight: 36 }}
       >
         Arrested or charged? Start here
