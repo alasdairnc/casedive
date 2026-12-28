@@ -8,6 +8,7 @@ import Button from "./ui/Button.jsx";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
 import { keepPlace, scrollBehavior } from "../lib/scroll.js";
+import { orderedSections } from "../lib/resultSections.js";
 import { jsonHeaders } from "../lib/apiHeaders.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
 import { flushSync } from "react-dom";
@@ -257,14 +258,6 @@ const CASE_LAW_EMPTY_SOURCES = new Set([
   "case_finder",
 ]);
 
-const SECTIONS = [
-  { key: "criminal_code", label: "Criminal Code" },
-  // Next to the Criminal Code because it holds offences too: the CDSA and YCJA.
-  { key: "civil_law", label: "Other Statutes" },
-  { key: "case_law", label: "Case Law" },
-  { key: "charter", label: "Charter Rights" },
-];
-
 // `pending` means the answer is still being written: `data` holds the sections
 // that have arrived, and the checked case law comes last.
 export default function Results({
@@ -346,7 +339,8 @@ export default function Results({
     : null;
 
   const retrievalStats = caseLawMeta?.retrieval;
-  const showRetrievalStats = retrievalStats && retrievalStats.candidateCount > 0;
+  const showRetrievalStats =
+    retrievalStats && retrievalStats.candidateCount > 0;
   const analysisRequestId = data?.meta?.requestId || null;
 
   // Check this result's citations. A newer result cancels the check for the
@@ -639,7 +633,8 @@ export default function Results({
       return {
         key,
         // The same words as the heading it jumps to, when there is only one.
-        label: Object.keys(groups).length === 1 ? Object.keys(groups)[0] : label,
+        label:
+          Object.keys(groups).length === 1 ? Object.keys(groups)[0] : label,
         count: items.length,
         node: Object.entries(groups).map(([groupName, groupItems], idx) => (
           <div key={`${key}-${idx}`}>
@@ -694,9 +689,9 @@ export default function Results({
     };
   };
 
-  const sections = SECTIONS.map(({ key, label }) =>
-    buildSection(key, label),
-  ).filter(Boolean);
+  const sections = orderedSections(data)
+    .map(({ key, label }) => buildSection(key, label))
+    .filter(Boolean);
 
   // Jump-link targets, in page order.
   const jumpLinks = sections.map(({ key, label, count }) => ({
