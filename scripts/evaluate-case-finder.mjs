@@ -51,6 +51,7 @@ process.env.CASE_FINDER = "on";
 const { __testables } = await import("../api/analyze.js");
 const { fetchCase } = await import("../api/_a2aj.js");
 const { findCases, pickFromCorpus, readDecision } = await import("../api/_caseFinder.js");
+const { MASTER_CASE_LAW_DB } = await import("../src/lib/caselaw/index.js");
 const { normalizeFilters } = await import("../api/_filters.js");
 const { runCaseLawRetrieval } = await import("../api/_retrievalOrchestrator.js");
 const { classifyScenario } = await import("./_retrievalGoldEval.js");
@@ -227,9 +228,11 @@ async function runOne(item) {
   };
 }
 
-// Results made by different code or on a different route don't mix.
+// Results made by different code, a different curated list or on a different
+// route don't mix.
 const version = createHash("sha256")
   .update(via)
+  .update(JSON.stringify(MASTER_CASE_LAW_DB))
   .update(
     ["api/_caseFinder.js", "api/_a2aj.js", "api/_constants.js", "src/lib/prompts.js"]
       .map((f) => fs.readFileSync(path.join(root, f), "utf8"))

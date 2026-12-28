@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildOpenSearchQuery,
   searchOpenCaseLaw,
 } from "../../api/_openCaseSearch.js";
 import { retrieveVerifiedCaseLaw } from "../../api/_caseLawRetrieval.js";
+import { MASTER_CASE_LAW_DB } from "../../src/lib/caselaw/index.js";
 
 const originalFetch = globalThis.fetch;
 const originalFlag = process.env.OPEN_CASE_SEARCH;
@@ -137,6 +138,17 @@ describe("searchOpenCaseLaw", () => {
 });
 
 describe("retrieveVerifiedCaseLaw with OPEN_CASE_SEARCH", () => {
+  // The curated list holds Smith v. Jones now. These tests are about a scenario
+  // it has no case for, so it is taken out while they run.
+  const curated = [...MASTER_CASE_LAW_DB];
+  beforeEach(() => {
+    const others = curated.filter((c) => c.citation !== "[1999] 1 SCR 455");
+    MASTER_CASE_LAW_DB.splice(0, Infinity, ...others);
+  });
+  afterEach(() => {
+    MASTER_CASE_LAW_DB.splice(0, Infinity, ...curated);
+  });
+
   const run = () =>
     retrieveVerifiedCaseLaw({
       apiKey: "test-key",
