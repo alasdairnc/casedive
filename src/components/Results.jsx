@@ -174,8 +174,8 @@ function ResultsSidebar({ t, jumpLinks, exportButton, children }) {
         overscrollBehavior: "contain",
         margin: "32px 0 0 -4px",
         padding: "0 4px 16px",
-        scrollbarWidth: "thin",
-        scrollbarColor: `${t.border} transparent`,
+        // It still scrolls. The bar read as a stray line down the page.
+        scrollbarWidth: "none",
       }}
     >
       <div

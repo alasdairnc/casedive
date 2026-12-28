@@ -98,3 +98,20 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   imported by a node-env CI test)
 - Colour tokens defined in `src/lib/themes.js`; font tokens in `src/index.css` `:root`
 - `ThemeContext.jsx` provides theme to all components
+
+## Looking at the UI
+
+- `npm run shots` takes pictures of the main screens. It needs no keys. Use it for any
+  visible change.
+- `npm run shots -- --panel` takes every screen the persona reviewers look at (lawyer,
+  student, accused, layperson, newcomer, designer). The answer in them is a hand-written
+  sample, so it can't show problems with what the AI writes.
+- `npm run real-answers` saves real answers to three fixed scenarios (`car-search`,
+  `assault`, `robbery`) in `tmp/real-answers/`. It runs the site's own code on the
+  owner's Claude plan, not the API key, and reuses an answer until that code changes.
+  Never in CI.
+- `npm run shots -- --panel --answer assault` shows a saved real answer instead of the
+  sample. `00-answer.txt` beside the pictures says which one they show.
+
+The panel is for a big visible change to a main screen or a change to
+`src/lib/prompts.js`, not for every PR.

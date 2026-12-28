@@ -130,6 +130,15 @@ describe("case-summary handler", () => {
     globalThis.fetch = originalFetch;
   });
 
+  it.each([null, [], "text"])("returns 400 for a JSON body of %j", async (body) => {
+    const res = createRes();
+
+    await handler(createReq({ body }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ error: "Request body must be a JSON object" });
+  });
+
   it("answers the CORS preflight before any other work", async () => {
     const res = await run({ method: "OPTIONS" });
 
