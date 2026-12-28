@@ -23,7 +23,7 @@ the site and charging for it come later.
      then reads all 32 against the judgments and lists every problem found.
    - The owner spot-checks a sample. Nothing ships before that.
    - The finder picks from this list too, so rerun its evaluation before merging.
-3. **Then the 19 known search failures**, if they still matter. They test the
+3. **Then the 18 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
    fails. See `docs/session-failure-evals.md`.
 
