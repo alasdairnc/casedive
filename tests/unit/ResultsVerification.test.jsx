@@ -127,3 +127,40 @@ describe("Results cases CanLII has no record of", () => {
     expect(screen.getAllByText(MISSING).length).toBeGreaterThan(0);
   });
 });
+
+// The green line counted every case on our own list as verified on CanLII.
+describe("Results count of cases verified on CanLII", () => {
+  // api/_caseFinder.js marks cases from our curated list this way.
+  const curated = (citation) => ({
+    ...resultFor(citation).case_law[0],
+    verificationStatus: "verified",
+  });
+
+  it("doesn't count a listed case that CanLII didn't confirm", async () => {
+    const calls = mockVerify();
+    const data = resultFor(FIRST);
+    data.case_law = [curated(FIRST), curated(SECOND)];
+    render(view(data));
+    await calls[0].answer({
+      ...verified(SECOND),
+      [FIRST]: { status: "unverified" },
+    });
+
+    expect(screen.getAllByText(FIRST).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/\d of \d citations? verified on CanLII/),
+    ).toBeNull();
+  });
+
+  it("shows the count when CanLII confirmed every case", async () => {
+    const calls = mockVerify();
+    const data = resultFor(FIRST);
+    data.case_law = [curated(FIRST), curated(SECOND)];
+    render(view(data));
+    await calls[0].answer({ ...verified(FIRST), ...verified(SECOND) });
+
+    expect(
+      screen.getByText("2 of 2 citations verified on CanLII"),
+    ).toBeTruthy();
+  });
+});
