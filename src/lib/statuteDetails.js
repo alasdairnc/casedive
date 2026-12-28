@@ -79,12 +79,27 @@ const ACT_CITATIONS = {
   YCJA: "Youth Criminal Justice Act, SC 2002, c 1",
 };
 
+// The model writes the same Act as "CDSA s. 5(2)" or in full, with or without
+// its source: "Controlled Drugs and Substances Act, SC 1996, c 19, s. 5(2)".
+const ACT_NAMES = [
+  [
+    "CDSA",
+    /^(?:CDSA|Controlled Drugs and Substances Act)(?:\s*\(CDSA\))?(?:,\s*S\.?C\.?\s*1996,\s*c\.?\s*19)?,?\s+/i,
+  ],
+  [
+    "YCJA",
+    /^(?:YCJA|Youth Criminal Justice Act)(?:\s*\(YCJA\))?(?:,\s*S\.?C\.?\s*2002,\s*c\.?\s*1)?,?\s+/i,
+  ],
+];
+
 export function statuteCitationText(citation, type) {
-  const match = String(citation || "")
-    .trim()
-    .match(/^(?:(CDSA|YCJA)\s+)?s\.\s*(\d[\d.]*(?:\(\w[\w.]*\))*)$/);
+  const cite = String(citation || "").trim();
+  const [act, name] = ACT_NAMES.find(([, pattern]) => pattern.test(cite)) || [];
+  const match = (name ? cite.replace(name, "") : cite).match(
+    /^s\.?\s*(\d[\d.]*(?:\(\w[\w.]*\))*)$/,
+  );
   if (!match) return "";
-  const [, act, section] = match;
+  const [, section] = match;
   if (type === "charter" && !act) {
     return `Canadian Charter of Rights and Freedoms, s ${section}, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11`;
   }
