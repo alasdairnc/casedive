@@ -19,6 +19,7 @@ import {
 } from "./_logging.js";
 import { API_REDIS_TIMEOUT_MS } from "./_constants.js";
 import { withRedisTimeout } from "./_redisTimeout.js";
+import { orderedSections } from "../src/lib/resultSections.js";
 
 const ACCENT = "#d4a040";
 const TEXT = "#2c2825";
@@ -52,13 +53,6 @@ const MAX_SUMMARY_LEN = 5_000;
 const MAX_ANALYSIS_LEN = 10_000;
 const MAX_ARRAY_ITEMS = 20;
 const MAX_CASE_LAW_ITEMS = 10;
-
-const SECTIONS = [
-  { key: "criminal_code", label: "Criminal Code" },
-  { key: "case_law", label: "Case Law" },
-  { key: "civil_law", label: "Other Statutes" },
-  { key: "charter", label: "Charter Rights" },
-];
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -268,7 +262,7 @@ export default async function handler(req, res) {
   // ── Law Sections ───────────────────────────────────────────────────────────
   const sectionData = { criminal_code, case_law, civil_law, charter };
 
-  for (const { key, label } of SECTIONS) {
+  for (const { key, label } of orderedSections(sectionData)) {
     const items = sectionData[key];
     if (!Array.isArray(items) || items.length === 0) continue;
 

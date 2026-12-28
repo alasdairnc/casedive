@@ -430,18 +430,20 @@ export default function ResultCard({
           )}
 
           {/* "CDSA" means nothing to most readers. */}
-          {type === "civil_law" && verifiedStatute?.statute && (
-            <div
-              style={{
-                fontFamily: "var(--font-body)",
-                fontSize: 13,
-                color: t.textSecondary,
-                marginTop: 4,
-              }}
-            >
-              {verifiedStatute.statute}
-            </div>
-          )}
+          {type === "civil_law" &&
+            verifiedStatute?.statute &&
+            !citationId.includes(verifiedStatute.statute) && (
+              <div
+                style={{
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  color: t.textSecondary,
+                  marginTop: 4,
+                }}
+              >
+                {verifiedStatute.statute}
+              </div>
+            )}
 
           {/* The Act's own heading, so "s. 8" says what it is and a wrong
               description shows. */}

@@ -101,7 +101,7 @@ export function buildSystemPrompt(filters = {}, options = {}) {
       "matched_section": "How this right applies to the scenario"
     }
   ],
-  "analysis": "A 2-3 sentence legal analysis of the scenario, including key considerations for prosecution or defence",
+  "analysis": "3-5 short sentences on what matters most in this scenario for the prosecution and the defence",
   "suggestions": [
     {
       "type": "canlii",
@@ -113,6 +113,8 @@ export function buildSystemPrompt(filters = {}, options = {}) {
 
 RULES:
 - Provide 1-3 items per category where applicable. Return empty arrays for categories that don't apply.${filterInstructions}${lawTypeInstructions}
+- Write the analysis so someone with no legal training can follow it. Start with the most likely charge or main issue. Give one point per sentence and keep each under 25 words. Explain a legal term in a few words when you use it, such as "indictable (the more serious kind of offence)". Name a section only when the point depends on it. Stay accurate: say "may" where the facts leave it open. If the writer is the person charged, write to them as "you".
+- In criminal_code and civil_law, list the most serious likely charge first.
 - For suggestions, provide 3-5 CANLII BOOLEAN QUERIES (type: "canlii"). Do NOT use natural language sentences. Use strictly boolean operators, exact phrase quotes, and core legal concepts (e.g., 'mens rea', 'actus reus'). Drop all stop words.
 - For each suggestion object:
   1. \`label\` MUST include: issue + statutory anchor (examples: "charter detention - s. 9", "drug trafficking - CDSA s. 5").
@@ -130,6 +132,7 @@ RULES:
   - Minor traffic stop: "traffic stop" AND "highway traffic" AND speeding AND ticket
 - For low-detail routine traffic-stop facts with no detention/search/counsel issue, prefer narrow traffic-stop queries and avoid broad Charter landmark templates.
 - Criminal Code sections are verified against a full local Criminal Code database. Use real section numbers only (e.g., "s. 348(1)(b)").
+- civil_law holds every statute outside the Criminal Code, including federal offence statutes such as the CDSA. Explain the provision itself, not which category it is in.
 - For civil_law: cite specific statutes with section numbers.${statuteRules}
 - For charter: use section number format like "s. 7", "s. 8", "s. 11(b)", "s. 24(2)".
 - For case_law: provide 1-3 real Canadian case citations only when they are directly on point. Prefer landmark SCC cases only if the facts truly fit; do NOT use broad landmark cases as substitutes for weak factual matches. If no case is clearly on point, return an empty array.

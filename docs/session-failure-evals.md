@@ -50,21 +50,20 @@ npm run eval:retrieval-gold                         # prints "Session failures" 
 npx vitest run tests/unit/retrievalSession.test.js  # the pass or fail version, part of check.sh
 ```
 
-**Today: 9 of 28 pass and 19 are known failures.** It started at 8. This is the corpus half only. The live site also uses cases the model suggests, so some of these may work there. Finding out means recording the 28 scenarios, which spends tokens.
+**Today: 10 of 28 pass and 18 are known failures.** It started at 8. This is the corpus half only. The live site also uses cases the model suggests, so some of these may work there. Finding out means recording the 28 scenarios, which spends tokens.
 
-They are also in the [case finder](case-finder.md) evaluation. With `CASE_FINDER` on, these rules pick the cases only when the finder fails, so run that before spending time on the 19.
+They are also in the [case finder](case-finder.md) evaluation. With `CASE_FINDER` on, these rules pick the cases only when the finder fails, so run that before spending time on the 18.
 
-Where the 19 go wrong:
+Where the 18 go wrong:
 
 - **10: the matcher never proposes the right case.** Most have no legal keyword in them ("held up a gas station", "sit in the back of their cruiser").
 - **5: an off-topic case is shown**, for example a criminal harassment case for a workplace complaint.
 - **2: the right case is found, then dropped** (Jordan on a theft charge, Martineau on a murder charge).
 - **1: the scope gate blocks everything** because the scenario says "coworker".
-- **1: the case is not in the corpus.**
 
 Each case in `tests/unit/retrievalSessionSet.js` that fails today has `knownFailure: { verdict, why }`. The test fails if an unmarked case breaks, if a marked one starts passing (remove the mark), or if it fails in a new way.
 
-Don't edit a scenario or a label to get a pass. Every citation is already in the repo: in the corpus, or in `tests/unit/caseFinderSet.js` for the one case CaseDive doesn't hold.
+Don't edit a scenario or a label to get a pass. Every citation is already in the corpus. A fitting case it doesn't hold goes in `outsideCorpus`, and has to be in `tests/unit/caseFinderSet.js` too.
 
 ## Workflow eval
 
