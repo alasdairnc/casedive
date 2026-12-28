@@ -58,7 +58,7 @@ const set = async (file, name) => (await import(`../tests/unit/${file}.js`))[nam
 
 // ── Scenarios ────────────────────────────────────────────────────────────────
 
-const { ACTOR_SET, DECOYS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await import(
+const { ACTOR_SET, DECOYS, FINDER_LABELS, OFF_TOPIC, OUTSIDE_LABELS, OUTSIDE_SET } = await import(
   "../tests/unit/caseFinderSet.js"
 );
 const failureSet = await set("retrievalFailureSet", "RETRIEVAL_FAILURE_SET");
@@ -74,7 +74,7 @@ const scenarios = [
   ...(await set("retrievalNearMissNegatives", "RETRIEVAL_NEAR_MISS_NEGATIVES")),
   ...(await set("retrievalNearMissNegatives2", "RETRIEVAL_NEAR_MISS_NEGATIVES_2")),
   ...failureSet.filter((s) => s.expectedResult === "zero_expected"),
-].map((s) => ({
+].map((s) => ({ ...s, ...FINDER_LABELS[s.id] })).map((s) => ({
   id: s.id,
   scenario: s.scenario,
   relevant: [...(s.relevant || []), ...(s.outsideCorpus || [])],
@@ -272,7 +272,13 @@ await Promise.all(
 
 // ── Report ───────────────────────────────────────────────────────────────────
 
-const done = wanted.filter((s) => saved.results[s.id]).map((s) => ({ ...s, ...saved.results[s.id] }));
+// Scored again from the current labels, so a change to the answer key counts
+// for saved results too.
+const done = wanted.filter((s) => saved.results[s.id]).map((s) => {
+  const row = saved.results[s.id];
+  const { verdict, returned } = classifyScenario(s, row.shown);
+  return { ...s, ...row, verdict, shown: returned };
+});
 const withAnswer = done.filter((r) => r.relevant.length + r.acceptable.length > 0);
 const without = done.filter((r) => r.relevant.length + r.acceptable.length === 0);
 const count = (rows, ...verdicts) => rows.filter((r) => verdicts.includes(r.verdict)).length;

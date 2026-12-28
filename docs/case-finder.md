@@ -108,6 +108,23 @@ The 28 [session failures](session-failure-evals.md) were added on 25 December
 2026 and **haven't been run yet**. The word-matching rules pass 9 of them. The
 prompts were never adjusted on them, so they're the fairest test so far.
 
+**Changes to the key, 25 December 2026** (owner's decision). These cases were
+marked wrong, or not listed, because the shared key covers criminal law only. The
+finder isn't limited to criminal law, and they fit the questions:
+
+- Appealing a licensing tribunal's decision: *Baker* and *Vavilov* now count as
+  right, and *Housen* as acceptable.
+- Digital music royalties: *SOCAN v Entertainment Software Association* now
+  counts as right, and *Rogers v SOCAN* as acceptable.
+
+Both changes were made after runs showed these cases, so the two questions no
+longer test anything new. The word-matching rules keep the old labels.
+
+Every run up to that date was scored with the old labels, and those scores stand:
+the full run of 192 got 111 of 114 with 1 wrong case, which missed the target of
+0. The new labels would make it 113 of 116 with none wrong. That is worked out
+from the saved answers, not from a new run.
+
 ### Results, 24 December 2026
 
 The 164 scenarios there were then, on the subscription, with the BC and Yukon
