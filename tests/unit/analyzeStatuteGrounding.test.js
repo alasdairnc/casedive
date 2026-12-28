@@ -171,7 +171,7 @@ describe("STATUTE_GROUNDING off (default)", () => {
     const get = vi.fn().mockResolvedValue(null);
     mockRedis = { get, setex: vi.fn().mockResolvedValue("OK") };
     await run(YOUTH_DRUG);
-    expect(get.mock.calls[0][0]).toMatch(/^cache:analyze:v10:/);
+    expect(get.mock.calls[0][0]).toMatch(/^cache:analyze:v11:/);
   });
 });
 
@@ -270,6 +270,6 @@ describe("STATUTE_GROUNDING on", () => {
     const get = vi.fn().mockResolvedValue(null);
     mockRedis = { get, setex: vi.fn().mockResolvedValue("OK") };
     await run(YOUTH_DRUG);
-    expect(get.mock.calls[0][0]).toMatch(/^cache:analyze:v10g:/);
+    expect(get.mock.calls[0][0]).toMatch(/^cache:analyze:v11g:/);
   });
 });
