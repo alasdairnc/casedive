@@ -15,9 +15,11 @@ export function keepPlace(container, change) {
     change();
     return;
   }
+  // 1px of slack: a heading scrolled to the very top can sit at -0.4.
   const headings = [...container.querySelectorAll("h2, h3")];
   const anchor =
-    headings.find((h) => h.getBoundingClientRect().top >= 0) || headings.at(-1);
+    headings.find((h) => h.getBoundingClientRect().top >= -1) ||
+    headings.at(-1);
   const before = anchor?.getBoundingClientRect().top;
   change();
   if (!anchor?.isConnected) return;
