@@ -48,9 +48,9 @@
     "security:hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "@sentry/node": "^11.28.0",
-    "@sentry/react": "^11.28.0",
-    "@supabase/supabase-js": "^2.120.1",
+    "@sentry/node": "^11.29.0",
+    "@sentry/react": "^11.29.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@upstash/redis": "1.41.1",
     "@vercel/analytics": "^2.0.1",
     "pdfkit": "^0.21.0",
