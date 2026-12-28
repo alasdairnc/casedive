@@ -7,9 +7,11 @@
  *   npm run shots -- --only results   # one screen
  *   npm run shots -- --panel          # every state /ui-panel reviews, with a fuller answer;
  *                                     # tall pages come in parts, and each screen gets a .txt
+ *   npm run shots -- --panel --answer assault   # with a real answer from npm run real-answers
  *   npm run shots -- --out tmp/before # another folder
  *
- * Needs no API keys: /api/analyze and /api/verify are answered from the E2E fixture.
+ * Needs no API keys: /api/analyze and /api/verify are answered from a hand-written
+ * sample, or from the saved answer. --panel writes which one to 00-answer.txt.
  * Uses this checkout's dev server if one is running, otherwise starts one and stops it after.
  * The port is 5173, or its own in a git worktree (see _browserEnv.mjs). E2E_PORT overrides it.
  * Also reports sideways scrolling, text under 12px and page errors. Those are hints:
@@ -22,6 +24,7 @@ import { chromium } from '@playwright/test';
 import { analyzeResponse } from '../tests/e2e/helpers/analyzeFixture.js';
 import { openNavMenuIfCollapsed } from '../tests/e2e/helpers/nav.js';
 import { chromiumFallback, devPort } from './_browserEnv.mjs';
+import { REAL_SCENARIOS, loadRealAnswer } from './_realAnswers.mjs';
 import {
   PANEL_ANALYZE,
   PANEL_CASE_SUMMARY,
@@ -40,6 +43,20 @@ const flag = (name, fallback) => {
 const outDir = flag('--out', 'tmp/shots');
 const only = flag('--only', '');
 const panel = args.includes('--panel');
+const answerId = args.includes('--answer') ? flag('--answer') : null;
+
+const stop = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+if (args.includes('--answer') && !(panel && REAL_SCENARIOS[answerId]))
+  stop(`Use --panel --answer with one of: ${Object.keys(REAL_SCENARIOS).join(', ')}`);
+const real = answerId && loadRealAnswer(answerId);
+if (answerId && !real)
+  stop(`No saved answer yet. Run: npm run real-answers -- --only ${answerId}`);
+
+// What the panel's results screens show.
+const SHOWN = real || { scenario: PANEL_SCENARIO, answer: PANEL_ANALYZE, verify: PANEL_VERIFY };
 
 const SIZES = {
   desktop: { width: 1440, height: 900 },
@@ -96,21 +113,28 @@ const SCREENS = {
   },
 };
 
-const search = async (page) => {
-  await page.getByTestId('scenario-input').fill(PANEL_SCENARIO);
+const search = (scenario) => async (page) => {
+  await page.getByTestId('scenario-input').fill(scenario);
   await page.getByTestId('research-submit').click();
 };
-const showResults = async (page) => {
-  await search(page);
+const show = (scenario, answer) => async (page) => {
+  await search(scenario)(page);
   await page.getByTestId('results-section').waitFor({ timeout: 10000 });
   // The analysis types itself out.
-  await page.getByText(PANEL_ANALYZE.analysis.slice(-40)).waitFor({ timeout: 15000 });
+  const end = answer.analysis.trim().split('\n').pop().slice(-40);
+  await page.getByText(end).first().waitFor({ timeout: 30000 });
+};
+const showResults = show(SHOWN.scenario, SHOWN.answer);
+
+const SAMPLE = {
+  analyze: (route) => route.fulfill({ status: 200, json: PANEL_ANALYZE }),
+  verify: PANEL_VERIFY,
 };
 
 // `analyze` replaces the normal answer; `overlay` screens are the size of the window.
 const PANEL_SCREENS = {
   '01-landing': { open: SCREENS.landing },
-  '02-loading': { open: search, analyze: () => new Promise(() => {}) },
+  '02-loading': { open: search(SHOWN.scenario), analyze: () => new Promise(() => {}) },
   '03-results': { open: showResults },
   // Where the page lands after a search. The full-page pictures can't show that it scrolls.
   '03-results-first-view': {
@@ -120,21 +144,25 @@ const PANEL_SCREENS = {
       await page.waitForTimeout(1000);
     },
   },
+  // 04 and 05 always use the sample: a real answer without its cases would be neither,
+  // and a real case summary would need another model call.
   '04-case-summary': {
+    ...SAMPLE,
     overlay: true,
     open: async (page) => {
-      await showResults(page);
+      await show(PANEL_SCENARIO, PANEL_ANALYZE)(page);
       await page.getByRole('heading', { name: 'R v Harrison' }).click();
       await page.getByText(PANEL_CASE_SUMMARY.held).waitFor();
     },
   },
   '05-no-cases': {
-    open: showResults,
+    ...SAMPLE,
+    open: show(PANEL_SCENARIO, PANEL_NO_CASES),
     analyze: (route) => route.fulfill({ status: 200, json: PANEL_NO_CASES }),
   },
   '06-rate-limited': {
     open: async (page) => {
-      await search(page);
+      await search(SHOWN.scenario)(page);
       await page.getByRole('alert').waitFor();
     },
     analyze: (route) =>
@@ -241,6 +269,22 @@ if (names.some((n) => !screens[n])) {
 }
 
 mkdirSync(outDir, { recursive: true });
+if (panel) {
+  const note = real
+    ? `REAL ANSWER: ${answerId}
+The 03 screens show what CaseDive's AI wrote for this scenario on ${real.date}, at commit ${real.commit}.
+Judge what the 03 screens say as well as how they look.
+The answers in 04-case-summary and 05-no-cases are a hand-written sample. Judge only how those look and read.
+CanLII couldn't be asked when these pictures were made. Ignore "Not confirmed" on the cases, and a count above them that disagrees with it.
+`
+    : `SAMPLE ANSWER
+A person wrote the results in these pictures. The site's AI didn't.
+Judge how they look and read. Don't report what the answer says, leaves out or gets wrong.
+`;
+  writeFileSync(join(outDir, '00-answer.txt'), note);
+  if (real?.stale)
+    console.log(`The code that writes answers has changed since this one was saved. Run: npm run real-answers -- --only ${answerId}`);
+}
 const server = await ensureServer();
 let browser;
 let failed = false;
@@ -261,8 +305,8 @@ try {
         body: JSON.stringify(body),
       });
     const screen = panel ? PANEL_SCREENS[name] : { open: SCREENS[name] };
-    await page.route('**/api/analyze', screen.analyze || json(panel ? PANEL_ANALYZE : ANALYZE));
-    await page.route('**/api/verify', json(panel ? PANEL_VERIFY : VERIFY));
+    await page.route('**/api/analyze', screen.analyze || json(panel ? SHOWN.answer : ANALYZE));
+    await page.route('**/api/verify', json(screen.verify || (panel ? SHOWN.verify : VERIFY)));
     await page.route('**/api/case-summary', json(PANEL_CASE_SUMMARY));
     let file = join(outDir, `${name}-${size}.png`);
     try {
