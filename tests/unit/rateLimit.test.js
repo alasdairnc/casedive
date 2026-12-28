@@ -200,6 +200,90 @@ describe("rate limiter", () => {
     ).toBe("104.23.243.4");
   });
 
+  describe("bucket keys", () => {
+    const EDGE = "2606:4700::6810:1";
+
+    // The key for a visitor, both direct and through a Cloudflare edge.
+    async function keysFor(address) {
+      resetRateLimitEnv();
+      const { getClientIp } = await loadRateLimitModule();
+      return [
+        getClientIp({
+          headers: { "x-vercel-forwarded-for": address },
+          socket: {},
+        }),
+        getClientIp({
+          headers: {
+            "x-vercel-forwarded-for": EDGE,
+            "cf-connecting-ip": address,
+          },
+          socket: {},
+        }),
+      ];
+    }
+
+    it.each([
+      "2001:db8:1:2::1",
+      "2001:db8:1:2:ffff:ffff:ffff:ffff",
+      "2001:0db8:0001:0002:0000:0000:0000:0001",
+      "2001:DB8:1:2::ABCD",
+      "2001:db8:1:2::1.2.3.4",
+    ])("puts %s in its /64 bucket", async (address) => {
+      expect(await keysFor(address)).toEqual([
+        "2001:db8:1:2::/64",
+        "2001:db8:1:2::/64",
+      ]);
+    });
+
+    it("keeps neighbouring /64 networks apart", async () => {
+      expect(await keysFor("2001:db8:1:3::1")).toEqual([
+        "2001:db8:1:3::/64",
+        "2001:db8:1:3::/64",
+      ]);
+    });
+
+    it.each([
+      "1.2.3.4",
+      "::ffff:1.2.3.4",
+      "::FFFF:102:304",
+      "0:0:0:0:0:ffff:1.2.3.4",
+    ])("keys %s as its IPv4 address", async (address) => {
+      expect(await keysFor(address)).toEqual(["1.2.3.4", "1.2.3.4"]);
+    });
+
+    it.each([
+      "999.1.1.1",
+      "::ffff:999.1.1.1",
+      "2001:db8::1::2",
+      "2001:db8:1:2",
+      "1:2:3:4:5:6:7:8:9",
+      "2001:db8::12345",
+      ":::",
+      "beef",
+      "user:123",
+    ])("treats %s as malformed", async (address) => {
+      // Through Cloudflare, a malformed visitor falls back to the edge address.
+      expect(await keysFor(address)).toEqual(["unknown", "2606:4700:0:0::/64"]);
+    });
+
+    it("shares one quota across a /64", async () => {
+      resetRateLimitEnv();
+      const { checkRateLimit, getClientIp } = await loadRateLimitModule();
+      const allowed = [];
+      for (let i = 1; i <= 6; i += 1) {
+        const key = getClientIp({
+          headers: {
+            "x-vercel-forwarded-for": EDGE,
+            "cf-connecting-ip": `2001:db8:1:2::${i}`,
+          },
+          socket: {},
+        });
+        allowed.push((await checkRateLimit(key, "analyze")).allowed);
+      }
+      expect(allowed).toEqual([true, true, true, true, true, false]);
+    });
+  });
+
   it("recognises Cloudflare edge addresses and nothing else", async () => {
     resetRateLimitEnv();
     const { isCloudflareIp } = await loadRateLimitModule();
@@ -209,6 +293,8 @@ describe("rate limiter", () => {
     expect(isCloudflareIp("172.72.0.0")).toBe(false);
     expect(isCloudflareIp("2a06:98c7:ffff::1")).toBe(true);
     expect(isCloudflareIp("2a06:98c8::1")).toBe(false);
+    expect(isCloudflareIp("::ffff:104.16.0.1")).toBe(true);
+    expect(isCloudflareIp("2606:4701::1")).toBe(false);
     expect(isCloudflareIp("8.8.8.8")).toBe(false);
     expect(isCloudflareIp("not-an-ip")).toBe(false);
   });
