@@ -571,6 +571,17 @@ describe("RAG poisoning — user scenario sanitization", () => {
 
 // ── 3. CanLII retrieval timeout ───────────────────────────────────────────────
 
+describe("malformed request bodies", () => {
+  it.each([null, [], "text"])("returns 400 for a JSON body of %j", async (body) => {
+    const res = createRes();
+
+    await handler(createReq({ body }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ error: "Request body must be a JSON object" });
+  });
+});
+
 describe("CanLII retrieval timeout", () => {
   it("returns 200 with empty case_law and reason=retrieval_timeout when retrieval exceeds budget", async () => {
     vi.useFakeTimers();
@@ -1616,7 +1627,7 @@ describe("analyze with the case finder", () => {
     expect(res.body.meta.case_law.source).toBe("case_finder");
     // Once before the model call, for reference context, and not after it.
     expect(mockRetrieveVerifiedCaseLaw).toHaveBeenCalledTimes(1);
-    expect(mockRedis.setex.mock.calls[0][0]).toMatch(/^cache:analyze:v7c:/);
+    expect(mockRedis.setex.mock.calls[0][0]).toMatch(/^cache:analyze:v8c:/);
   });
 
   it.each([

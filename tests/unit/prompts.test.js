@@ -168,3 +168,11 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("last 10 years");
   });
 });
+
+describe("assault sections", () => {
+  it("tells s. 267(b) and s. 268 apart", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toContain("s. 267(b) is assault causing bodily harm");
+    expect(prompt).toContain("s. 268(1) is aggravated assault");
+  });
+});

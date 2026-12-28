@@ -169,12 +169,25 @@ describe("export-pdf handler", () => {
     expect(res.headers["Content-Type"]).toBeUndefined();
   });
 
-  it("returns 400 when the body is missing", async () => {
+  it("returns 400 when the body is null", async () => {
     const res = await run({ body: null });
 
     expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({ error: "Request body is required" });
+    expect(res.body).toEqual({ error: "Request body must be a JSON object" });
   });
+
+  it.each(["criminal_code", "case_law", "civil_law", "charter"])(
+    "returns 400 for a malformed item in %s",
+    async (key) => {
+      const badItems = [null, "s. 322", 7, [], { citation: { toString: 1 } }];
+      for (const item of badItems) {
+        const res = await run({ body: { ...RESULTS, [key]: [item] } });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body).toEqual({ error: "Invalid item in results data" });
+      }
+    },
+  );
 
   it("returns 400 when there are no results to export", async () => {
     const res = await run({ body: { scenario: RESULTS.scenario } });

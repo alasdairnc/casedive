@@ -136,6 +136,7 @@ RULES:
   - Minor traffic stop: "traffic stop" AND "highway traffic" AND speeding AND ticket
 - For low-detail routine traffic-stop facts with no detention/search/counsel issue, prefer narrow traffic-stop queries and avoid broad Charter landmark templates.
 - Criminal Code sections are verified against a full local Criminal Code database. Use real section numbers only (e.g., "s. 348(1)(b)").
+- Assault offences are easy to mix up. s. 266 is assault with no bodily harm. s. 267(a) is assault with a weapon. s. 267(b) is assault causing bodily harm, such as a broken bone or a concussion. s. 267(c) is assault by choking. s. 268(1) is aggravated assault, only where the person was wounded, maimed or disfigured or their life was endangered. Never call s. 268 "assault causing bodily harm". Name the same sections in the analysis as in criminal_code.
 - civil_law holds every statute outside the Criminal Code, including federal offence statutes such as the CDSA. Explain the provision itself, not which category it is in.
 - For civil_law: cite specific statutes with section numbers.${statuteRules}
 - For charter: use section number format like "s. 7", "s. 8", "s. 11(b)", "s. 24(2)".

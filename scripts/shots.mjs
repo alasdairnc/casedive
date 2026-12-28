@@ -88,6 +88,7 @@ const VERIFY = {
     status: 'verified',
     url: 'https://laws-lois.justice.gc.ca/eng/acts/C-46/section-348.html',
     searchUrl: 'https://laws-lois.justice.gc.ca/eng/acts/C-46/section-348.html',
+    paragraphChecked: false,
   },
   'R v Briscoe, 2010 SCC 13': {
     status: 'unverified',

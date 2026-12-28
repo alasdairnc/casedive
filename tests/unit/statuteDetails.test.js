@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   caseCitationText,
+  citedParagraph,
   describeOffenceType,
   offenceDetails,
   sectionHeadingLabel,
@@ -53,6 +54,25 @@ describe("statute details on a result card", () => {
     ]);
     expect(JSON.stringify([type, penalties])).not.toMatch(/hybrid|summary/i);
     expect(offenceDetails()).toEqual({ type: "", penalties: [] });
+  });
+
+  it("reads the paragraph after a section number, and no other brackets", () => {
+    expect(citedParagraph("s. 267(b)")).toEqual({
+      section: "267",
+      paragraph: "(b)",
+    });
+    expect(citedParagraph("CDSA, s. 5 (3)(a.1)")).toEqual({
+      section: "5",
+      paragraph: "(3)(a.1)",
+    });
+    expect(citedParagraph("section 83.01(1)")?.section).toBe("83.01");
+    for (const citation of [
+      "s. 267",
+      "HRC (ON) s. 5",
+      "Youth Criminal Justice Act, SC 2002, c 1 (YCJA), s. 38",
+      undefined,
+    ])
+      expect(citedParagraph(citation)).toBeNull();
   });
 
   it("cites the Acts it knows and guesses at no others", () => {

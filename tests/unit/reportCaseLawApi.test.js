@@ -141,6 +141,15 @@ describe("report-case-law handler", () => {
     },
   );
 
+  it.each([null, [], "text"])("returns 400 for a JSON body of %j", async (body) => {
+    const res = createRes();
+
+    await handler(createReq({ body }), res);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ error: "Request body must be a JSON object" });
+  });
+
   it("still rejects a jurisdiction that is not in the dropdown", async () => {
     const body = makeBody();
     body.filters.jurisdiction = "Atlantis";

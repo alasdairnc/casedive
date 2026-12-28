@@ -136,6 +136,51 @@ describe("ResultCard badge for a citation that could not be confirmed", () => {
   });
 });
 
+describe("ResultCard badge for a section whose paragraph wasn't checked", () => {
+  const URL = "https://laws-lois.justice.gc.ca/eng/acts/c-46/section-267.html";
+  const NOTE = /we only check section numbers here/i;
+
+  function renderSection(verification, item = { citation: "s. 267(b)" }) {
+    render(
+      <ThemeProvider>
+        <ResultCard
+          item={{ summary: "Example summary.", ...item }}
+          type="criminal_code"
+          verification={{ status: "verified", url: URL, ...verification }}
+        />
+      </ThemeProvider>,
+    );
+    return screen.getByRole("link");
+  }
+
+  it("names the section it confirmed and says what the check leaves out", () => {
+    const link = renderSection({ paragraphChecked: false });
+
+    expect(link.textContent).toContain("Section 267 exists — read it on Justice Laws");
+    expect(link.getAttribute("href")).toBe(URL);
+    expect(screen.getByText(NOTE).textContent).toBe(
+      "We only check section numbers here, not the (b) in s. 267(b).",
+    );
+  });
+
+  it("names the paragraph too when that was checked", () => {
+    const link = renderSection(
+      { paragraphChecked: true },
+      { citation: "s. 24(2)" },
+    );
+
+    expect(link.textContent).toContain("Section 24(2) exists — read it on Justice Laws");
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it("keeps the plain label for a bookmark saved without paragraphChecked", () => {
+    const link = renderSection({});
+
+    expect(link.textContent).toContain("Section exists — read it on Justice Laws");
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
+
 describe("ResultCard official section title", () => {
   it("shows a verified statute section's official title", () => {
     render(

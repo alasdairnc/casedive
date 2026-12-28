@@ -570,10 +570,10 @@ export default function Results({
 
     if (key === "case_law" && Object.keys(verifications).length > 0) {
       items = rawItems.filter((item) => isCaseShown(item, verifications));
+      // Only what CanLII confirmed. An item's own "verified" can just mean it is
+      // on our curated list.
       const verified = rawItems.filter(
-        (item) =>
-          item.verificationStatus === "verified" ||
-          verifications[item.citation]?.status === "verified",
+        (item) => verifications[item.citation]?.status === "verified",
       ).length;
       const removed = rawItems.length - items.length;
       if (removed > 0) {
