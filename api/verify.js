@@ -49,7 +49,8 @@ const CIVIL_LAW_PATTERN =
 // Explicit Criminal Code check
 const EXPLICIT_CC_PATTERN = /\b(criminal\s+code|CC)\b/i;
 
-// Enforce the length limit and strip non-printable characters.
+// Enforce the length limit, strip non-printable characters and repair broken
+// Unicode, which encodeURIComponent throws on (the slice can cut an emoji in two).
 function cleanCitation(raw) {
   return (
     raw
@@ -57,6 +58,7 @@ function cleanCitation(raw) {
       // eslint-disable-next-line no-control-regex -- stripping control chars is the point
       .replace(/[\x00-\x1F\x7F]/g, "")
       .trim()
+      .toWellFormed()
   );
 }
 
@@ -154,9 +156,11 @@ export default async function handler(req, res) {
   const CONCURRENCY = 3;
   const processCitation = async (rawCitation) => {
     if (!rawCitation || typeof rawCitation !== "string") {
-      results[rawCitation] = {
+      // Not always a string, and an object's own toString can throw.
+      const label = rawCitation === "" ? "" : JSON.stringify(rawCitation);
+      results[label] = {
         status: "unparseable",
-        searchUrl: buildSearchUrl(rawCitation || ""),
+        searchUrl: buildSearchUrl(""),
       };
       return;
     }

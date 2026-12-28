@@ -4,6 +4,7 @@
 import {
   applyStandardApiHeaders,
   handleOptionsAndMethod,
+  isPlainObject,
   respondRateLimit,
   validateJsonRequest,
 } from "./_apiCommon.js";
@@ -99,9 +100,23 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "Account sync is not available" });
   }
 
+  // POST — validate the JSON body before reading anything from it
+  if (
+    req.method === "POST" &&
+    !validateJsonRequest(req, res, {
+      requestId: "",
+      endpoint: "user-data",
+      maxBytes: 500_000,
+      logValidationError,
+    })
+  ) {
+    return;
+  }
+
   // Type validation — prefer query param, fall back to body (POST sends type in body)
-  const type = req.query?.type ?? req.body?.type;
-  if (!TABLE[type]) {
+  const type =
+    req.query?.type ?? (req.method === "POST" ? req.body.type : undefined);
+  if (typeof type !== "string" || !Object.hasOwn(TABLE, type)) {
     return res.status(400).json({
       error: "Invalid type. Must be one of: bookmarks, history, scenarios",
     });
@@ -130,19 +145,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ [type]: data ?? [] });
   }
 
-  // POST — validate JSON body
-  if (
-    !validateJsonRequest(req, res, {
-      requestId: "",
-      endpoint: "user-data",
-      maxBytes: 500_000,
-      logValidationError,
-    })
-  ) {
-    return;
-  }
-
-  const { data: items } = req.body ?? {};
+  const { data: items } = req.body;
   if (!Array.isArray(items)) {
     return res.status(400).json({ error: "data must be an array" });
   }
@@ -150,6 +153,9 @@ export default async function handler(req, res) {
     return res
       .status(400)
       .json({ error: `Maximum ${maxItems} items allowed for ${type}` });
+  }
+  if (!items.every(isPlainObject)) {
+    return res.status(400).json({ error: "Each data item must be an object" });
   }
 
   // Build rows from an explicit field allowlist — never spread client data
