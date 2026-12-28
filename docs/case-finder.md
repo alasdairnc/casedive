@@ -158,7 +158,9 @@ courts still in. No right answer in the key is from those courts:
 ### Results with BC and Yukon out
 
 Both runs were on the subscription, on the finder code in `main` at 6104456.
-Each question was run once. No prompt, label or pass mark was changed after.
+Each question was run once. No prompt or pass mark was changed after. Two labels
+were, on 25 December (see "Changes to the key" above). These are the scores with
+the old ones.
 
 | Check | Target | 28 session failures | All 192 | 20 fresh questions |
 | --- | --- | --- | --- | --- |
@@ -181,7 +183,8 @@ bar for the 28 was 15 of 17. The three misses:
 
 The owner left the first two to Claude, which counted them as misses: changing
 the key after seeing the answers would have made a pass out of a fail. The one
-wrong scenario is the tribunal question described above.
+wrong scenario is the tribunal question, which the new labels count as right. The
+14 of 17 is the same either way.
 
 **The 20 fresh questions passed** (run 27 December 2026). They are in
 `tests/unit/caseFinderFreshSet.js`: 14 with an answer and 6 that should show
@@ -218,10 +221,15 @@ From their summaries, not the decisions, the weakest are:
   undo, remove it and redeploy. The two modes have separate caches.
 
 **Live on casedive.ca since 27 December 2026.** The owner launched it with boxes
-still open above: "it's good enough, we'll keep improving". They believe the
-spend limit is set, but it hasn't been confirmed. They ran two searches on the
-live site: someone let go after twelve years got a case, and a stolen bike got
-none, both as intended. Left to do:
+still open above: "it's good enough, we'll keep improving". They ran two searches
+on the live site: someone let go after twelve years got a case, and a stolen bike
+got none, both as intended.
+
+There is no confirmed spend limit. The owner says auto reload is off, so spending
+stops when the prepaid credit runs out. Searches then fail for everyone until
+more is added.
+
+Left to do:
 
 - Read the cases that aren't in the key.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
