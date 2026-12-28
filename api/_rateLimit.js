@@ -128,9 +128,14 @@ export async function checkRateLimit(ip, endpoint, options = {}) {
         return markBackendUnavailable(maxRequests);
       }
     }
+  } else if (!shouldAllowInMemoryFallback()) {
+    // Each serverless instance has its own memory, so counting there would not
+    // hold the limit in production.
+    console.error("Redis rate limit check failed: Redis is not configured");
+    return markBackendUnavailable(maxRequests);
   }
 
-  // Fallback: in-memory store (development or Redis unavailable)
+  // Fallback: in-memory store (never production, unless opted in)
   const currentCount = updateInMemoryCounter(key, bucketId);
 
   // Prune old entries to avoid unbounded memory growth

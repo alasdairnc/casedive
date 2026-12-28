@@ -87,6 +87,44 @@ describe("rate limiter", () => {
     expect(result.retryAfterSeconds).toBe(60);
   });
 
+  it("fails closed in production when Redis is not configured", async () => {
+    resetRateLimitEnv();
+    process.env.VERCEL_ENV = "production";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { checkRateLimit, redis } = await loadRateLimitModule();
+    const result = await checkRateLimit("1.2.3.4", "analyze");
+
+    expect(redis).toBeNull();
+    expect(result).toMatchObject({
+      allowed: false,
+      reason: "backend_unavailable",
+      retryAfterSeconds: 60,
+    });
+  });
+
+  it.each([
+    ["a preview deployment", { VERCEL_ENV: "preview" }],
+    ["local dev", {}],
+    [
+      "production with the opt-in",
+      {
+        VERCEL_ENV: "production",
+        ALLOW_IN_MEMORY_RATE_LIMIT_FALLBACK: "1",
+      },
+    ],
+  ])("counts in memory without Redis in %s", async (_label, env) => {
+    resetRateLimitEnv();
+    Object.assign(process.env, env);
+
+    const { checkRateLimit } = await loadRateLimitModule();
+
+    expect(await checkRateLimit("1.2.3.4", "analyze")).toMatchObject({
+      allowed: true,
+      remaining: 4,
+    });
+  });
+
   it("falls back to in-memory counters in development", async () => {
     resetRateLimitEnv();
     process.env.VERCEL_ENV = "development";
