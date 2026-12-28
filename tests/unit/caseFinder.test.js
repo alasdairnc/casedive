@@ -373,6 +373,18 @@ describe("findCases", () => {
       expect(sent.a2aj).toEqual([]);
     });
 
+    // R v Marakah is about police reading texts. It was shown when a school did.
+    it("drops a police case when it wasn't police who acted", async () => {
+      const marakah = onList("2017 SCC 59");
+      const shown = async (police) => {
+        claude = () => ({ applies: [1, 2], police });
+        return citations(await find([], marakah, cador));
+      };
+      expect(await shown(false)).toEqual([cador.citation]);
+      expect(await shown(true)).toEqual([marakah.citation, cador.citation]);
+      expect(await shown(undefined)).toEqual([marakah.citation, cador.citation]);
+    });
+
     it("isn't asked when every one was picked, or the picks fill the page", async () => {
       await find([jobidon], jobidon);
       await find([jobidon, cador, MASTER_CASE_LAW_DB[0]], mccraw);

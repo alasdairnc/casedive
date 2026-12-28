@@ -4,9 +4,9 @@ The explorer (`src/lib/cdsaData.js`, `ycjaData.js`) and `api/verify.js` already
 cover every section and schedule of both Acts, independently verified. This is
 the analysis side: getting `/api/analyze` to cite them, correctly.
 
-**Status: built, default off.** Nothing changes for users until
-`STATUTE_GROUNDING=on` is set in Vercel. That is the owner's call after the live
-eval below has been run and read.
+**Status: on at casedive.ca**, confirmed with a live search on 28 December 2026.
+The code's default is still off: `STATUTE_GROUNDING=on` in Vercel turns it on, and
+removing it and redeploying turns it off.
 
 ## What it does when on (`api/_statuteGrounding.js`)
 
