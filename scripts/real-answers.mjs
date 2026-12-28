@@ -16,6 +16,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { citationToCheck } from "../src/lib/statuteDetails.js";
 import { askClaudePlan, requireClaudePlan } from "./_claudePlan.mjs";
 import {
   REAL_SCENARIOS,
@@ -112,8 +113,12 @@ async function writeAnswer(scenario) {
 
 /** The same list the results page sends: the first 10 different citations. */
 function citationsOf(answer) {
-  const items = ["criminal_code", "case_law", "civil_law", "charter"].flatMap((key) => answer[key] || []);
-  return [...new Set(items.map((item) => item.citation).filter(Boolean))].slice(0, 10);
+  const asked = ["criminal_code", "case_law", "civil_law", "charter"].flatMap((key) =>
+    (answer[key] || [])
+      .filter((item) => item.citation)
+      .map((item) => citationToCheck(key, item.citation)),
+  );
+  return [...new Set(asked)].slice(0, 10);
 }
 
 const isCurrent = (id) => !args.includes("--fresh") && loadRealAnswer(id)?.stale === false;

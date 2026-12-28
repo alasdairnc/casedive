@@ -12,7 +12,7 @@ import {
   caseCitationText,
   citedParagraph,
   offenceDetails,
-  sectionHeadingLabel,
+  sectionHeading,
   statuteCitationText,
 } from "../lib/statuteDetails.js";
 import { RADIUS } from "../lib/ui.js";
@@ -305,6 +305,7 @@ export default function ResultCard({
   );
   const clickable = type === "case_law" && typeof onCardClick === "function";
   const citationId = item.citation || item.section || "";
+  const heading = sectionHeading(citationId, type, verifiedStatute?.title);
   const bookmarked = isBookmarked ? isBookmarked(citationId) : false;
   const reportable =
     type === "case_law" &&
@@ -561,8 +562,8 @@ export default function ResultCard({
                 marginTop: 4,
               }}
             >
-              {sectionHeadingLabel(citationId, type)}
-              <span>{verifiedStatute.title}</span>
+              {heading.label}
+              <span>{heading.title}</span>
             </div>
           )}
 

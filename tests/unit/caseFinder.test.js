@@ -256,6 +256,19 @@ describe("pickFromCorpus", () => {
     expect(await why(`${story}. ${help}`)).toContain("excluded");
   });
 
+  it("drops a reason that says police acted when our entry doesn't", async () => {
+    const hunter = MASTER_CASE_LAW_DB.find((c) => /Hunter/.test(c.title));
+    const why = async (who) => {
+      claude = (body) =>
+        explains(body)
+          ? { text: `1. This case was about ${who} searching offices. It may help show when police need a warrant.` }
+          : { corpus_cases: [nameOf(hunter)] };
+      return (await pickFromCorpus(base())).why.get(hunter);
+    };
+    expect(await why("police")).toBe("");
+    expect(await why("government investigators")).toContain("investigators");
+  });
+
   it("keeps the picks when explaining them fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     claude = (body) =>
