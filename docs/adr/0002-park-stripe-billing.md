@@ -56,10 +56,10 @@ dependency.
 - `api/` went from 12 functions to 10.
 - There is no longer any way to subscribe.
 - Four `STRIPE_*` variables are still set in Vercel with nothing reading
-  them (ROADMAP, owner-only item 2).
+  them (ROADMAP, "Owner only").
 - Reviving billing means restoring the files from the commit before
   `chore(billing): park`, running `npm i stripe`, building the UI, and
-  clearing the legal gate first (ROADMAP, Product item 3). The webhook must
+  clearing the legal gate first (ROADMAP, "Later"). The webhook must
   stay a Web-standard `POST(request)` handler.
 
 ## Action items
