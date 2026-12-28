@@ -37,6 +37,14 @@ export function handleOptionsAndMethod(req, res, method) {
   return false;
 }
 
+export function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Check the content type (415), size (413) and shape (400) of a JSON request.
+ * After it returns true, req.body is an object, never null or a list.
+ */
 export function validateJsonRequest(
   req,
   res,
@@ -54,10 +62,20 @@ export function validateJsonRequest(
     return false;
   }
 
-  const bodySize =
-    typeof req.body === "string"
-      ? Buffer.byteLength(req.body)
-      : Buffer.byteLength(JSON.stringify(req.body ?? ""));
+  // Vercel parses req.body when it is first read and throws on invalid JSON;
+  // JSON.stringify can throw on extreme nesting.
+  let body;
+  let bodySize;
+  try {
+    body = req.body;
+    bodySize = Buffer.byteLength(
+      typeof body === "string" ? body : JSON.stringify(body ?? ""),
+    );
+  } catch {
+    logValidationError(requestId, endpoint, "Unreadable JSON body", "body");
+    res.status(400).json({ error: "Invalid JSON body" });
+    return false;
+  }
   if (Number.isFinite(maxBytes) && bodySize > maxBytes) {
     logValidationError(
       requestId,
@@ -66,6 +84,12 @@ export function validateJsonRequest(
       "content-length",
     );
     res.status(413).json({ error: "Request body too large" });
+    return false;
+  }
+
+  if (!isPlainObject(body)) {
+    logValidationError(requestId, endpoint, "Body is not an object", "body");
+    res.status(400).json({ error: "Request body must be a JSON object" });
     return false;
   }
 
