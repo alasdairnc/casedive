@@ -228,12 +228,13 @@ function cacheKey(scenario, filters) {
   // open case-law search (o) or the case finder (c); keep each out of other
   // users' cache. All off is plain "v8". v8 (Dec 2026) retired results written
   // before case reasons and charge order, which would otherwise show for up to
-  // 7 days.
+  // 7 days. c2 (Dec 2026) did the same for finder results that could hold an
+  // off-topic case the writer named.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
-    (isCaseFinderEnabled() ? "c" : "");
+    (isCaseFinderEnabled() ? "c2" : "");
   return (
     `cache:analyze:v8${flags}:` +
     createHash("sha256")
