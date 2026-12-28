@@ -7,6 +7,7 @@ import Button from "./ui/Button.jsx";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
 import { keepPlace, scrollBehavior } from "../lib/scroll.js";
+import { jsonHeaders } from "../lib/apiHeaders.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
 import { flushSync } from "react-dom";
 
@@ -273,6 +274,7 @@ export default function Results({
   addBookmark,
   removeBookmark,
   isBookmarked,
+  token,
 }) {
   const t = useTheme();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
@@ -280,6 +282,11 @@ export default function Results({
   const [verifications, setVerifications] = useState({});
   const [checkEnded, setCheckEnded] = useState(false);
   const rootRef = useRef(null);
+  // Read when a request goes out, so a token refresh doesn't repeat the check.
+  const tokenRef = useRef(token);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
   const [selectedCase, setSelectedCase] = useState(null);
   const [pdfState, setPdfState] = useState("idle");
   const pdfErrorTimer = useRef(null);
@@ -362,7 +369,7 @@ export default function Results({
     let cancelled = false;
     fetch("/api/verify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: jsonHeaders(tokenRef.current),
       body: JSON.stringify({ citations: Array.from(citationSet).slice(0, 10) }),
     })
       .then((res) => res.json())
@@ -393,7 +400,7 @@ export default function Results({
     try {
       const res = await fetch("/api/export-pdf", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: jsonHeaders(tokenRef.current),
         body: JSON.stringify({
           scenario,
           summary: data.summary,
@@ -887,6 +894,7 @@ export default function Results({
             null
           }
           onClose={() => setSelectedCase(null)}
+          token={token}
         />
       )}
     </section>

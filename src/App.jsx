@@ -19,6 +19,7 @@ import {
   PAGE_GUTTER,
 } from "./lib/ui.js";
 import { useAuth } from "./hooks/useAuth.js";
+import { jsonHeaders } from "./lib/apiHeaders.js";
 import { useMediaQuery } from "./hooks/useMediaQuery.js";
 import { keepPlace, scrollBehavior } from "./lib/scroll.js";
 import { AuthProvider } from "./lib/AuthContext.jsx";
@@ -413,7 +414,7 @@ function AppInner() {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          ...jsonHeaders(token),
           Accept: ANALYZE_ACCEPT,
         },
         body: JSON.stringify({
@@ -598,6 +599,7 @@ function AppInner() {
                   addBookmark={addBookmark}
                   removeBookmark={removeBookmark}
                   isBookmarked={isBookmarked}
+                  token={token}
                 />
               </div>
             )}
