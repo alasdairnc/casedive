@@ -232,12 +232,13 @@ function cacheKey(scenario, filters) {
   // or encouraging (s. 21). v10 (Dec 2026): called a broken bone alone aggravated
   // assault (s. 268). v11 (Dec 2026): left out shared plans (s. 21(2)) and helping
   // by failing to act. c2 (Dec 2026): finder results that could hold an
-  // off-topic case the writer named.
+  // off-topic case the writer named. c3 (Dec 2026): could show a police case
+  // when a school or business acted.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
-    (isCaseFinderEnabled() ? "c2" : "");
+    (isCaseFinderEnabled() ? "c3" : "");
   return (
     `cache:analyze:v11${flags}:` +
     createHash("sha256")
