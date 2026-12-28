@@ -62,8 +62,8 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   `WIDE_MAX_WIDTH`) for the header and footer, `PAGE_GUTTER` (24)
 - `WIDE_LAYOUT_QUERY` — at 1080px and up, once a result has loaded, the results page
   widens to `WIDE_MAX_WIDTH`: cards in a main column, and a sticky
-  `RESULTS_SIDEBAR_WIDTH` (320) sidebar with jump links, Export PDF, Legal Analysis
-  and Suggested Links. The search form collapses into `SearchSummaryBar` until "Edit
+  `RESULTS_SIDEBAR_WIDTH` (320) sidebar with jump links, Export PDF and Suggested
+  Links. Legal Analysis opens the main column, under the summary. The search form collapses into `SearchSummaryBar` until "Edit
   search". Below 1080px, and on the landing page, everything stays in the 760 column.
   Results render each piece once per layout (conditional render, never a hidden
   duplicate), so e2e locators stay unique.

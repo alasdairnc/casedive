@@ -21,7 +21,9 @@ Off by default. Set `CASE_FINDER=on` to use it. Code: `api/_caseFinder.js`,
    the top 3 hits are read the same way. This is skipped when Haiku finds no
    legal question: the scenario is too vague, or someone only reports being the
    victim of a crime.
-5. Up to 3 cases are shown: ours first, then the others.
+5. Up to 3 cases are shown: ours first, then the others. Each says why it
+   matched. Haiku writes that in a call of its own, from our entry or the
+   holding: asked to explain while picking, it picked worse.
 
 If Sonnet fails, today's model answers. If the finder fails, today's rules pick
 the cases. Results made while something was down aren't cached.

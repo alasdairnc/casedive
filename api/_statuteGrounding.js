@@ -420,6 +420,92 @@ export function checkStatuteCitations(result) {
   return out;
 }
 
+// ── One drug, one penalty ────────────────────────────────────────────────────
+// CDSA ss. 4 to 7 set a different limit for each drug schedule. When every drug
+// in the scenario is on this list, the card gives the Schedule I answer alone. A
+// unit test checks each name against the Act's own Schedule I. Drugs that aren't
+// here keep the text for every schedule.
+export const SCHEDULE_I_DRUGS = [
+  ["cocaine", /\b(?:cocaine|crack\s+(?:cocaine|pipe|rock))\b/gi],
+  ["fentanyl", /\bfentanyl\b/gi],
+  ["heroin", /\bheroin\b/gi],
+  ["oxycodone", /\b(?:oxycodone|oxycontin|oxy)\b/gi],
+  ["methamphetamine", /\b(?:crystal\s+meth|methamphetamine|meth)\b/gi],
+  ["ketamine", /\bketamine\b/gi],
+  ["GHB", /\bghb\b/gi],
+];
+
+/** The Schedule I drugs a scenario names, or [] if it may involve any other. */
+export function scheduleIDrugs(scenario) {
+  let text = String(scenario || "").replace(NEGATED_DRUGS, " ");
+  const found = [];
+  for (const [name, pattern] of SCHEDULE_I_DRUGS) {
+    const rest = text.replace(pattern, " ");
+    if (rest !== text) found.push(name);
+    text = rest;
+  }
+  return OTHER_DRUGS.test(text) || /\bpills?\b/i.test(text) ? [] : found;
+}
+
+const LIFE = { severity: "Indictable", maxPenalty: "Life imprisonment" };
+const LIFE_TEXT = "so the maximum is life imprisonment.";
+// Shortened from the verified summaries in cdsaData.js. Keep them in step.
+const SCHEDULE_I_CARDS = {
+  "4(1)": {
+    bans: "Bans possessing a controlled substance unless authorized under the regulations.",
+    limit:
+      "so the maximum is 7 years on indictment. On summary conviction it is a fine of up to $1,000 or 6 months for a first offence, and up to $2,000 or 1 year after that.",
+    offence: {
+      severity: "Hybrid",
+      maxPenalty: "7 years indictable; summary conviction available",
+    },
+  },
+  5: {
+    bans: "Bans trafficking in a controlled substance, and possessing one for the purpose of trafficking.",
+    limit: LIFE_TEXT,
+    offence: LIFE,
+  },
+  "5(1)": {
+    bans: "Bans trafficking in a controlled substance, or in anything represented as one.",
+    limit: LIFE_TEXT,
+    offence: LIFE,
+  },
+  "5(2)": {
+    bans: "Bans possessing a controlled substance for the purpose of trafficking.",
+    limit: LIFE_TEXT,
+    offence: LIFE,
+  },
+  6: {
+    bans: "Bans importing or exporting a controlled substance, and possessing one for the purpose of exporting it, unless authorized under the regulations.",
+    limit: LIFE_TEXT,
+    offence: LIFE,
+  },
+  7: {
+    bans: "Bans producing a controlled substance unless authorized under the regulations.",
+    limit: LIFE_TEXT,
+    offence: LIFE,
+  },
+};
+
+function scheduleICard(citation, drugs) {
+  if (drugs.length === 0) return null;
+  const [, num, sub = ""] =
+    citation.match(/\b(?:s{1,2}\.|sections?)\s*(\d+(?:\.\d+)?)(\(\d\))?/i) || [];
+  const card =
+    // "s. 4" with no subsection is how the model cites plain possession.
+    SCHEDULE_I_CARDS[num + sub === "4" ? "4(1)" : num + sub] ||
+    // ss. 6 and 7 read the same for every subsection.
+    (["6", "7"].includes(num) ? SCHEDULE_I_CARDS[num] : null);
+  if (!card) return null;
+  const names = drugs.join(" and ");
+  const listed = `${names[0].toUpperCase()}${names.slice(1)} ${drugs.length > 1 ? "are" : "is"} in Schedule I`;
+  return {
+    summary: `${card.bans} ${listed}, ${card.limit}`,
+    matched_section: `The scenario mentions ${names}.`,
+    offence: card.offence,
+  };
+}
+
 const SECTION_REF = /\b(?:s{1,2}\.|sections?)\s*(\d+(?:\.\d+)?)/i;
 const ANCHOR_CHARS = 500;
 
@@ -432,11 +518,14 @@ const ANCHOR_CHARS = 500;
  * section we hold verified text for, `summary` becomes the lead of that text and
  * the model's `matched_section` is dropped. The application to the facts is
  * left to `analysis`. Items we cannot anchor are left as the model wrote them.
+ * When the scenario names only Schedule I drugs, a drug offence says just what
+ * applies to those.
  * Returns how many items were anchored.
  */
-export function anchorStatuteItems(result) {
+export function anchorStatuteItems(result, scenario = "") {
   if (!result || !Array.isArray(result.civil_law)) return 0;
   let anchored = 0;
+  const drugs = scheduleIDrugs(scenario);
   for (const item of result.civil_law) {
     const citation = typeof item?.citation === "string" ? item.citation : "";
     if (!STATUTE_CITATION.test(citation)) continue;
@@ -453,7 +542,10 @@ export function anchorStatuteItems(result) {
       continue;
     }
     item.summary = leadSentences(entry.summary, ANCHOR_CHARS);
+    item.summary_source = "checked";
     delete item.matched_section;
+    delete item.offence;
+    if (act === "CDSA") Object.assign(item, scheduleICard(citation, drugs));
     anchored += 1;
   }
   return anchored;

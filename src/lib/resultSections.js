@@ -20,8 +20,19 @@ const SIDE_CHARGE = /^s\.?\s*(?:354|355|462\.31|145|129)(?![\d.])/i;
 const citations = (items) =>
   Array.isArray(items) ? items.map((item) => String(item?.citation || "")) : [];
 
-// The group holding the main charge goes first.
+const hasCharge = (items) =>
+  Array.isArray(items) &&
+  items.some((item) => item?.charge_status === "charged");
+
+// The group holding the main charge goes first: the one someone says they were
+// charged with, or else the likeliest.
 export function orderedSections(data) {
+  const drugsCharged = hasCharge(data?.civil_law);
+  if (drugsCharged !== hasCharge(data?.criminal_code)) {
+    return drugsCharged
+      ? [OTHER_STATUTES, CRIMINAL_CODE, ...REST]
+      : [CRIMINAL_CODE, OTHER_STATUTES, ...REST];
+  }
   const drugsLead =
     citations(data?.civil_law).some((c) => DRUG_OFFENCE.test(c)) &&
     citations(data?.criminal_code).every((c) => SIDE_CHARGE.test(c.trim()));

@@ -228,16 +228,16 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v7". v7 (Dec 2026) retired results that
-  // called s. 268 "assault causing bodily harm", which would otherwise show for
-  // up to 7 days.
+  // users' cache. All off is plain "v8". v8 (Dec 2026) retired results written
+  // before case reasons and charge order, which would otherwise show for up to
+  // 7 days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c" : "");
   return (
-    `cache:analyze:v7${flags}:` +
+    `cache:analyze:v8${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
@@ -923,22 +923,50 @@ async function writeAnswer(
 // Fixes to the model's own sections. The finished answer and the sections sent
 // early both go through these, so a card shown early doesn't change later.
 function fixCriminalCode(items, scenario) {
-  return dropBroaderSectionDuplicates(
-    correctAggravatedLabel(correctAssaultParagraph(items, scenario), scenario),
+  return chargedFirst(
+    dropBroaderSectionDuplicates(
+      correctAggravatedLabel(correctAssaultParagraph(items, scenario), scenario),
+    ),
+  );
+}
+
+// Someone charged with assault must not meet a worse charge first and take it
+// for theirs. The prompt asks for this order; this makes sure of it.
+function chargedFirst(items) {
+  if (!Array.isArray(items)) return items;
+  const isCharged = (item) => item?.charge_status === "charged";
+  return [
+    ...items.filter(isCharged),
+    ...items.filter((item) => !isCharged(item)),
+  ];
+}
+
+// The model kept softening this to "allows a court to exclude". Shortened from
+// charterData.js, which has the Charter's own words.
+const EXCLUSION_TEXT =
+  "If evidence was obtained in a way that breached Charter rights, the court must exclude it when admitting it would bring the administration of justice into disrepute (harm the justice system's reputation), looking at all the circumstances.";
+function fixCharter(items) {
+  if (!Array.isArray(items)) return items;
+  return items.map((item) =>
+    sectionKey(item?.citation) === "24(2)"
+      ? { ...item, summary: EXCLUSION_TEXT, summary_source: "checked" }
+      : item,
   );
 }
 
 // Statute grounding (flag-gated): drop CDSA/YCJA citations whose section does
 // not exist in the Act, and put the verified section text on the rest. Changes
 // `result.civil_law` in place; null when it doesn't apply.
-function groundCivilLaw(result, filters) {
+function groundCivilLaw(result, filters, scenario) {
   if (!isStatuteGroundingEnabled() || filters.lawTypes.civil_law === false) {
     return null;
   }
-  return {
+  const grounded = {
     check: checkStatuteCitations(result),
-    anchored: anchorStatuteItems(result),
+    anchored: anchorStatuteItems(result, scenario),
   };
+  result.civil_law = chargedFirst(result.civil_law);
+  return grounded;
 }
 
 function fixEarlySection(key, value, scenario, filters) {
@@ -946,9 +974,10 @@ function fixEarlySection(key, value, scenario, filters) {
   if (key === "criminal_code") return fixCriminalCode(value, scenario);
   if (key === "civil_law") {
     const holder = { civil_law: value };
-    groundCivilLaw(holder, filters);
+    groundCivilLaw(holder, filters, scenario);
     return holder.civil_law;
   }
+  if (key === "charter") return fixCharter(value);
   return value;
 }
 
@@ -1180,9 +1209,10 @@ export default async function handler(req, res) {
     // Phase B retrieval-first path: use retrieved verified case-law as final source.
     const meta = ensureMetaContainer(result);
     result.criminal_code = fixCriminalCode(result.criminal_code, scenario);
+    result.charter = fixCharter(result.charter);
 
     // Record what the grounding offered and what it changed.
-    const grounded = groundCivilLaw(result, filters);
+    const grounded = groundCivilLaw(result, filters, scenario);
     if (grounded) meta.statutes = { ...(grounding?.meta || {}), ...grounded };
 
     if (filters.lawTypes.case_law !== false) {

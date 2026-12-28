@@ -29,6 +29,18 @@ describe("orderedSections", () => {
     ).toBe("criminal_code");
   });
 
+  it("puts the group with the charge someone named first", () => {
+    const item = (citation, charge_status) => ({ citation, charge_status });
+    const lead = (criminal_code, civil_law) =>
+      orderedSections({ criminal_code, civil_law })[0].key;
+    expect(
+      lead([item("s. 354(1)", "charged")], [item("CDSA s. 5(2)", "possible")]),
+    ).toBe("criminal_code");
+    expect(
+      lead([item("s. 88(1)", "possible")], [item("CDSA s. 4(1)", "charged")]),
+    ).toBe("civil_law");
+  });
+
   it("copes with missing groups", () => {
     expect(orderedSections({}).map((s) => s.key)).toEqual([
       "criminal_code",

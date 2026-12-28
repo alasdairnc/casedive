@@ -75,7 +75,7 @@ describe("Results citation checks", () => {
     expect(calls.map((c) => c.citations)).toEqual([[FIRST], [SECOND]]);
 
     await calls[1].answer(verified(SECOND));
-    expect(screen.getByText("Verified on CanLII")).toBeTruthy();
+    expect(screen.getByText("Case exists — read it on CanLII")).toBeTruthy();
   });
 
   it("ignores a late answer for results that were replaced", async () => {
@@ -87,7 +87,7 @@ describe("Results citation checks", () => {
     // The first check answers last. Applying it would drop SECOND's badge.
     await calls[0].answer(verified(FIRST));
 
-    expect(screen.getByText("Verified on CanLII")).toBeTruthy();
+    expect(screen.getByText("Case exists — read it on CanLII")).toBeTruthy();
   });
 });
 
