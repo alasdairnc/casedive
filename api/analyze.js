@@ -225,16 +225,16 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v5". v5 (Dec 2026) retired results cached
-  // before the corpus, summary and statute fixes, which would otherwise show for
-  // up to 7 days.
+  // users' cache. All off is plain "v6". v6 (Dec 2026) retired results written
+  // before the plain-language prompt, which would otherwise show for up to 7
+  // days.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c" : "");
   return (
-    `cache:analyze:v5${flags}:` +
+    `cache:analyze:v6${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
