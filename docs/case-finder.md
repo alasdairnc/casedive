@@ -88,7 +88,7 @@ permission, or get the permission first.
 
 ```bash
 npm run eval:case-finder -- --limit 28   # the session failures, which run first
-npm run eval:case-finder                 # all 192
+npm run eval:case-finder                 # all 212
 ```
 
 Runs the labelled scenarios through the real code and scores the cases shown.
@@ -105,7 +105,7 @@ It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 
 The 28 [session failures](session-failure-evals.md) were added on 25 December
-2026 and **haven't been run yet**. The word-matching rules pass 9 of them. The
+2026 and [run since](#results-with-bc-and-yukon-out). The rules pass 9. The
 prompts were never adjusted on them, so they're the fairest test so far.
 
 **Changes to the key, 25 December 2026** (owner's decision). These cases were
@@ -155,18 +155,82 @@ courts still in. No right answer in the key is from those courts:
 - The prompts were adjusted using these scenarios, including the 21 added for
   this fix, so expect new questions to do somewhat worse.
 
+### Results with BC and Yukon out
+
+Both runs were on the subscription, on the finder code in `main` at 6104456.
+Each question was run once. No prompt or pass mark was changed after. Two labels
+were, on 25 December (see "Changes to the key" above). These are the scores with
+the old ones.
+
+| Check | Target | 28 session failures | All 192 | 20 fresh questions |
+| --- | --- | --- | --- | --- |
+| Right case shown | 9 in 10 | **14 of 17** | 111 of 114 | 14 of 14 |
+| Best case shown | none set | 12 of 17 | 102 of 114 | 14 of 14 |
+| Scenarios with a wrong case | 0 | 0 | **1** | 0 |
+| Look-alikes refused | all but 1 | none in this set | 16 of 16 | none in this set |
+| No answer in the key, nothing shown | none set | 8 of 11 | 52 of 78 | 6 of 6 |
+
+**The full evaluation missed its written targets** (run 24 December 2026). The
+bar for the 28 was 15 of 17. The three misses:
+
+- *Back door kicked in, belongings gone:* nothing shown, R v Auger expected. The
+  finder is meant to show nothing when someone only reports a crime, so the key
+  and the design disagree.
+- *Charged after leaving bruises on a stepson:* showed Canadian Foundation for
+  Children, on parents using force. R v Moquin, on bodily harm, was expected.
+- *Counsellor told the police:* showed R v Gruenke and R v Hodgson. [1999] 1 SCR
+  455, on when confidential talks can be disclosed, was expected.
+
+The owner left the first two to Claude, which counted them as misses: changing
+the key after seeing the answers would have made a pass out of a fail. The one
+wrong scenario is the tribunal question, which the new labels count as right. The
+14 of 17 is the same either way.
+
+**The 20 fresh questions passed** (run 27 December 2026). They are in
+`tests/unit/caseFinderFreshSet.js`: 14 with an answer and 6 that should show
+nothing. The key and the pass mark (13 of 14, no wrong case) were committed
+before the run. Read it with care. The set is small, Claude wrote it after seeing
+the finder's prompts, and most of its questions have one well-known leading case.
+
+**To read by hand:** 121 cases from the 192 and 3 from the 20 aren't in the key.
+From their summaries, not the decisions, the weakest are:
+
+- R v Briscoe for a coworker with a box cutter, where nobody else was involved.
+- R v Marakah for a teacher reading a phone. The key calls it wrong for the
+  near-identical vice-principal question.
+- R v Mann and R v Grant for a brief ID check. The key calls both wrong for a
+  traffic stop with no search.
+- Hartley v Cunningham, on who owns a boundary tree, for a fallen branch.
+- R v L.T. for a bookstore guard, R v J.F. for speeding, R v Jordan for a bail
+  denial, and R v Sheppard for a peace bond.
+- R v Hart and R v Oickle for an undercover officer in a cell, both listed ahead
+  of R v Hebert, the right one.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
 - [x] BC and Yukon courts are out.
 - [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
-  look-alike let through.
+  look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
+  28. The 20 fresh questions passed.
 - [ ] Someone reads every case shown that isn't in the answer key, including the
   ones shown for questions the key has no answer to.
-- [ ] A monthly spend limit is set in the Anthropic console.
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
+
+**Live on casedive.ca since 27 December 2026.** The owner launched it with boxes
+still open above: "it's good enough, we'll keep improving". They ran two searches
+on the live site: someone let go after twelve years got a case, and a stolen bike
+got none, both as intended.
+
+Left to do:
+
+- Read the cases that aren't in the key.
+- Finish the 10 searches. Only one was tried on the preview: someone let go after
+  twelve years got Machtinger v HOJ, a right answer, where the live site with the
+  finder off showed no case.
+- Look at the counsellor question, which was a real miss.
 
 ## Known limits
 
