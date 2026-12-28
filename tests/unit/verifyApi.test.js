@@ -282,6 +282,63 @@ describe("verify handler", () => {
     expect(res.body["CDSA s. 9999"]).toMatchObject({ status: "unverified" });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+  describe("paragraphs of a section", () => {
+    async function verifyAll(citations) {
+      globalThis.fetch = vi.fn();
+      const res = createRes();
+      await handler(createReq({ body: { citations } }), res);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      return res.body;
+    }
+
+    it.each([
+      "s. 267(b)",
+      "s. 267(z)",
+      "s. 34(2)",
+      "s. 10(1)",
+      "Criminal Code s. 268(1)(a)",
+      "CDSA s. 5(2)",
+      "Youth Criminal Justice Act, SC 2002, c 1, s. 38(2)",
+      "Charter s. 6(2)(b)",
+    ])("confirms the section but not the paragraph of %s", async (citation) => {
+      const results = await verifyAll([citation]);
+      expect(results[citation]).toMatchObject({
+        status: "verified",
+        paragraphChecked: false,
+      });
+    });
+
+    it.each(["s. 267", "Criminal Code s. 268", "CDSA s. 5", "s. 8"])(
+      "has nothing to add for %s, which names no paragraph",
+      async (citation) => {
+        const results = await verifyAll([citation]);
+        expect(results[citation].status).toBe("verified");
+        expect(results[citation]).not.toHaveProperty("paragraphChecked");
+      },
+    );
+
+    it.each(["s. 11(b)", "s. 24(2)", "Charter s. 10(b)", "Charter s. 2 (B)"])(
+      "confirms %s in full, because the Charter data lists it",
+      async (citation) => {
+        const results = await verifyAll([citation]);
+        expect(results[citation]).toMatchObject({
+          status: "verified",
+          paragraphChecked: true,
+        });
+      },
+    );
+
+    it.each(["s. 11(z)", "s. 24(3)", "Charter s. 11(z)", "Charter s. 10(1)"])(
+      "does not confirm %s, a paragraph the Charter doesn't have",
+      async (citation) => {
+        const results = await verifyAll([citation]);
+        expect(results[citation]).toMatchObject({
+          status: "unverified",
+          url: "https://laws-lois.justice.gc.ca/eng/const/page-15.html",
+        });
+      },
+    );
+  });
   it("verifies CDSA and YCJA schedules and rejects repealed ones", async () => {
     globalThis.fetch = vi.fn();
     const req = createReq({

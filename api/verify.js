@@ -24,9 +24,10 @@ import {
   lookupSection,
   normalizeSection,
 } from "../src/lib/criminalCodeData.js";
-import { lookupCharterSection } from "../src/lib/charterData.js";
+import { checkCharterSection } from "../src/lib/charterData.js";
 import { lookupCivilLawSection } from "../src/lib/civilLawData.js";
 import { lookupStatuteSection } from "../src/lib/statuteLookup.js";
+import { citedParagraph } from "../src/lib/statuteDetails.js";
 import { API_REDIS_TIMEOUT_MS } from "./_constants.js";
 import {
   logRequestStart,
@@ -60,6 +61,15 @@ function cleanCitation(raw) {
       .trim()
       .toWellFormed()
   );
+}
+
+const CHARTER_URL = "https://laws-lois.justice.gc.ca/eng/const/page-15.html";
+
+// The Criminal Code, CDSA, YCJA and other Acts hold one entry per section, with
+// no list of its paragraphs. So "s. 267(b)" and a made-up "s. 267(z)" both match
+// s. 267, and the answer says the paragraph wasn't checked.
+function paragraphNote(citation) {
+  return citedParagraph(citation) ? { paragraphChecked: false } : {};
 }
 
 // Whether this citation would cost a CanLII call.
@@ -115,8 +125,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Maximum 10 citations per request." });
   }
 
-  // v2: a 404 on a recent case is now "not_found"; older entries say "unverified".
-  const cacheKey = `cache:verify:v2:${createHash("sha256").update(JSON.stringify(citations)).digest("hex")}`;
+  // v3: a section match now says when the paragraph after it wasn't checked.
+  const cacheKey = `cache:verify:v3:${createHash("sha256").update(JSON.stringify(citations)).digest("hex")}`;
   if (redis) {
     try {
       const cached = await withRedisTimeout(
@@ -184,6 +194,7 @@ export default async function handler(req, res) {
           title: entry.title,
           severity: entry.severity,
           maxPenalty: entry.maxPenalty,
+          ...paragraphNote(citation),
         };
         return;
       }
@@ -197,6 +208,7 @@ export default async function handler(req, res) {
           title: foundCivil.entry.title,
           statute: foundCivil.entry.statute,
           jurisdiction: foundCivil.entry.jurisdiction,
+          ...paragraphNote(citation),
         };
         return;
       }
@@ -220,6 +232,7 @@ export default async function handler(req, res) {
             severity: full.entry.severity,
             maxPenalty: full.entry.maxPenalty,
           }),
+          ...paragraphNote(citation),
         };
       } else {
         results[citation] = {
@@ -232,19 +245,22 @@ export default async function handler(req, res) {
 
     // 3. Charter citations with explicit "Charter" prefix — validate against Charter DB
     if (/charter/i.test(citation)) {
-      const entry = lookupCharterSection(citation);
-      if (entry) {
+      const found = checkCharterSection(citation);
+      if (found?.entry) {
         results[citation] = {
           status: "verified",
-          url: entry.url,
+          url: found.entry.url,
           searchUrl: buildSearchUrl(citation),
-          title: entry.title,
-          part: entry.part,
+          title: found.entry.title,
+          part: found.entry.part,
+          ...("paragraphChecked" in found && {
+            paragraphChecked: found.paragraphChecked,
+          }),
         };
       } else {
         results[citation] = {
           status: "unverified",
-          url: "https://laws-lois.justice.gc.ca/eng/const/page-15.html",
+          url: CHARTER_URL,
           searchUrl: buildSearchUrl(citation),
         };
       }
@@ -260,14 +276,26 @@ export default async function handler(req, res) {
 
       // Prioritize Charter for bare references in the 1-35 range (except if explicitly specified as CC earlier)
       if (num >= 1 && num <= 35) {
-        const charterEntry = lookupCharterSection(citation);
-        if (charterEntry) {
+        const charter = checkCharterSection(citation);
+        // A partial match such as "s. 34(2)" is more likely the Criminal Code's.
+        if (charter?.entry && charter.paragraphChecked !== false) {
           results[citation] = {
             status: "verified",
-            url: charterEntry.url,
+            url: charter.entry.url,
             searchUrl: buildSearchUrl(citation),
-            title: charterEntry.title,
-            part: charterEntry.part,
+            title: charter.entry.title,
+            part: charter.entry.part,
+            ...(charter.paragraphChecked && { paragraphChecked: true }),
+          };
+          return;
+        }
+        // "s. 11(z)" is in neither: the Criminal Code's own ss. 2, 11, 15 and 24
+        // have nothing the Charter list lacks. Its s. 10 does: 10(1) to 10(3).
+        if (charter?.noSuchParagraph && !/\b10\s*\(\d/.test(citation)) {
+          results[citation] = {
+            status: "unverified",
+            url: CHARTER_URL,
+            searchUrl: buildSearchUrl(citation),
           };
           return;
         }
@@ -283,28 +311,18 @@ export default async function handler(req, res) {
           title: entry.title,
           severity: entry.severity,
           maxPenalty: entry.maxPenalty,
+          ...paragraphNote(citation),
         };
       } else {
-        // Final check for Charter (in case it wasn't caught by the 1-35 check)
-        const charterEntry = lookupCharterSection(citation);
-        if (charterEntry) {
-          results[citation] = {
-            status: "verified",
-            url: charterEntry.url,
-            searchUrl: buildSearchUrl(citation),
-            title: charterEntry.title,
-          };
-        } else {
-          // Unverified section — format is valid but not in our lookup
-          const url = sectionNum
-            ? `https://laws-lois.justice.gc.ca/eng/acts/c-46/section-${sectionNum}.html`
-            : "https://laws-lois.justice.gc.ca/eng/acts/c-46/";
-          results[citation] = {
-            status: "unverified",
-            url,
-            searchUrl: buildSearchUrl(citation),
-          };
-        }
+        // Unverified section — format is valid but not in our lookup
+        const url = sectionNum
+          ? `https://laws-lois.justice.gc.ca/eng/acts/c-46/section-${sectionNum}.html`
+          : "https://laws-lois.justice.gc.ca/eng/acts/c-46/";
+        results[citation] = {
+          status: "unverified",
+          url,
+          searchUrl: buildSearchUrl(citation),
+        };
       }
       return;
     }

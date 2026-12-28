@@ -96,6 +96,7 @@ export const PANEL_VERIFY = {
     severity: 'Hybrid',
     maxPenalty:
       '10 years indictable, or summary conviction available, if the property is a testamentary instrument or worth more than $5,000; 2 years indictable, or summary conviction available, if $5,000 or less (s. 355).',
+    paragraphChecked: false,
   },
   // One checked case and one that could not be checked, so both badges show.
   'R v Harrison, 2009 SCC 34': {
@@ -114,6 +115,7 @@ export const PANEL_VERIFY = {
     jurisdiction: 'Federal',
     severity: 'Hybrid',
     maxPenalty: 'Varies by circumstances; up to life imprisonment; summary conviction available',
+    paragraphChecked: false,
   },
   's. 8': {
     status: 'verified',
@@ -126,6 +128,7 @@ export const PANEL_VERIFY = {
     url: CHARTER_URL,
     title: 'Exclusion of evidence',
     part: 'Enforcement',
+    paragraphChecked: true,
   },
 };
 
