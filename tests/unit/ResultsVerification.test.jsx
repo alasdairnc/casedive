@@ -67,6 +67,36 @@ afterEach(() => {
 });
 
 describe("Results citation checks", () => {
+  it("checks a low Criminal Code section apart from the Charter's", async () => {
+    const calls = mockVerify();
+    const code = "https://laws-lois.justice.gc.ca/eng/acts/C-46/section-8.html";
+    const charter = "https://laws-lois.justice.gc.ca/eng/const/page-12.html";
+    const { container } = render(
+      view({
+        ...resultFor(FIRST),
+        case_law: [],
+        criminal_code: [
+          { citation: "s. 8", summary: "Code." },
+          { citation: "s. 267(b)", summary: "Assault." },
+        ],
+        charter: [{ citation: "s. 8", summary: "Search." }],
+      }),
+    );
+    expect(calls[0].citations).toEqual([
+      "Criminal Code s. 8",
+      "s. 267(b)",
+      "s. 8",
+    ]);
+
+    await calls[0].answer({
+      "Criminal Code s. 8": { status: "verified", url: code },
+      "s. 8": { status: "verified", url: charter },
+    });
+    const links = [...container.querySelectorAll("a")].map((a) => a.href);
+    expect(links.filter((href) => href === code)).toHaveLength(1);
+    expect(links.filter((href) => href === charter)).toHaveLength(1);
+  });
+
   it("checks new results even while an older check is still running", async () => {
     const calls = mockVerify();
     const { rerender } = render(view(resultFor(FIRST)));
