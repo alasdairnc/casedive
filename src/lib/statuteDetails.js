@@ -82,6 +82,17 @@ export function sectionHeadingLabel(citation, type) {
   return match ? `Section ${match[1]}: ` : "";
 }
 
+// Section 4 of the Criminal Code covers six unrelated topics and takes its
+// heading from the first, "Postcard a chattel, value". Results cite s. 4(3) for
+// what possession means, so it gets its own heading.
+export function sectionHeading(citation, type, title) {
+  const cited = type === "criminal_code" ? citedParagraph(citation) : null;
+  if (cited?.section === "4" && cited.paragraph.startsWith("(3)")) {
+    return { label: "Section 4(3): ", title: "Possession" };
+  }
+  return { label: sectionHeadingLabel(citation, type), title };
+}
+
 // McGill form for the Acts results cite most. Any other Act returns "", so the
 // card offers no citation rather than a guessed one.
 const ACT_CITATIONS = {
@@ -131,10 +142,12 @@ export function caseCitationText({ title, citation } = {}) {
 
 // What to ask /api/verify about a card. Its answer comes back under this name.
 // A plain "s. 34" could be the Charter's or the Criminal Code's, as the Charter
-// runs to s. 35, and /api/verify takes it as the Charter's. So a Criminal Code
-// card names its Act, or self-defence would link to the Charter.
+// runs to s. 35, and /api/verify has to guess. So a Criminal Code card names its
+// Act, or self-defence would link to the Charter, and a Charter card names the
+// Charter, or s. 6(2) on mobility would link to the Criminal Code.
 export function citationToCheck(section, citation) {
   const number = /^(?:s\.\s*|section\s+)?(\d+)/i.exec(citation || "")?.[1];
+  if (section === "charter" && number) return `Charter ${citation}`;
   return section === "criminal_code" && number && Number(number) <= 35
     ? `Criminal Code ${citation}`
     : citation;

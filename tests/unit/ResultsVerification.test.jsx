@@ -85,12 +85,12 @@ describe("Results citation checks", () => {
     expect(calls[0].citations).toEqual([
       "Criminal Code s. 8",
       "s. 267(b)",
-      "s. 8",
+      "Charter s. 8",
     ]);
 
     await calls[0].answer({
       "Criminal Code s. 8": { status: "verified", url: code },
-      "s. 8": { status: "verified", url: charter },
+      "Charter s. 8": { status: "verified", url: charter },
     });
     const links = [...container.querySelectorAll("a")].map((a) => a.href);
     expect(links.filter((href) => href === code)).toHaveLength(1);

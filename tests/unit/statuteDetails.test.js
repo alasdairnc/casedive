@@ -4,6 +4,8 @@ import {
   citedParagraph,
   describeOffenceType,
   offenceDetails,
+  citationToCheck,
+  sectionHeading,
   sectionHeadingLabel,
   splitPenalty,
   statuteCitationText,
@@ -108,6 +110,30 @@ describe("statute details on a result card", () => {
     expect(sectionHeadingLabel("s. 8")).toBe("");
     // Charter headings are stored per subsection, so they already fit.
     expect(sectionHeadingLabel("s. 24(2)", "charter")).toBe("");
+  });
+
+  it("heads s. 4(3) as possession, not as the section's first topic", () => {
+    const postcard = "Postcard a chattel, value";
+    const possession = { label: "Section 4(3): ", title: "Possession" };
+    for (const cited of ["s. 4(3)", "s. 4(3)(a)", "Criminal Code s. 4(3)"]) {
+      expect(sectionHeading(cited, "criminal_code", postcard)).toEqual(possession);
+    }
+    expect(sectionHeading("s. 4(1)", "criminal_code", postcard)).toEqual({
+      label: "Section 4: ",
+      title: postcard,
+    });
+    // The CDSA has its own s. 4(3), on penalties.
+    expect(
+      sectionHeading("CDSA s. 4(3)", "civil_law", "Possession of substance"),
+    ).toEqual({ label: "Section 4: ", title: "Possession of substance" });
+  });
+
+  it("names the Act when a section number could be the Charter's or the Code's", () => {
+    expect(citationToCheck("charter", "s. 6(2)")).toBe("Charter s. 6(2)");
+    expect(citationToCheck("charter", "section 7")).toBe("Charter section 7");
+    expect(citationToCheck("charter", "Charter s. 7")).toBe("Charter s. 7");
+    expect(citationToCheck("criminal_code", "s. 6")).toBe("Criminal Code s. 6");
+    expect(citationToCheck("criminal_code", "s. 267(b)")).toBe("s. 267(b)");
   });
 
   it("builds a citation to copy", () => {
