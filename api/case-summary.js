@@ -155,7 +155,7 @@ export default async function handler(req, res) {
   if (respondRateLimit(res, rlResult)) return;
 
   const { citation, title, court, year, summary, matchedContent } =
-    req.body || {};
+    req.body;
 
   if (!citation || typeof citation !== "string") {
     logValidationError(
@@ -174,7 +174,7 @@ export default async function handler(req, res) {
     summary: 2000,
     matchedContent: 3000,
   };
-  const body = req.body || {};
+  const body = req.body;
   for (const [field, max] of Object.entries(MAX_LENGTHS)) {
     if (body[field] !== undefined && typeof body[field] !== "string") {
       logValidationError(

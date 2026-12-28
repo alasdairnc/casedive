@@ -45,4 +45,15 @@ test.describe("Home page", () => {
       page.getByText(/Educational tool only .* not legal advice/i),
     ).toBeVisible();
   });
+
+  test("the arrested or charged link leaves the address alone", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /arrested or charged/i }).click();
+    const heading = page.getByRole("heading", { name: /arrested or charged/i });
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+    expect(new URL(page.url()).hash).toBe("");
+  });
 });

@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import {
   applyStandardApiHeaders,
   handleOptionsAndMethod,
+  isPlainObject,
   respondRateLimit,
   validateJsonRequest,
 } from "./_apiCommon.js";
@@ -30,10 +31,6 @@ import {
 function sanitizeText(value, maxLen) {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim().slice(0, maxLen);
-}
-
-function isPlainObject(value) {
-  return value && typeof value === "object" && !Array.isArray(value);
 }
 
 function normalizeFilters(rawFilters) {
@@ -117,7 +114,7 @@ export default async function handler(req, res) {
       reason,
       note,
       caseLawMeta,
-    } = req.body || {};
+    } = req.body;
 
     if (
       analysisRequestId != null &&

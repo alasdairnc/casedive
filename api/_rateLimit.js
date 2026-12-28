@@ -80,7 +80,7 @@ function updateInMemoryCounter(key, bucketId) {
 
 /**
  * Check whether the given identity is within the rate limit.
- * @param {string|null} ip — identity bucket key (a client IP, or a `user:<id>`
+ * @param {string|null} ip — identity bucket key (from getClientIp(), or a `user:<id>`
  *   string for authenticated requests). getClientIp() guarantees real IPs can
  *   never collide with the `user:` namespace.
  * @param {string} [endpoint] — optional endpoint name for per-route buckets
@@ -128,9 +128,14 @@ export async function checkRateLimit(ip, endpoint, options = {}) {
         return markBackendUnavailable(maxRequests);
       }
     }
+  } else if (!shouldAllowInMemoryFallback()) {
+    // Each serverless instance has its own memory, so counting there would not
+    // hold the limit in production.
+    console.error("Redis rate limit check failed: Redis is not configured");
+    return markBackendUnavailable(maxRequests);
   }
 
-  // Fallback: in-memory store (development or Redis unavailable)
+  // Fallback: in-memory store (never production, unless opted in)
   const currentCount = updateInMemoryCounter(key, bucketId);
 
   // Prune old entries to avoid unbounded memory growth
@@ -212,7 +217,8 @@ const CLOUDFLARE_IPV6_CIDRS = [
 ];
 
 const IPV4_SHAPE = /^(\d{1,3}\.){3}\d{1,3}$/;
-const IP_SHAPE = /^(\d{1,3}\.){3}\d{1,3}$|^[a-fA-F0-9:]+$/;
+// ::ffff:0:0/96 holds IPv4 addresses written as IPv6.
+const IPV4_MAPPED_PREFIX = 0xffffn;
 
 function ipv4ToInt(ip) {
   const parts = ip.split(".").map(Number);
@@ -240,31 +246,63 @@ function ipv6ToBigInt(ip) {
   return value;
 }
 
-function inCidr(ip, cidr) {
-  const [base, bitsText] = cidr.split("/");
-  const bits = Number(bitsText);
+// Parse an address to { bits, value }, where bits is 32 or 128, or null when
+// it isn't one. Every spelling of an address gives the same result, and an
+// IPv4-mapped IPv6 address (::ffff:1.2.3.4) gives its IPv4 address.
+function parseIp(ip) {
+  if (typeof ip !== "string") return null;
   if (IPV4_SHAPE.test(ip)) {
-    if (!IPV4_SHAPE.test(base)) return false;
-    const a = ipv4ToInt(ip);
-    const b = ipv4ToInt(base);
-    if (a === null || b === null) return false;
-    const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-    return (a & mask) >>> 0 === (b & mask) >>> 0;
+    const value = ipv4ToInt(ip);
+    return value === null ? null : { bits: 32, value: BigInt(value) };
   }
-  if (IPV4_SHAPE.test(base)) return false;
-  const a = ipv6ToBigInt(ip);
-  const b = ipv6ToBigInt(base);
-  if (a === null || b === null) return false;
-  const shift = BigInt(128 - bits);
-  return a >> shift === b >> shift;
+
+  // An IPv6 address may end in dotted IPv4; rewrite that as two hex groups.
+  let text = ip;
+  const lastColon = ip.lastIndexOf(":");
+  const dotted = ip.slice(lastColon + 1);
+  if (lastColon !== -1 && IPV4_SHAPE.test(dotted)) {
+    const v4 = ipv4ToInt(dotted);
+    if (v4 === null) return null;
+    text = `${ip.slice(0, lastColon + 1)}${(v4 >>> 16).toString(16)}:${(v4 & 0xffff).toString(16)}`;
+  }
+
+  const value = ipv6ToBigInt(text);
+  if (value === null) return null;
+  return value >> 32n === IPV4_MAPPED_PREFIX
+    ? { bits: 32, value: value & 0xffffffffn }
+    : { bits: 128, value };
+}
+
+function inCidr(address, cidr) {
+  const [base, prefixLength] = cidr.split("/");
+  const network = parseIp(base);
+  if (network.bits !== address.bits) return false;
+  const shift = BigInt(network.bits - Number(prefixLength));
+  return address.value >> shift === network.value >> shift;
 }
 
 export function isCloudflareIp(ip) {
-  if (typeof ip !== "string" || !IP_SHAPE.test(ip)) return false;
-  const list = IPV4_SHAPE.test(ip)
-    ? CLOUDFLARE_IPV4_CIDRS
-    : CLOUDFLARE_IPV6_CIDRS;
-  return list.some((cidr) => inCidr(ip, cidr));
+  const address = parseIp(ip);
+  if (!address) return false;
+  return [...CLOUDFLARE_IPV4_CIDRS, ...CLOUDFLARE_IPV6_CIDRS].some((cidr) =>
+    inCidr(address, cidr),
+  );
+}
+
+// The bucket key for an address, or null when it isn't one. IPv4 is keyed on
+// the whole address. IPv6 is keyed on its /64, because one home connection or
+// server gets at least that much and can use any address inside it.
+function rateLimitKeyForIp(ip) {
+  const address = parseIp(ip);
+  if (!address) return null;
+  const { bits, value } = address;
+  if (bits === 32) {
+    return [24n, 16n, 8n, 0n].map((n) => (value >> n) & 0xffn).join(".");
+  }
+  const network = [112n, 96n, 80n, 64n].map((n) =>
+    ((value >> n) & 0xffffn).toString(16),
+  );
+  return `${network.join(":")}::/64`;
 }
 
 // Resolve the client IP used as the rate-limit bucket key.
@@ -281,8 +319,9 @@ export function isCloudflareIp(ip) {
 // x-real-ip and x-forwarded-for are NOT trusted: Cloudflare does not strip
 // client-sent X-Real-IP, so a client can mint unlimited fresh rate-limit
 // buckets by rotating that header (confirmed in black-box audit 2026-06).
-// The resolved value is validated as an IP shape; malformed values collapse
-// to the shared "unknown" bucket rather than minting a fresh one per request.
+// The resolved value is parsed as an IP and rewritten in one fixed spelling, with
+// IPv6 cut to its /64 (see rateLimitKeyForIp). Malformed values collapse to the
+// shared "unknown" bucket rather than minting a fresh one per request.
 export function getClientIp(req) {
   const headers = req.headers || {};
   const firstHop = (value) =>
@@ -292,13 +331,9 @@ export function getClientIp(req) {
     firstHop(headers["x-vercel-forwarded-for"]) || req.socket?.remoteAddress;
 
   if (isCloudflareIp(hop)) {
-    const visitor = firstHop(headers["cf-connecting-ip"]);
-    if (typeof visitor === "string" && IP_SHAPE.test(visitor)) return visitor;
+    const visitorKey = rateLimitKeyForIp(firstHop(headers["cf-connecting-ip"]));
+    if (visitorKey) return visitorKey;
   }
 
-  // Basic validation: must look like an IPv4 or IPv6 address
-  if (typeof hop === "string" && IP_SHAPE.test(hop)) {
-    return hop;
-  }
-  return "unknown";
+  return rateLimitKeyForIp(hop) ?? "unknown";
 }

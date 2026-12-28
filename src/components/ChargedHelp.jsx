@@ -6,13 +6,15 @@ import { RADIUS } from "../lib/ui.js";
 export const LEGAL_AID_URL =
   "https://www.justice.gc.ca/eng/fund-fina/gov-gouv/aid-aide/index.html";
 
+export const CHARGED_HEADING_ID = "cd-charged-heading";
+
 // Next steps for someone who is facing charges, not studying them. General
 // information only: it has to hold in every province and for every scenario.
 export default function ChargedHelp({ style }) {
   const t = useTheme();
   return (
     <section
-      aria-labelledby="cd-charged-heading"
+      aria-labelledby={CHARGED_HEADING_ID}
       style={{
         border: `1px solid ${t.border}`,
         borderRadius: RADIUS.lg,
@@ -26,7 +28,9 @@ export default function ChargedHelp({ style }) {
       }}
     >
       <h2
-        id="cd-charged-heading"
+        id={CHARGED_HEADING_ID}
+        // Focused by the landing page link, so keyboard users carry on from here.
+        tabIndex={-1}
         style={{
           margin: "0 0 8px",
           fontFamily: "var(--font-body)",

@@ -40,6 +40,7 @@
     "test:guardrails": "vitest run --configLoader native tests/unit/resultCardSanitizer.test.js && npm run test:retrieval-failures && npm run test:filter",
     "test:security": "vitest run --configLoader native tests/unit/rateLimit.test.js tests/unit/analyzeApi.test.js tests/unit/canlii.test.js tests/unit/securityConfig.test.js tests/unit/resultCardSanitizer.test.js",
     "shots": "node scripts/shots.mjs",
+    "real-answers": "node scripts/real-answers.mjs",
     "docs:build": "node scripts/docs-build.js",
     "docs:preview": "node scripts/docs-preview.js",
     "docs:lint": "markdownlint-cli2 \"reports/**/*.md\" \"docs/*.md\" \"docs/adr/*.md\" \"!docs/monetization-plan.md\" \"!docs/billing-setup-walkthrough.md\"",
