@@ -16,7 +16,7 @@ import {
 import { logValidationError } from "./_logging.js";
 
 // Cloud sync fires on every bookmark and every search, and it makes no AI or
-// CanLII call, so it gets a far higher ceiling than the 5/hour analyze bucket.
+// CanLII call, so it gets a far higher ceiling than the hourly analyze bucket.
 // It used to share that 5/hour IP-keyed default, which meant a logged-in user's
 // sixth action in an hour silently stopped syncing. Keyed on the Supabase user
 // id (never the IP) so a campus or library NAT can't exhaust it for strangers.

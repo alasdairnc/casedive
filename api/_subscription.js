@@ -22,15 +22,14 @@ const ENTITLED_STATUSES = new Set(["active", "trialing"]);
 
 // Per-plan limits. Two distinct layers:
 //   - `rateLimitPerHour` — the ABUSE ceiling enforced NOW by _rateLimit.js on
-//     every metered request. free=5 deliberately matches the historical
-//     anonymous limit, so logged-out/free behavior is unchanged.
+//     every metered request, per endpoint. Logged-out visitors get the free one.
 //   - `searchesPerDay` / `fairUseMonthly` — the PRODUCT quota (packaging). Not
 //     yet enforced; a later phase adds daily/monthly counters. `null` = fair use.
 // The UI reads `verification`/`pdfPerMonth`/`sync` for feature gating.
 export const PLAN_LIMITS = {
   [PLAN_FREE]: {
     label: "Free",
-    rateLimitPerHour: 5,
+    rateLimitPerHour: 20,
     searchesPerDay: 25,
     fairUseMonthly: null,
     verification: "existence", // existence check only
@@ -64,6 +63,19 @@ export function getPlanLimits(plan) {
 // Hourly abuse-limit for a plan. Safe for unknown plans (falls back to free).
 export function getHourlyRateLimit(plan) {
   return getPlanLimits(plan).rateLimitPerHour;
+}
+
+// The owner's accounts: comma-separated emails in UNLIMITED_EMAILS (an env var,
+// because this repo is public). The ceiling is far above what a person can use
+// but still caps the bill if a session leaks.
+export const UNLIMITED_RATE_LIMIT_PER_HOUR = 1000;
+
+function isUnlimitedUser(user) {
+  if (!user.email || !user.email_confirmed_at) return false;
+  return (process.env.UNLIMITED_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .includes(user.email.toLowerCase());
 }
 
 function isConfigured() {
@@ -163,20 +175,22 @@ export async function resolvePlan(token) {
 
 // Convenience: resolve the authenticated user id AND plan in one call, for
 // endpoints that key rate limits on the user id (Phase 2). Returns
-// { userId, plan } with userId null for anonymous/failed auth.
+// { userId, plan, unlimited } with userId null for anonymous/failed auth.
 export async function resolveUserAndPlan(token) {
-  if (!token) return { userId: null, plan: PLAN_FREE };
+  const anonymous = { userId: null, plan: PLAN_FREE, unlimited: false };
+  if (!token) return anonymous;
   try {
     const supabase = await getClient();
-    if (!supabase) return { userId: null, plan: PLAN_FREE };
+    if (!supabase) return anonymous;
     const user = await timedAuthUser(supabase, token);
-    if (!user) return { userId: null, plan: PLAN_FREE };
+    if (!user) return anonymous;
     return {
       userId: user.id,
+      unlimited: isUnlimitedUser(user),
       plan: planFromRow(await timedPlanRow(supabase, user.id)),
     };
   } catch {
-    return { userId: null, plan: PLAN_FREE };
+    return anonymous;
   }
 }
 
@@ -193,10 +207,12 @@ export async function resolveUserAndPlan(token) {
 // respondRateLimit() exactly as before.
 export async function checkRequestRateLimit(req, endpoint) {
   const token = getBearerToken(req);
-  const { userId, plan } = await resolveUserAndPlan(token);
+  const { userId, plan, unlimited } = await resolveUserAndPlan(token);
   const identity = userId ? `user:${userId}` : getClientIp(req);
   const result = await checkRateLimit(identity, endpoint, {
-    limit: getHourlyRateLimit(plan),
+    limit: unlimited
+      ? UNLIMITED_RATE_LIMIT_PER_HOUR
+      : getHourlyRateLimit(plan),
   });
   return { result, identity, plan, userId };
 }

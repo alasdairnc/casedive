@@ -4,6 +4,7 @@ import { useTheme } from "../lib/ThemeContext.jsx";
 import { isValidUrl } from "../lib/validateUrl.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { RADIUS } from "../lib/ui.js";
+import { jsonHeaders } from "../lib/apiHeaders.js";
 import Button from "./ui/Button.jsx";
 
 function Skeleton({ width = "100%", height = 14, style = {} }) {
@@ -105,7 +106,7 @@ function CloseIcon() {
 // Module-level cache: citation string → normalized summary object
 const summaryCache = new Map();
 
-export default function CaseSummaryModal({ item, canliiUrl, onClose }) {
+export default function CaseSummaryModal({ item, canliiUrl, onClose, token }) {
   const t = useTheme();
   const titleId = useId();
   const closeRef = useRef(null);
@@ -142,7 +143,7 @@ export default function CaseSummaryModal({ item, canliiUrl, onClose }) {
 
     fetch("/api/case-summary", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: jsonHeaders(token),
       body: JSON.stringify({
         citation: item.citation,
         title: item.title,
