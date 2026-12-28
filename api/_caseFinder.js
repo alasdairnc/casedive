@@ -1,7 +1,8 @@
 // api/_caseFinder.js
 // Finds case law by having Claude read it, instead of matching words. A case is
-// shown only if it is on our curated list and picked for this scenario, or if it
-// was found in a public index of court decisions and read against the scenario.
+// shown only if it is on our curated list and picked or checked for this
+// scenario, or if it was found in a public index of court decisions and read
+// against the scenario.
 // Off unless CASE_FINDER=on. Design, legal terms and tests: docs/case-finder.md.
 import {
   buildCaseId,

@@ -19,8 +19,8 @@ the citation wrong or name a case that doesn't fit.
 ## Decision
 
 Claude may name any case, but a case is shown only if it is on our curated list
-and picked for this scenario, or if it was found in a public court index and
-read against this scenario. Details are in [case-finder.md](../case-finder.md).
+and picked or checked for this scenario, or if it was found in a public court
+index and read against this scenario. Details are in [case-finder.md](../case-finder.md).
 
 It sits behind `CASE_FINDER`, and today's rules stay as the fallback.
 
