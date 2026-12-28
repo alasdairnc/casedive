@@ -105,7 +105,7 @@ It also gives Haiku some look-alike cases that don't answer the question, to
 check that it refuses them.
 
 The 28 [session failures](session-failure-evals.md) were added on 25 December
-2026 and [run since](#results-with-bc-and-yukon-out). The rules pass 9. The
+2026 and [run since](#results-with-bc-and-yukon-out). The rules pass 10. The
 prompts were never adjusted on them, so they're the fairest test so far.
 
 **Changes to the key, 25 December 2026** (owner's decision). These cases were
@@ -230,7 +230,9 @@ Left to do:
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the
   finder off showed no case.
-- Look at the counsellor question, which was a real miss.
+- Rerun the evaluation. Smith v Jones, [1999] 1 SCR 455, was added to the curated
+  list on 27 December 2026 to fix the counsellor question. Only the word-matching
+  rules have been checked with it so far, not Claude's picks.
 
 ## Known limits
 

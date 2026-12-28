@@ -23,6 +23,14 @@ describe("corpus entries describe the real decision", () => {
     expect(woods.ratio).not.toMatch(/s\. 1 of the Charter/);
   });
 
+  it("Smith v. Jones is about preventing future harm, not using a past confession", () => {
+    const smith = byCitation("[1999] 1 SCR 455");
+    expect(smith.title).toBe("Smith v. Jones");
+    expect(smith.facts).toMatch(/psychiatrist/);
+    expect(smith.ratio).toMatch(/imminent/);
+    expect(smith.ratio).toMatch(/does not decide that a confession to a past crime can be used/);
+  });
+
   it("2016 SCC 13 is R. v. Lloyd, and 2015 SCC 34 is not in the corpus as a mandatory-minimum case", () => {
     expect(byCitation("2016 SCC 13")?.title).toBe("R. v. Lloyd");
     expect(byCitation("2015 SCC 34")).toBeUndefined();

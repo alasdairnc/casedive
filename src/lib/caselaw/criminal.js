@@ -1105,4 +1105,25 @@ export const criminalCases = [
     ratio:
       "The Crown must prove that the accused repeatedly communicated, directly or indirectly, with the complainant or someone known to her; that she was harassed (tormented, troubled, worried, plagued, bedevilled or badgered); that he knew, or was reckless or wilfully blind that she was harassed; that his conduct caused her to fear for her safety; and that the fear was reasonable in all the circumstances. Safety includes emotional and psychological safety, reasonableness is judged objectively but takes in the history of the relationship, and communications to third parties can qualify. 'Lawful authority' does not cover false accusations of serious misconduct made to professional bodies. The appeal was dismissed.",
   },
+  {
+    citation: "[1999] 1 SCR 455",
+    title: "Smith v. Jones",
+    year: 1999,
+    court: "SCC",
+    topics: ["Evidence", "Privilege", "Confidentiality", "Public Safety Exception"],
+    tags: [
+      "my therapist",
+      "my counsellor",
+      "my psychiatrist",
+      "my psychologist",
+      "confidentiality",
+      "solicitor-client privilege",
+      "public safety exception",
+      "duty to warn",
+    ],
+    facts:
+      "A man charged with aggravated sexual assault was referred by the defence to a psychiatrist for an assessment, on the understanding that it was privileged. He described in detail his plan to kidnap and kill his victim, and said she was to be the first of several. The psychiatrist concluded he was dangerous, learned that his concerns would not be raised at sentencing, and asked a court for permission to disclose them in the interests of public safety.",
+    ratio:
+      "Confidentiality is not absolute, even for what an accused tells a psychiatrist hired by the defence, which was treated as covered by solicitor-client privilege. It can be set aside for public safety when three factors point to it: a clear risk to an identifiable person or group, a risk of serious bodily harm or death, and imminent danger. Disclosure must be limited to what is needed to protect the public. The case is about preventing future harm: it does not decide that a confession to a past crime can be used at trial.",
+  },
 ];
