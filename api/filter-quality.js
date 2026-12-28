@@ -6,7 +6,7 @@
  * Shows current filter configuration, test success rate, and tuning status.
  */
 
-import { randomUUID, timingSafeEqual } from "crypto";
+import { createHash, randomUUID, timingSafeEqual } from "crypto";
 import { FILTER_CONFIG } from "./_filterConfig.js";
 import { checkRateLimit, getClientIp, rateLimitHeaders } from "./_rateLimit.js";
 import {
@@ -21,6 +21,9 @@ import {
   logSuccess,
   logError,
 } from "./_logging.js";
+
+// timingSafeEqual throws unless both sides have the same number of bytes.
+const sha256 = (text) => createHash("sha256").update(text).digest();
 
 export default async function handler(req, res) {
   const requestId = req.headers["x-vercel-id"] || randomUUID();
@@ -47,8 +50,7 @@ export default async function handler(req, res) {
   if (
     !expectedToken ||
     !token ||
-    token.length !== expectedToken.length ||
-    !timingSafeEqual(Buffer.from(token), Buffer.from(expectedToken))
+    !timingSafeEqual(sha256(token), sha256(expectedToken))
   ) {
     logValidationError(
       requestId,
