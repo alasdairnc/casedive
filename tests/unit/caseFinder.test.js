@@ -48,7 +48,7 @@ beforeEach(() => {
       const reply = claude(body);
       return Response.json({
         stop_reason: reply.stop || "end_turn",
-        content: [{ type: "text", text: JSON.stringify(reply) }],
+        content: [{ type: "text", text: reply.text ?? JSON.stringify(reply) }],
       });
     }),
   );
@@ -223,7 +223,47 @@ describe("pickFromCorpus", () => {
     [undefined, false],
   ])("reads issue %j as asking nothing: %s", async (issue, asksNothing) => {
     claude = () => ({ issue, corpus_cases: [] });
-    expect(await pickFromCorpus(base())).toEqual({ cases: [], asksNothing });
+    expect(await pickFromCorpus(base())).toEqual({
+      cases: [],
+      why: new Map(),
+      asksNothing,
+    });
+  });
+
+  const explains = (body) => /You explain court cases/.test(body.system[0].text);
+
+  it("explains the picks in a second call, each with its own reason", async () => {
+    claude = (body) =>
+      explains(body)
+        ? { text: `1. About "A".\n2. ${"x".repeat(501)}` }
+        : { corpus_cases: [nameOf(second), nameOf(first)] };
+    const { why } = await pickFromCorpus(base());
+    expect([why.get(second), why.get(first)]).toEqual(['About "A".', ""]);
+    // The picker isn't asked to explain: that made it choose worse.
+    expect(sent.claude[0].system[0].text).not.toMatch(/\bwhy\b/);
+  });
+
+  it("drops a reason that guesses how the case ended", async () => {
+    const grant = MASTER_CASE_LAW_DB.find((c) => c.citation === "2009 SCC 32");
+    const why = async (text) => {
+      claude = (body) =>
+        explains(body) ? { text } : { corpus_cases: [nameOf(grant)] };
+      return (await pickFromCorpus(base())).why.get(grant);
+    };
+    const story = "1. This case was about a man stopped by police";
+    const help = "It may help show when evidence is excluded.";
+    expect(await why(`${story}, so the gun was excluded. ${help}`)).toBe("");
+    expect(await why(`${story}. ${help}`)).toContain("excluded");
+  });
+
+  it("keeps the picks when explaining them fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    claude = (body) =>
+      explains(body)
+        ? { stop: "max_tokens" }
+        : { corpus_cases: [nameOf(second)] };
+    const picks = await pickFromCorpus(base());
+    expect(picks).toMatchObject({ cases: [second], why: null });
   });
 
   it("fails on a reply that was cut off", async () => {
@@ -296,6 +336,23 @@ describe("findCases", () => {
     });
     expect(cases.map((c) => c.citation)).toEqual([ours.citation, other.citation]);
     expect(sent.a2aj).toEqual([]);
+  });
+
+  it("says why each case matched, and where a looked-up one came from", async () => {
+    a2aj = () => [row()];
+    claude = (body) =>
+      /You explain court cases/.test(body.system[0].text)
+        ? { text: "1. Named.\n2. Looked up." }
+        : applies();
+    const [ours, other] = MASTER_CASE_LAW_DB;
+    const { cases } = await findCases({
+      ...base(),
+      picks: Promise.resolve({ cases: [ours], why: new Map([[ours, "Picked."]]) }),
+      named: [{ citation: `${other.title}, ${other.citation}` }, ...named],
+    });
+    expect(cases.map((c) => c.why)).toEqual(["Picked.", "Named.", "Looked up."]);
+    expect(cases[2].source_note).toMatch(/unofficial copy/);
+    expect(cases[0]).not.toHaveProperty("source_note");
   });
 
   it("doesn't search when no legal question is asked", async () => {

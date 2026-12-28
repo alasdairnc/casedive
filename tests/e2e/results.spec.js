@@ -107,7 +107,7 @@ test.describe("ResultCard", () => {
   }) => {
     await setupAndSearch(page);
     // Wait for verification to complete — badge text appears after /api/verify resolves
-    await expect(page.getByText("Confirmed — Justice Laws")).toBeVisible({
+    await expect(page.getByText("Section exists — read it on Justice Laws")).toBeVisible({
       timeout: 5000,
     });
   });
@@ -116,7 +116,7 @@ test.describe("ResultCard", () => {
     page,
   }) => {
     await setupAndSearch(page);
-    await expect(page.getByText("Verified on CanLII").first()).toBeVisible({
+    await expect(page.getByText("Case exists — read it on CanLII").first()).toBeVisible({
       timeout: 5000,
     });
   });
