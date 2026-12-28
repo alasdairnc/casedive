@@ -62,6 +62,17 @@ describe("statute details on a result card", () => {
     expect(statuteCitationText("CDSA s. 5(2)", "civil_law")).toBe(
       "Controlled Drugs and Substances Act, SC 1996, c 19, s 5(2)",
     );
+    // How the live site's model writes it.
+    for (const cite of [
+      "Controlled Drugs and Substances Act, SC 1996, c 19, s. 5(2)",
+      "Controlled Drugs and Substances Act, S.C. 1996, c. 19, s. 5(2)",
+      "Controlled Drugs and Substances Act (CDSA), s. 5(2)",
+      "Controlled Drugs and Substances Act s. 5(2)",
+    ]) {
+      expect(statuteCitationText(cite, "civil_law")).toBe(
+        "Controlled Drugs and Substances Act, SC 1996, c 19, s 5(2)",
+      );
+    }
     expect(statuteCitationText("s. 24(2)", "charter")).toMatch(
       /^Canadian Charter of Rights and Freedoms, s 24\(2\), Part I/,
     );
