@@ -61,6 +61,17 @@ export function offenceDetails({ severity, maxPenalty } = {}) {
   };
 }
 
+// "s. 267(b)" gives { section: "267", paragraph: "(b)" }; null when nothing
+// follows the section number. Brackets elsewhere, as in "HRC (ON) s. 5", don't count.
+export function citedParagraph(citation) {
+  const match = String(citation || "").match(
+    /(?:^|,\s*|\bss?\b\.?\s*|\bsections?\s+)(\d+(?:\.\d+)*)\s*((?:\(\w[\w.]{0,4}\)\s*)+)/i,
+  );
+  return match
+    ? { section: match[1], paragraph: match[2].replace(/\s+/g, "") }
+    : null;
+}
+
 // Outside the Charter, the data holds one heading per section. On a card for a
 // subsection the bare heading can name a different offence: s. 5 of the CDSA is
 // headed "Trafficking in substance", but s. 5(2) is possession for the purpose.

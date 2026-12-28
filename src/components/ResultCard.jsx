@@ -10,6 +10,7 @@ import Button from "./ui/Button.jsx";
 import CopyCitationButton from "./CopyCitationButton.jsx";
 import {
   caseCitationText,
+  citedParagraph,
   offenceDetails,
   sectionHeadingLabel,
   statuteCitationText,
@@ -111,10 +112,13 @@ function isPre2000Case(item) {
 }
 
 // Provincial statutes are checked against the province's own site.
-function statuteSourceLabel(url) {
-  return url.startsWith("https://laws-lois.justice.gc.ca/")
-    ? "Confirmed — Justice Laws"
-    : "Confirmed — official statute";
+function statuteSourceLabel(url, section) {
+  const source = url.startsWith("https://laws-lois.justice.gc.ca/")
+    ? "Justice Laws"
+    : "official statute";
+  return section
+    ? `Section ${section} confirmed — ${source}`
+    : `Confirmed — ${source}`;
 }
 
 // One labelled line of a statute's details.
@@ -153,16 +157,45 @@ function VerificationBadge({ verification, checking, item, t, type }) {
   if (status === "verified") {
     const safeUrl = isValidUrl(url) ? url : null;
     if (!safeUrl) return null;
+    // Answers saved before the check said this have no paragraphChecked, and
+    // keep the plain label.
+    const { paragraphChecked } = verification;
+    const cited =
+      type !== "case_law" && typeof paragraphChecked === "boolean"
+        ? citedParagraph(item?.citation || item?.section)
+        : null;
+    const fullNumber = cited && `${cited.section}${cited.paragraph}`;
     const label =
-      type === "case_law" ? "Verified on CanLII" : statuteSourceLabel(safeUrl);
+      type === "case_law"
+        ? "Verified on CanLII"
+        : statuteSourceLabel(
+            safeUrl,
+            paragraphChecked ? fullNumber : cited?.section,
+          );
     return (
-      <BadgeLink
-        href={safeUrl}
-        color={t.accentGreen}
-        icon={"\u2713"}
-        label={label}
-        t={t}
-      />
+      <>
+        <BadgeLink
+          href={safeUrl}
+          color={t.accentGreen}
+          icon={"\u2713"}
+          label={label}
+          t={t}
+        />
+        {cited && !paragraphChecked && (
+          <div
+            style={{
+              marginTop: 6,
+              fontFamily: "var(--font-body)",
+              fontSize: 12,
+              lineHeight: 1.5,
+              color: t.textSecondary,
+            }}
+          >
+            We only check section numbers here, not the {cited.paragraph} in s.{" "}
+            {fullNumber}.
+          </div>
+        )}
+      </>
     );
   }
 
