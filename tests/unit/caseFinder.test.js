@@ -326,16 +326,56 @@ describe("findCases", () => {
     expect(meta).toMatchObject({ fallbackSearchUsed: false, upstreamErrors: 0 });
   });
 
-  // The picker sometimes misses a case the writer named, and it was then lost.
-  it("keeps a listed case the writer named, after the picks and only once", async () => {
-    const [ours, other] = MASTER_CASE_LAW_DB;
-    const { cases } = await findCases({
-      ...base(),
-      picks: Promise.resolve({ cases: [ours] }),
-      named: [other, ours].map((c) => ({ citation: `${c.title}, ${c.citation}` })),
+  describe("listed cases the writer named", () => {
+    const onList = (citation) =>
+      MASTER_CASE_LAW_DB.find((c) => c.citation === citation);
+    const jobidon = onList("[1991] 2 SCR 714"); // consent to a fight
+    const cador = onList("2010 ABCA 232"); // aggravated assault
+    const mccraw = onList("[1991] 3 SCR 72"); // threats
+    const asNamed = (...entries) =>
+      entries.map((c) => ({ citation: `${c.title}, ${c.citation}` }));
+    const checks = () =>
+      sent.claude.filter((b) => /catch the ones that are off topic/.test(b.system[0].text));
+    const find = (picked, ...entries) =>
+      findCases({
+        ...base(),
+        scenario: "One person punched another outside a bar and broke his nose.",
+        picks: Promise.resolve({ cases: picked }),
+        named: asNamed(...entries),
+      });
+    const citations = ({ cases }) => cases.map((c) => c.citation);
+
+    // R v McCraw, on threats, was shown for a plain assault because the writer
+    // named it. The picker misses some good ones, so they can't all be dropped.
+    it("drops an off-topic one and keeps a relevant one, after the picks", async () => {
+      claude = () => ({ applies: [2] });
+      const found = await find([jobidon], mccraw, cador, jobidon, cador);
+      expect(citations(found)).toEqual([jobidon.citation, cador.citation]);
+      expect(found.meta.upstreamErrors).toBe(0);
+      expect(checks()).toHaveLength(1);
+      const asked = checks()[0].messages[0].content;
+      expect(asked).toContain("McCraw");
+      // Already picked, so not checked again.
+      expect(asked).not.toContain("Jobidon");
+      expect(sent.a2aj).toEqual([]);
     });
-    expect(cases.map((c) => c.citation)).toEqual([ours.citation, other.citation]);
-    expect(sent.a2aj).toEqual([]);
+
+    it("isn't asked when every one was picked, or the picks fill the page", async () => {
+      await find([jobidon], jobidon);
+      await find([jobidon, cador, MASTER_CASE_LAW_DB[0]], mccraw);
+      expect(checks()).toEqual([]);
+    });
+
+    it.each([
+      ["is cut off", { applies: [1], stop: "max_tokens" }],
+      ["gives no list", { applies: true }],
+    ])("shows none, and isn't cached, when the check %s", async (_why, reply) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      claude = () => reply;
+      const found = await find([jobidon], cador);
+      expect(citations(found)).toEqual([jobidon.citation]);
+      expect(found.meta.upstreamErrors).toBeGreaterThan(0);
+    });
   });
 
   it("says why each case matched, and where a looked-up one came from", async () => {
@@ -343,7 +383,9 @@ describe("findCases", () => {
     claude = (body) =>
       /You explain court cases/.test(body.system[0].text)
         ? { text: "1. Named.\n2. Looked up." }
-        : applies();
+        : /catch the ones that are off topic/.test(body.system[0].text)
+          ? { applies: [1] }
+          : applies();
     const [ours, other] = MASTER_CASE_LAW_DB;
     const { cases } = await findCases({
       ...base(),
