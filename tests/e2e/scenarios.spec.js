@@ -150,7 +150,7 @@ test.describe("Scenario: Impaired Driving", () => {
       page.getByText("R v Stellato, 1994 CanLII 94 (SCC)"),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Verified on CanLII/i }),
+      page.getByRole("link", { name: /Case exists/i }),
     ).toBeVisible();
   });
 });
@@ -235,9 +235,6 @@ test.describe("Scenario: Assault Causing Bodily Harm", () => {
     await expect(page.getByText("Legal Analysis")).toBeVisible({
       timeout: 10000,
     });
-    // The analysis text is revealed via useTypewriter (10ms/char). setInterval
-    // timing degrades under CPU contention, so this needs a generous margin
-    // beyond the ~2s ideal-case duration — not an app bug, just animation timing.
     await expect(page.locator("body")).toContainText(
       "threshold of bodily harm",
       { timeout: 30000 },
@@ -479,7 +476,7 @@ test.describe("Scenario: Sexual Assault", () => {
       page.getByText("R v Ewanchuk, 1999 CanLII 711 (SCC)"),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Verified on CanLII/i }),
+      page.getByRole("link", { name: /Case exists/i }),
     ).toBeVisible();
   });
 });
@@ -669,7 +666,6 @@ test.describe("Scenario: Youth Offender (YCJA)", () => {
     await expect(page.getByText("Legal Analysis")).toBeVisible({
       timeout: 10000,
     });
-    // See timing note above — useTypewriter needs a generous margin under load.
     await expect(page.locator("body")).toContainText(
       "extrajudicial measures",
       { timeout: 30000 },

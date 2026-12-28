@@ -53,6 +53,11 @@ landed. The rest are what the tests depend on.
   `tests/unit/AppDesktopLayout.test.jsx` and
   `tests/e2e/desktop-layout.spec.js`.
 
+## Update, 27 December 2026
+
+Legal Analysis moved from the sidebar to the top of the main column. Reviewers
+found it cut off on the first view, and Suggested Links cut in half below it.
+
 ## Action items
 
 None open.

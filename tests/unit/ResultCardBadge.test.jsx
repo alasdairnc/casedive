@@ -47,7 +47,7 @@ describe("ResultCard verification badge", () => {
   it("opens CanLII without opening the case summary", () => {
     const { onCardClick } = renderCard();
 
-    fireEvent.click(screen.getByRole("link", { name: /verified on canlii/i }));
+    fireEvent.click(screen.getByRole("link", { name: /case exists/i }));
 
     expect(openSpy).toHaveBeenCalledWith(
       CANLII_URL,
@@ -61,7 +61,7 @@ describe("ResultCard verification badge", () => {
     const { onCardClick } = renderCard();
 
     fireEvent.keyDown(
-      screen.getByRole("link", { name: /verified on canlii/i }),
+      screen.getByRole("link", { name: /case exists/i }),
       { key: "Enter" },
     );
 

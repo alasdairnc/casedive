@@ -1,5 +1,4 @@
 import { useTheme } from "../lib/ThemeContext.jsx";
-import { useTypewriter } from "../hooks/useTypewriter.js";
 import ResultCard from "./ResultCard.jsx";
 import CaseSummaryModal from "./CaseSummaryModal.jsx";
 import ChargedHelp from "./ChargedHelp.jsx";
@@ -158,7 +157,7 @@ function JumpLink({ sectionKey, label, count, t }) {
 }
 
 // Desktop sidebar: sticks below the top of the viewport and scrolls on its own
-// when the analysis is taller than the screen. The -4px margin and 4px padding
+// when the links are taller than the screen. The -4px margin and 4px padding
 // keep focus rings inside the scroll box without shifting the content.
 function ResultsSidebar({ t, jumpLinks, exportButton, children }) {
   const navLabelId = useId();
@@ -273,7 +272,6 @@ export default function Results({
 }) {
   const t = useTheme();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const analysisText = useTypewriter(data.analysis || "", 10);
   const [verifications, setVerifications] = useState({});
   const [checkEnded, setCheckEnded] = useState(false);
   const rootRef = useRef(null);
@@ -529,6 +527,12 @@ export default function Results({
     </>
   );
 
+  const chargeNamed = [data.criminal_code, data.civil_law].some(
+    (items) =>
+      Array.isArray(items) &&
+      items.some((item) => item?.charge_status === "charged"),
+  );
+
   // Each section's visible cards, built once so the cards and the desktop
   // sidebar's jump links agree on what is shown.
   const buildSection = (key, label) => {
@@ -648,6 +652,7 @@ export default function Results({
                 verification={verifications[item.citation]}
                 pending={pending}
                 checking={!checkEnded}
+                chargeNamed={chargeNamed}
                 addBookmark={addBookmark}
                 removeBookmark={removeBookmark}
                 isBookmarked={isBookmarked}
@@ -674,6 +679,7 @@ export default function Results({
               verification={verifications[item.citation]}
               pending={pending}
               checking={key !== "case_law" && !checkEnded}
+              chargeNamed={chargeNamed}
               onCardClick={key === "case_law" ? setSelectedCase : undefined}
               addBookmark={addBookmark}
               removeBookmark={removeBookmark}
@@ -758,8 +764,8 @@ export default function Results({
         }}
       >
         AI helped write the explanations on this page, and they can be wrong. A
-        green check means we found that section or case in an official or CanLII
-        source, not that the explanation is right. &ldquo;Not confirmed&rdquo;
+        green check only means the section or case exists, not that the
+        explanation is right. &ldquo;Not confirmed&rdquo;
         means we couldn&apos;t check it, so look it up before relying on it.
       </p>
     </>
@@ -775,27 +781,51 @@ export default function Results({
   // Headings in the sidebar sit closer together than in the main column
   const sidebarHeadingStyle = isWide ? { marginTop: 32 } : undefined;
 
-  // Legal Analysis
+  // Legal Analysis: one point per line, at every width. It isn't typed out,
+  // because the cards sit below it and would move while someone reads.
+  const analysisLines = String(data.analysis || "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   const analysis = (!pending || data.analysis) && (
     <div>
       <SectionHeading
         label="Legal Analysis"
+        action={
+          <span
+            style={{
+              fontFamily: "var(--font-body)",
+              fontSize: 13,
+              color: t.textSecondary,
+            }}
+          >
+            Written by AI
+          </span>
+        }
         t={t}
-        style={sidebarHeadingStyle}
       />
       <Callout
         tone={t.accent}
         t={t}
         style={{
-          padding: isWide ? "14px 16px" : "16px 20px",
-          fontSize: 14,
-          lineHeight: 1.75,
+          padding: "16px 20px",
+          fontSize: 15,
+          lineHeight: 1.65,
           color: t.text,
         }}
       >
-        {/* On phones the cards sit below this, so typing it out would push
-            them down while someone reads. */}
-        {isWide ? analysisText : data.analysis}
+        {analysisLines.map((line, i) => (
+          <p
+            key={i}
+            style={{
+              margin: i === 0 ? 0 : "10px 0 0",
+              // What the prompt puts first when something can't wait.
+              fontWeight: line.startsWith("Right now:") ? 600 : 400,
+            }}
+          >
+            {line}
+          </p>
+        ))}
       </Callout>
     </div>
   );
@@ -810,6 +840,18 @@ export default function Results({
         t={t}
         style={sidebarHeadingStyle}
       />
+      <p
+        style={{
+          margin: "0 0 12px",
+          fontFamily: "var(--font-body)",
+          fontSize: 13,
+          lineHeight: 1.6,
+          color: t.textSecondary,
+        }}
+      >
+        Look up more on these topics. Most open a search of court decisions on
+        CanLII.
+      </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {data.suggestions.map((suggestion, i) => (
           <SuggestionLink key={i} suggestion={suggestion} />
@@ -858,7 +900,7 @@ export default function Results({
 
   // App wraps results in the page column, which supplies the gutter. On
   // desktop that column is wide: cards on the left, a sticky sidebar with
-  // jump links, Export PDF, analysis and links on the right. Phones get one
+  // jump links, Export PDF and suggested links on the right. Phones get one
   // column in reading order. Each piece renders exactly once per layout, and
   // the tree keeps the same shape at every width so crossing the breakpoint
   // doesn't remount the cards (ResultCard holds report drafts in state).
@@ -882,7 +924,7 @@ export default function Results({
       >
         <div style={{ minWidth: 0 }}>
           {summary}
-          {!isWide && analysis}
+          {analysis}
           {!isWide && chargedHelp}
           {sectionNodes}
           {!isWide && suggestionLinks}
@@ -897,7 +939,6 @@ export default function Results({
             jumpLinks={jumpLinks}
             exportButton={exportButton}
           >
-            {analysis}
             {suggestionLinks}
           </ResultsSidebar>
         )}

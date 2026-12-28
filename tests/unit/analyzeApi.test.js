@@ -1616,7 +1616,7 @@ describe("analyze with the case finder", () => {
     expect(res.body.meta.case_law.source).toBe("case_finder");
     // Once before the model call, for reference context, and not after it.
     expect(mockRetrieveVerifiedCaseLaw).toHaveBeenCalledTimes(1);
-    expect(mockRedis.setex.mock.calls[0][0]).toMatch(/^cache:analyze:v6c:/);
+    expect(mockRedis.setex.mock.calls[0][0]).toMatch(/^cache:analyze:v7c:/);
   });
 
   it.each([

@@ -113,8 +113,8 @@ function isPre2000Case(item) {
 // Provincial statutes are checked against the province's own site.
 function statuteSourceLabel(url) {
   return url.startsWith("https://laws-lois.justice.gc.ca/")
-    ? "Confirmed — Justice Laws"
-    : "Confirmed — official statute";
+    ? "Section exists — read it on Justice Laws"
+    : "Section exists — read it on the official site";
 }
 
 // One labelled line of a statute's details.
@@ -154,7 +154,7 @@ function VerificationBadge({ verification, checking, item, t, type }) {
     const safeUrl = isValidUrl(url) ? url : null;
     if (!safeUrl) return null;
     const label =
-      type === "case_law" ? "Verified on CanLII" : statuteSourceLabel(safeUrl);
+      type === "case_law" ? "Case exists — read it on CanLII" : statuteSourceLabel(safeUrl);
     return (
       <BadgeLink
         href={safeUrl}
@@ -236,12 +236,19 @@ function BookmarkIcon({ filled }) {
   );
 }
 
+const CHARGE_LABELS = {
+  charged: "The charge described",
+  possible: "Possible, but not charged",
+};
+
 export default function ResultCard({
   item,
   type,
   verification,
   pending = false,
   checking = false,
+  // Someone named the charge they face, so other offences say they aren't it.
+  chargeNamed = false,
   onCardClick,
   addBookmark,
   removeBookmark,
@@ -250,14 +257,20 @@ export default function ResultCard({
   onReportCaseLaw,
 }) {
   const t = useTheme();
-  const matchedText = sanitizeMatchedTextForDisplay(
-    item.matched_section || item.matched_content,
-  );
   const isStatute = type !== "case_law";
+  const matchedText = sanitizeMatchedTextForDisplay(
+    item.why || item.matched_section || item.matched_content,
+  );
+  const chargeLabel =
+    (chargeNamed && isStatute && CHARGE_LABELS[item.charge_status]) || "";
   const verifiedStatute =
     isStatute && verification?.status === "verified" ? verification : null;
   const { type: offenceType, penalties: penaltyParts } = offenceDetails(
-    verifiedStatute || undefined,
+    // `offence` is the answer for the drug that was named; the statute data
+    // covers every drug at once.
+    (verifiedStatute && type === "civil_law" && item.offence) ||
+      verifiedStatute ||
+      undefined,
   );
   const clickable = type === "case_law" && typeof onCardClick === "function";
   const citationId = item.citation || item.section || "";
@@ -352,6 +365,46 @@ export default function ResultCard({
     color: t.textTertiary,
   };
 
+  const summaryBlock = item.summary && (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ ...eyebrowStyle, marginBottom: 4 }}>
+        {!isStatute
+          ? "What the court decided"
+          : item.summary_source === "checked"
+            ? "What the section says"
+            : "AI explanation"}
+      </div>
+      <div
+        style={{
+          fontFamily: "var(--font-body)",
+          fontSize: 14,
+          color: t.textSecondary,
+          lineHeight: 1.6,
+        }}
+      >
+        {item.summary}
+      </div>
+    </div>
+  );
+
+  const whyBlock = matchedText && (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ ...eyebrowStyle, marginBottom: 6 }}>Why it matched</div>
+      <div
+        style={{
+          fontFamily: "var(--font-body)",
+          fontSize: 14,
+          color: isStatute ? t.textSecondary : t.text,
+          lineHeight: 1.6,
+          borderLeft: `2px solid ${t.border}`,
+          paddingLeft: 12,
+        }}
+      >
+        {matchedText}
+      </div>
+    </div>
+  );
+
   const fieldLabelStyle = {
     display: "block",
     fontFamily: "var(--font-body)",
@@ -401,6 +454,25 @@ export default function ResultCard({
         }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
+          {chargeLabel && (
+            <div
+              style={{
+                display: "inline-flex",
+                marginBottom: 8,
+                padding: "2px 10px",
+                borderRadius: RADIUS.pill,
+                border: `1px solid ${item.charge_status === "charged" ? t.accent : t.border}`,
+                fontFamily: "var(--font-body)",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: 1.5,
+                color: item.charge_status === "charged" ? t.text : t.textSecondary,
+              }}
+            >
+              {chargeLabel}
+            </div>
+          )}
+
           {/* Title / Citation heading */}
           <h3
             style={{
@@ -538,38 +610,30 @@ export default function ResultCard({
         </div>
       </div>
 
-      {/* Summary */}
-      {item.summary && (
-        <div
-          style={{
-            fontFamily: "var(--font-body)",
-            fontSize: 14,
-            color: t.textSecondary,
-            lineHeight: 1.6,
-            marginTop: 10,
-          }}
-        >
-          {item.summary}
-        </div>
-      )}
-
-      {/* Why It Matched */}
-      {matchedText && (
-        <div style={{ marginTop: 14 }}>
-          <div style={{ ...eyebrowStyle, marginBottom: 6 }}>Why it matched</div>
-          <div
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 13,
-              color: t.textSecondary,
-              lineHeight: 1.6,
-              borderLeft: `2px solid ${t.border}`,
-              paddingLeft: 12,
-            }}
-          >
-            {matchedText}
-          </div>
-        </div>
+      {/* A case opens with its plain reason; the holding is lawyers' language. */}
+      {isStatute ? (
+        <>
+          {summaryBlock}
+          {whyBlock}
+        </>
+      ) : (
+        <>
+          {whyBlock}
+          {summaryBlock}
+          {item.source_note && (
+            <p
+              style={{
+                margin: "10px 0 0",
+                fontFamily: "var(--font-body)",
+                fontSize: 13,
+                lineHeight: 1.6,
+                color: t.textSecondary,
+              }}
+            >
+              {item.source_note}
+            </p>
+          )}
+        </>
       )}
 
       {(offenceType || penaltyParts.length > 0) && (

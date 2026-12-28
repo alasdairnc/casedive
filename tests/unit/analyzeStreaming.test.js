@@ -29,11 +29,15 @@ const ANSWER = {
     // broader copy of s. 266(b).
     { citation: "s. 267(a)", summary: "Assault causing injury" },
     { citation: "s. 266", summary: "Assault" },
-    { citation: "s. 266(b)", summary: "Assault, summary conviction" },
+    {
+      citation: "s. 266(b)",
+      summary: "Assault, summary conviction",
+      charge_status: "charged",
+    },
   ],
   case_law: [{ citation: "R v Invented, 2019 SCC 999", summary: "Unchecked" }],
   civil_law: [],
-  charter: [],
+  charter: [{ citation: "s. 24(2)", summary: "Allows a court to exclude." }],
   analysis: "Consent is the live issue.",
   suggestions: [],
 };
@@ -138,10 +142,12 @@ describe("/api/analyze streaming", () => {
       expect(event.requestId).toBe(requestId);
       expect(event.value).toEqual(done.result[event.key]);
     }
+    // The charge already laid leads, though the model listed it last.
     expect(done.result.criminal_code.map((c) => c.citation)).toEqual([
-      "s. 267(b)",
       "s. 266(b)",
+      "s. 267(b)",
     ]);
+    expect(done.result.charter[0].summary).toContain("must exclude it");
   });
 
   it("never sends the model's own case citations", async () => {
