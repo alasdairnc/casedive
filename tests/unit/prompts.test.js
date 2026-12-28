@@ -175,6 +175,16 @@ describe("assault sections", () => {
     expect(prompt).toContain("s. 267(b) is assault causing bodily harm");
     expect(prompt).toContain("s. 268(1) is aggravated assault");
   });
+
+  // It called a bystander's friend's punch "aggravated" because of a broken jaw
+  // (4 of 5 answers, Dec 2026).
+  it("keeps a broken bone on its own under s. 267(b)", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toMatch(
+      /A broken bone on its own, .* is bodily harm: cite s\. 267\(b\) for it, not s\. 268/,
+    );
+    expect(prompt).toContain("unless the scenario says more");
+  });
 });
 
 describe("party liability", () => {

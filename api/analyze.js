@@ -226,10 +226,11 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v9". Each bump retires results that would
+  // users' cache. All off is plain "v10". Each bump retires results that would
   // otherwise show for up to 7 days. v8 (Dec 2026): written before case reasons
   // and charge order. v9 (Dec 2026): left out or misstated liability for helping
-  // or encouraging (s. 21). c2 (Dec 2026): finder results that could hold an
+  // or encouraging (s. 21). v10 (Dec 2026): called a broken bone alone aggravated
+  // assault (s. 268). c2 (Dec 2026): finder results that could hold an
   // off-topic case the writer named.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
@@ -237,7 +238,7 @@ function cacheKey(scenario, filters) {
     (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c2" : "");
   return (
-    `cache:analyze:v9${flags}:` +
+    `cache:analyze:v10${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")
