@@ -243,6 +243,19 @@ describe("pickFromCorpus", () => {
     expect(sent.claude[0].system[0].text).not.toMatch(/\bwhy\b/);
   });
 
+  it("drops a reason that guesses how the case ended", async () => {
+    const grant = MASTER_CASE_LAW_DB.find((c) => c.citation === "2009 SCC 32");
+    const why = async (text) => {
+      claude = (body) =>
+        explains(body) ? { text } : { corpus_cases: [nameOf(grant)] };
+      return (await pickFromCorpus(base())).why.get(grant);
+    };
+    const story = "1. This case was about a man stopped by police";
+    const help = "It may help show when evidence is excluded.";
+    expect(await why(`${story}, so the gun was excluded. ${help}`)).toBe("");
+    expect(await why(`${story}. ${help}`)).toContain("excluded");
+  });
+
   it("keeps the picks when explaining them fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     claude = (body) =>

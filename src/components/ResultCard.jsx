@@ -402,7 +402,7 @@ export default function ResultCard({
         {!isStatute
           ? "What the court decided"
           : item.summary_source === "checked"
-            ? "What the section says"
+            ? "Checked summary"
             : "AI explanation"}
       </div>
       <div

@@ -51,7 +51,7 @@ describe("what a result card says about itself", () => {
     expect(screen.getByText("AI explanation")).toBeTruthy();
     unmount();
     show({ type: "charter", item: { ...section, summary_source: "checked" } });
-    expect(screen.getByText("What the section says")).toBeTruthy();
+    expect(screen.getByText("Checked summary")).toBeTruthy();
   });
 
   it("gives the penalty for the drug that was named", () => {

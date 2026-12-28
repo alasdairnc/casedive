@@ -765,7 +765,8 @@ export default function Results({
       >
         AI helped write the explanations on this page, and they can be wrong. A
         green check only means the section or case exists, not that the
-        explanation is right. &ldquo;Not confirmed&rdquo;
+        explanation is right. &ldquo;Checked summary&rdquo; means our own saved
+        text, not written by AI for this search. &ldquo;Not confirmed&rdquo;
         means we couldn&apos;t check it, so look it up before relying on it.
       </p>
     </>
