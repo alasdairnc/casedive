@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  caseCitationText,
+  describeOffenceType,
+  offenceDetails,
+  sectionHeadingLabel,
+  splitPenalty,
+  statuteCitationText,
+} from "../../src/lib/statuteDetails.js";
+
+describe("statute details on a result card", () => {
+  it("explains the offence type and hides an unknown one", () => {
+    expect(describeOffenceType("Hybrid")).toMatch(/^Hybrid: the prosecutor/);
+    expect(describeOffenceType("N/A")).toBe("");
+    expect(describeOffenceType(undefined)).toBe("");
+  });
+
+  it("gives each penalty its own line, but not inside brackets", () => {
+    expect(
+      splitPenalty("10 years if over $5,000; 2 years if less (s. 355)."),
+    ).toEqual(["10 years if over $5,000", "2 years if less (s. 355)."]);
+    expect(splitPenalty("5 years (first; second)")).toHaveLength(1);
+    expect(splitPenalty("N/A")).toEqual([]);
+    expect(
+      splitPenalty("5 years indictable; summary conviction available"),
+    ).toEqual([
+      "5 years indictable",
+      "Lower if it is treated as a summary offence",
+    ]);
+  });
+
+  it("puts the property offences' limits in plainer words", () => {
+    expect(
+      splitPenalty(
+        "10 years indictable, or summary conviction available, if the property is a testamentary instrument or worth more than $5,000",
+      ),
+    ).toEqual([
+      "10 years (lower if it is treated as a summary offence) if the property is a testamentary instrument (such as a will) or worth more than $5,000",
+    ]);
+  });
+
+  // The CDSA data has one entry for every schedule. Trafficking cocaine has no
+  // summary option, so the card must not offer one.
+  it("doesn't call a section hybrid when its penalty depends on the drug", () => {
+    const { type, penalties } = offenceDetails({
+      severity: "Hybrid",
+      maxPenalty:
+        "Varies by circumstances; up to life imprisonment; summary conviction available",
+    });
+    expect(type).toMatch(/^Depends on which drug/);
+    expect(penalties).toEqual([
+      "Up to life imprisonment for the most serious drugs. The limit is lower for some others.",
+    ]);
+    expect(JSON.stringify([type, penalties])).not.toMatch(/hybrid|summary/i);
+    expect(offenceDetails()).toEqual({ type: "", penalties: [] });
+  });
+
+  it("cites the Acts it knows and guesses at no others", () => {
+    expect(statuteCitationText("s. 354(1)", "criminal_code")).toBe(
+      "Criminal Code, RSC 1985, c C-46, s 354(1)",
+    );
+    expect(statuteCitationText("CDSA s. 5(2)", "civil_law")).toBe(
+      "Controlled Drugs and Substances Act, SC 1996, c 19, s 5(2)",
+    );
+    expect(statuteCitationText("s. 24(2)", "charter")).toMatch(
+      /^Canadian Charter of Rights and Freedoms, s 24\(2\), Part I/,
+    );
+    expect(statuteCitationText("HTA s. 130", "civil_law")).toBe("");
+    expect(statuteCitationText("ss. 8 and 9", "charter")).toBe("");
+  });
+
+  // "Trafficking in substance" is the heading of all of s. 5. Bare on a s. 5(2)
+  // card it names the wrong offence.
+  it("says which section a heading belongs to on a subsection's card", () => {
+    expect(sectionHeadingLabel("CDSA s. 5(2)")).toBe("Section 5: ");
+    expect(sectionHeadingLabel("s. 320.14(1)(a)")).toBe("Section 320.14: ");
+    expect(sectionHeadingLabel("s. 8")).toBe("");
+    // Charter headings are stored per subsection, so they already fit.
+    expect(sectionHeadingLabel("s. 24(2)", "charter")).toBe("");
+  });
+
+  it("builds a citation to copy", () => {
+    expect(
+      caseCitationText({ title: "R. v. Grant", citation: "2009 SCC 32" }),
+    ).toBe("R v Grant, 2009 SCC 32");
+    expect(
+      caseCitationText({
+        title: "R v Grant",
+        citation: "R v Grant, 2009 SCC 32",
+      }),
+    ).toBe("R v Grant, 2009 SCC 32");
+    expect(caseCitationText({ citation: "2009 SCC 32" })).toBe("2009 SCC 32");
+  });
+});

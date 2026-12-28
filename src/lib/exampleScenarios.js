@@ -16,7 +16,7 @@ export const EXAMPLE_SCENARIOS = [
     text: "An individual was stopped by police and found with 50 grams of cocaine packaged in individual baggies alongside a scale and $3,000 cash. Police conducted a warrantless search of the vehicle.",
   },
   {
-    label: "Assault (GBH)",
+    label: "Assault with injuries",
     text: "Two people got into a fight outside a bar. One person punched the other repeatedly, causing a broken nose and cheekbone fracture that required surgery.",
   },
   {

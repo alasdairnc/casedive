@@ -67,6 +67,15 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   search". Below 1080px, and on the landing page, everything stays in the 760 column.
   Results render each piece once per layout (conditional render, never a hidden
   duplicate), so e2e locators stay unique.
+  Phones read in this order: summary, Legal Analysis, the "arrested or charged" box,
+  cards, links. On desktop that box follows the cards.
+- Statutes outside the Criminal Code are labelled "Other Statutes", not "Civil Law",
+  because they include the CDSA and YCJA. The data key is still `civil_law`.
+- Card wording for offence types, penalties and citations lives in
+  `src/lib/statuteDetails.js`. Statute data is per section, so never let a card imply a
+  subsection or drug schedule that the data doesn't separate.
+- About, Privacy and Terms are static files styled by `public/pages.css`. Production's
+  CSP blocks inline `<style>` blocks, so don't add any there.
 - `MOBILE_NAV_QUERY` — at or below 719px the header collapses into a Menu toggle;
   read it with `useMediaQuery` (`src/hooks/useMediaQuery.js`). Render one DOM copy of
   each nav item, never a hidden duplicate. Sign in stays in the bar on phones.

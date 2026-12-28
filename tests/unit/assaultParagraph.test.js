@@ -4,7 +4,7 @@ import { __testables } from "../../api/analyze.js";
 
 const { correctAssaultParagraph } = __testables;
 
-// The landing page's "Assault (GBH)" example. The live answer cited
+// The landing page's "Assault with injuries" example. The live answer cited
 // s. 267(a), assault with a weapon, for a fist fight.
 const BAR_FIGHT =
   "Two people got into a fight outside a bar. One person punched the other repeatedly, causing a broken nose and cheekbone fracture that required surgery.";

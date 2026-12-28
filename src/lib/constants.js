@@ -33,7 +33,7 @@ export const dateRanges = [
 export const lawTypeOptions = [
   { key: "criminal_code", label: "Criminal Code" },
   { key: "case_law", label: "Case Law" },
-  { key: "civil_law", label: "Civil Law" },
+  { key: "civil_law", label: "Other Statutes" },
   { key: "charter", label: "Charter Rights" },
 ];
 

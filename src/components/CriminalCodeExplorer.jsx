@@ -44,10 +44,8 @@ function TopicBrowse({
               style={{
                 padding: "16px 24px 8px",
                 fontFamily: "var(--font-body)",
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 600,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
                 color: t.textTertiary,
               }}
             >
@@ -177,7 +175,7 @@ function TopicBrowse({
 
 function SectionRow({ section, isExpanded, onToggle, t }) {
   const [hovered, setHovered] = useState(false);
-  // "Enriched" (the pill) means hand-curated: definition + defences +
+  // "Full notes" (the pill) means hand-curated: definition + defences +
   // relatedSections written and reviewed by a person. `summary` is a
   // separately-generated, independently-verified plain-language summary —
   // it gets its own "Summary" pill so the two are never conflated. A summary
@@ -330,7 +328,7 @@ function SectionRow({ section, isExpanded, onToggle, t }) {
                     background: t.accentSoft,
                   }}
                 >
-                  Enriched
+                  Full notes
                 </span>
               )}
               {!isCurated && section.summary && !isExpanded && (

@@ -50,7 +50,7 @@ export default function SearchArea({
         <textarea
           ref={inputRef}
           data-testid="scenario-input"
-          aria-label="Legal scenario"
+          aria-label="Describe what happened"
           aria-describedby="cd-scenario-privacy-hint"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -61,7 +61,7 @@ export default function SearchArea({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           maxLength={MAX_CHARS}
-          placeholder="Describe your legal scenario in plain language…"
+          placeholder="For example: Police stopped my car and searched it without a warrant."
           style={{
             width: "100%",
             display: "block",
@@ -102,21 +102,22 @@ export default function SearchArea({
         id="cd-scenario-privacy-hint"
         style={{
           fontFamily: "var(--font-body)",
-          fontSize: 12,
+          fontSize: 13,
           lineHeight: 1.5,
-          color: t.textTertiary,
+          color: t.textSecondary,
           margin: "8px 0 0",
         }}
       >
-        Leave out names and other details that could identify you or anyone
-        else.{" "}
+        Use your own words. Leave out names and other details that could
+        identify you or anyone else. If you&apos;ve been charged, type the
+        charge on your papers or what police say happened, not your side of it.{" "}
         <Button
           variant="link"
           size="sm"
           href="/privacy.html"
           target="_blank"
           rel="noopener noreferrer"
-          style={{ fontSize: 12 }}
+          style={{ fontSize: 13 }}
         >
           How we handle what you type
         </Button>

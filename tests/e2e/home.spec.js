@@ -9,7 +9,7 @@ test.describe("Home page", () => {
     await expect(page.getByAltText(/casedive/i)).toBeVisible();
     await expect(page.locator('[data-testid="scenario-input"]')).toBeVisible();
     await expect(
-      page.getByPlaceholder("Describe your legal scenario in plain language…"),
+      page.getByPlaceholder(/Police stopped my car/),
     ).toBeVisible();
     await expect(
       page.locator("button").filter({ hasText: /research/i }),

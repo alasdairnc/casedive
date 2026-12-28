@@ -235,16 +235,16 @@ describe("Results phone layout", () => {
       summaryHeading.parentElement,
     );
 
-    // Reading order: cards, then analysis, then links
+    // Reading order: the plain-language analysis, then cards, then links
     const caseLaw = screen.getByRole("heading", { name: "Case Law" });
     const analysis = screen.getByRole("heading", { name: "Legal Analysis" });
     const links = screen.getByRole("heading", { name: "Suggested Links" });
     expect(
-      caseLaw.compareDocumentPosition(analysis) &
+      analysis.compareDocumentPosition(caseLaw) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      analysis.compareDocumentPosition(links) &
+      caseLaw.compareDocumentPosition(links) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });

@@ -86,7 +86,7 @@ test.describe("CriminalCodeExplorer", () => {
 
     // Type a search term
     await page
-      .locator('input[placeholder*="Search section number"]')
+      .locator('input[placeholder*="Try a section number"]')
       .fill("theft");
 
     // Results count should appear
@@ -130,7 +130,7 @@ test.describe("CriminalCodeExplorer", () => {
       page.locator("span", { hasText: "Youth Criminal Justice Act" }),
     ).toBeVisible();
     await page
-      .locator('input[placeholder*="Search section number"]')
+      .locator('input[placeholder*="Try a section number"]')
       .fill("64");
     await expect(page.getByText("s. 64", { exact: true })).toBeVisible({ timeout: 3000 });
   });
@@ -146,7 +146,7 @@ test.describe("CriminalCodeExplorer", () => {
 
     // Search for 348 which has enriched data
     await page
-      .locator('input[placeholder*="Search section number"]')
+      .locator('input[placeholder*="Try a section number"]')
       .fill("348");
 
     // The list updates 100ms after typing. Wait for the filtered list, or
@@ -155,12 +155,12 @@ test.describe("CriminalCodeExplorer", () => {
       timeout: 3000,
     });
 
-    // Wait for an Enriched tag to appear
-    const enrichedTag = page.locator("text=Enriched").first();
-    await expect(enrichedTag).toBeVisible({ timeout: 3000 });
+    // Wait for a Full notes tag to appear
+    const fullNotesTag = page.locator("text=Full notes").first();
+    await expect(fullNotesTag).toBeVisible({ timeout: 3000 });
 
-    // Click the section row containing the Enriched tag
-    await enrichedTag
+    // Click the section row containing the Full notes tag
+    await fullNotesTag
       .locator("xpath=ancestor::div[contains(@style,'padding: 14px')]")
       .first()
       .click();
@@ -197,8 +197,8 @@ test.describe("ErrorMessage", () => {
       .fill("A person broke into a house");
     await page.locator('[data-testid="research-submit"]').click();
 
-    // "Error" label (uppercase) should appear
-    await expect(page.getByText("Error", { exact: true })).toBeVisible({
+    // The heading should appear
+    await expect(page.getByText("Something went wrong", { exact: true })).toBeVisible({
       timeout: 10000,
     });
 

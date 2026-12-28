@@ -36,8 +36,12 @@ test.describe("Error handling", () => {
       .fill("A person broke into a house");
     await page.locator('[data-testid="research-submit"]').click();
     await expect(
-      page.locator("text=/rate limit|try again|minutes/i").first(),
+      page.getByText("You can search again in 3 minutes."),
     ).toBeVisible({ timeout: 10000 });
+    // Trying again before the wait is over only fails again.
+    await expect(
+      page.getByRole("button", { name: /try again/i }),
+    ).toHaveCount(0);
   });
 
   test("research button is disabled when textarea is empty", async ({

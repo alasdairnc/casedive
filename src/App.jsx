@@ -8,6 +8,7 @@ import SearchArea from "./components/SearchArea.jsx";
 import StagedLoading from "./components/StagedLoading.jsx";
 import Results from "./components/Results.jsx";
 import SearchSummaryBar from "./components/SearchSummaryBar.jsx";
+import ChargedHelp from "./components/ChargedHelp.jsx";
 import ErrorMessage from "./components/ErrorMessage.jsx";
 import Button from "./components/ui/Button.jsx";
 import { MAX_CASE_LAW_REPORT_SCENARIO_SNIPPET_LENGTH } from "./lib/caseLawReportReasons.js";
@@ -73,6 +74,18 @@ function cloneSubmittedFilters(filters = {}) {
   };
 }
 
+// Too many searches this hour. `retryAfter` is the header's number of seconds.
+class SearchLimitError extends Error {
+  constructor(retryAfter) {
+    const mins = Math.ceil(Number(retryAfter) / 60);
+    const wait =
+      mins > 0
+        ? `You can search again in ${mins} minute${mins !== 1 ? "s" : ""}.`
+        : "You can search again within an hour.";
+    super(`${wait} What you typed is still in the box above.`);
+  }
+}
+
 function toScenarioSnippet(value) {
   if (typeof value !== "string") return "";
   return value
@@ -110,22 +123,31 @@ function Hero({ t }) {
           letterSpacing: "-0.02em",
         }}
       >
-        Describe your legal scenario.
+        Describe what happened. See the law that may apply.
       </h1>
 
       <p
         style={{
           fontFamily: "var(--font-body)",
-          fontSize: 15,
+          fontSize: 16,
           color: t.textSecondary,
           lineHeight: 1.6,
           margin: 0,
-          maxWidth: 560,
+          maxWidth: 600,
         }}
       >
-        Criminal Code sections, verified case law, Charter rights, and civil law
-        statutes — drawn from CanLII and the Justice Laws database.
+        CaseDive is a free research tool for Canadian law. It uses AI to find
+        the laws, court cases and Charter rights that fit your description, with
+        links to check them. It isn&apos;t a lawyer.
       </p>
+      <Button
+        variant="link"
+        size="sm"
+        href="#cd-charged-heading"
+        style={{ marginTop: 8, fontSize: 14, minHeight: 36 }}
+      >
+        Arrested or charged? Start here
+      </Button>
     </section>
   );
 }
@@ -283,6 +305,7 @@ function AppInner() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [limitReached, setLimitReached] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [codeExplorerOpen, setCodeExplorerOpen] = useState(false);
@@ -427,14 +450,7 @@ function AppInner() {
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         if (response.status === 429) {
-          const retryAfter = response.headers.get("Retry-After");
-          const mins = retryAfter ? Math.ceil(Number(retryAfter) / 60) : null;
-          throw new Error(
-            errData.error ||
-              (mins
-                ? `Rate limit reached. Try again in ${mins} minute${mins !== 1 ? "s" : ""}.`
-                : "Rate limit exceeded."),
-          );
+          throw new SearchLimitError(response.headers.get("Retry-After"));
         }
         throw new Error(errData.error || `Request failed (${response.status})`);
       }
@@ -448,6 +464,7 @@ function AppInner() {
       if (isCurrent()) showResult(data, true);
     } catch (err) {
       if (!isCurrent()) return;
+      setLimitReached(err instanceof SearchLimitError);
       // Half an answer, without its checked cases, shouldn't pass for a whole one.
       setResult(null);
       const isInternalParse =
@@ -456,8 +473,8 @@ function AppInner() {
         err.name === "TimeoutError"
           ? "The search took too long. Please try again."
           : isInternalParse
-          ? "The AI response couldn't be parsed. Try rephrasing your scenario with more detail."
-          : err.message || "Something went wrong. Please try again.",
+            ? "The AI response couldn't be parsed. Try rephrasing your scenario with more detail."
+            : err.message || "Something went wrong. Please try again.",
       );
     } finally {
       if (isCurrent()) setLoading(false);
@@ -549,9 +566,9 @@ function AppInner() {
             <p
               style={{
                 fontFamily: "var(--font-body)",
-                fontSize: 12,
+                fontSize: 13,
                 lineHeight: 1.5,
-                color: t.textTertiary,
+                color: t.textSecondary,
                 margin: 0,
               }}
             >
@@ -563,6 +580,11 @@ function AppInner() {
         </div>
 
         {isEmpty && <ExampleScenarios setQuery={setQuery} t={t} />}
+        {isEmpty && (
+          <div style={{ ...contentColumn, paddingTop: 40 }}>
+            <ChargedHelp />
+          </div>
+        )}
 
         {!isEmpty && (
           <div
@@ -579,7 +601,16 @@ function AppInner() {
             >
               {loading && !result && <StagedLoading />}
               {error && (
-                <ErrorMessage message={error} onRetry={analyzeScenario} />
+                <ErrorMessage
+                  title={
+                    limitReached
+                      ? "You've used all your searches for now"
+                      : undefined
+                  }
+                  message={error}
+                  // Trying again before the wait is over only fails again.
+                  onRetry={limitReached ? undefined : analyzeScenario}
+                />
               )}
             </div>
 
