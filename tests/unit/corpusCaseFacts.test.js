@@ -27,4 +27,42 @@ describe("corpus entries describe the real decision", () => {
     expect(byCitation("2016 SCC 13")?.title).toBe("R. v. Lloyd");
     expect(byCitation("2015 SCC 34")).toBeUndefined();
   });
+
+  // Found on Dec 28, 2026, reading the 32 leading cases against the judgments.
+  it("R. v. Cinous was convicted by the jury, not acquitted", () => {
+    const cinous = byCitation("2002 SCC 29");
+    expect(cinous.facts).toMatch(/convicted him of second-degree murder/);
+    expect(cinous.facts).not.toMatch(/acquitted/);
+  });
+
+  it("R. v. Khelawon had five complainants, four of whom had died", () => {
+    expect(byCitation("2006 SCC 57").facts).toMatch(/four had died/);
+  });
+
+  it("R. v. Ahmad says Ahmad was not entrapped and Williams was", () => {
+    expect(byCitation("2020 SCC 11").ratio).toMatch(
+      /Ahmad was not entrapped.*Williams was/,
+    );
+  });
+
+  it("Dunlop and Sylvester ended in acquittals", () => {
+    expect(byCitation("[1979] 2 SCR 881").ratio).toMatch(/acquittals/);
+  });
+
+  it("R. v. Proulx restored the jail sentence", () => {
+    expect(byCitation("2000 SCC 5").ratio).toMatch(
+      /jail sentence was restored/,
+    );
+  });
+
+  it("R. v. Briscoe says the acquittal led to a new trial", () => {
+    const briscoe = byCitation("2010 SCC 13");
+    expect(briscoe.facts).toMatch(/acquitted at trial/);
+    expect(briscoe.ratio).toMatch(/new trial/);
+  });
+
+  it("R. v. Ladouceur says the 2026 Luamba decision overturned its s. 1 ruling", () => {
+    const ladouceur = byCitation("[1990] 1 SCR 1257");
+    expect(ladouceur.ratio).toMatch(/overturned.*2026 SCC 45/);
+  });
 });
