@@ -8,6 +8,7 @@ import { buildSystemPrompt } from "../src/lib/prompts.js";
 import { rateLimitHeaders, redis } from "./_rateLimit.js";
 import { checkRequestRateLimit } from "./_subscription.js";
 import { callAnthropic } from "./_anthropic.js";
+import { parseModelJson } from "./_modelJson.js";
 import { createResponder, createSectionReader } from "./_answerStream.js";
 import {
   findCases,
@@ -745,7 +746,13 @@ async function analyzeWithRetry(
     outputTokens: first.outputTokens,
   };
   try {
-    return { result: JSON.parse(raw), raw, matchedLandmarks, grounding, usage };
+    return {
+      result: parseModelJson(raw),
+      raw,
+      matchedLandmarks,
+      grounding,
+      usage,
+    };
   } catch {
     // No time left for a second call: give up now rather than run past the
     // function limit and lose the whole request. A case-finder writer isn't
@@ -788,7 +795,7 @@ async function analyzeWithRetry(
     };
     try {
       return {
-        result: JSON.parse(retryRaw),
+        result: parseModelJson(retryRaw),
         raw,
         retryRaw,
         matchedLandmarks,
