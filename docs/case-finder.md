@@ -216,7 +216,6 @@ From their summaries, not the decisions, the weakest are:
   28. The 20 fresh questions passed.
 - [ ] Someone reads every case shown that isn't in the answer key, including the
   ones shown for questions the key has no answer to.
-- [ ] A monthly spend limit is set in the Anthropic console.
 - [ ] `CASE_FINDER=on` on a Vercel preview, 10 searches, then production. To
   undo, remove it and redeploy. The two modes have separate caches.
 
@@ -224,10 +223,6 @@ From their summaries, not the decisions, the weakest are:
 still open above: "it's good enough, we'll keep improving". They ran two searches
 on the live site: someone let go after twelve years got a case, and a stolen bike
 got none, both as intended.
-
-There is no confirmed spend limit. The owner says auto reload is off, so spending
-stops when the prepaid credit runs out. Searches then fail for everyone until
-more is added.
 
 Left to do:
 
