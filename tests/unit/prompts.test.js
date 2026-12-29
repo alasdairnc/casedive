@@ -21,9 +21,7 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt();
     expect(prompt).toContain("label");
     expect(prompt).toContain("issue + statutory anchor");
-    expect(prompt).toContain(
-      "Being stopped by police without a good reason (Charter s. 9)",
-    );
+    expect(prompt).toContain("Being stopped by police without a good reason (Charter s. 9)");
   });
 
   it("requires canlii term to include issue, statutory anchor, and doctrinal phrase", () => {

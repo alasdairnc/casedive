@@ -232,8 +232,8 @@ function cacheKey(scenario, filters) {
   // or encouraging (s. 21). v10 (Dec 2026): called a broken bone alone aggravated
   // assault (s. 268). v11 (Dec 2026): left out shared plans (s. 21(2)) and helping
   // by failing to act. v12 (Dec 2026): could call a threat with a knife aggravated
-  // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could hold an
-  // off-topic case the writer named.
+  // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could
+  // hold an off-topic case the writer named.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
@@ -919,10 +919,7 @@ async function writeAnswer(
 function fixCriminalCode(items, scenario) {
   return chargedFirst(
     dropBroaderSectionDuplicates(
-      correctAggravatedLabel(
-        correctAssaultParagraph(items, scenario),
-        scenario,
-      ),
+      correctAggravatedLabel(correctAssaultParagraph(items, scenario), scenario),
     ),
   );
 }
@@ -1424,8 +1421,7 @@ export default async function handler(req, res) {
     }
 
     // Store in cache (fire-and-forget), unless something was failing.
-    const finderFailed =
-      Boolean(finderPicks) && meta.case_law.source !== "case_finder";
+    const finderFailed = Boolean(finderPicks) && meta.case_law.source !== "case_finder";
     const cacheable = !hasDegradedCaseLaw(result) && !fellBack && !finderFailed;
     if (redis && cacheable) {
       withRedisTimeout(
