@@ -269,6 +269,21 @@ describe("pickFromCorpus", () => {
     expect(await why("government investigators")).toContain("investigators");
   });
 
+  it("drops a reason that mentions the list it was given", async () => {
+    const why = async (story) => {
+      claude = (body) =>
+        explains(body)
+          ? { text: `1. This case was about ${story}. It may help show when a search is allowed.` }
+          : { corpus_cases: [nameOf(first)] };
+      return (await pickFromCorpus(base())).why.get(first);
+    };
+    expect(await why("a search, based on the rules the list describes")).toBe("");
+    expect(await why("a search, as the entry describes")).toBe("");
+    // Ordinary uses of the same words stay.
+    expect(await why("the entry of officers into a home")).toContain("entry");
+    expect(await why("a man on a list of suspects")).toContain("suspects");
+  });
+
   it("keeps the picks when explaining them fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     claude = (body) =>
@@ -407,7 +422,7 @@ describe("findCases", () => {
     a2aj = () => [row()];
     claude = (body) =>
       /You explain court cases/.test(body.system[0].text)
-        ? { text: "1. Named.\n2. Looked up." }
+        ? { text: "1. Named.\n2. This case was about when delay ends a trial." }
         : /catch the ones that are off topic/.test(body.system[0].text)
           ? { applies: [1] }
           : applies();
@@ -417,9 +432,34 @@ describe("findCases", () => {
       picks: Promise.resolve({ cases: [ours], why: new Map([[ours, "Picked."]]) }),
       named: [{ citation: `${other.title}, ${other.citation}` }, ...named],
     });
-    expect(cases.map((c) => c.why)).toEqual(["Picked.", "Named.", "Looked up."]);
+    expect(cases.map((c) => c.why)).toEqual([
+      "Picked.",
+      "Named.",
+      "This case was about when delay ends a trial.",
+    ]);
     expect(cases[2].source_note).toMatch(/unofficial copy/);
     expect(cases[0]).not.toHaveProperty("source_note");
+  });
+
+  // All we know of a looked-up case is its rule. The reason for R v M (MR), from
+  // 1998, said the school had searched a phone, which came from the scenario.
+  it("drops a story about a looked-up case, as we only know its rule", async () => {
+    a2aj = () => [row()];
+    const why = async (text) => {
+      claude = (body) =>
+        /You explain court cases/.test(body.system[0].text)
+          ? { text: `1. This case was about ${text}` }
+          : applies();
+      const { cases } = await findCases({
+        ...base(),
+        picks: Promise.resolve({ cases: [] }),
+        named,
+      });
+      return cases[0].why;
+    };
+    expect(await why("a school searching a student's phone.")).toBe("");
+    expect(await why("whether a school may search a student.")).toContain("whether");
+    expect(JSON.stringify(sent.claude.at(-1))).toContain("not given");
   });
 
   it("doesn't search when no legal question is asked", async () => {
