@@ -77,6 +77,28 @@ describe("searchOpenCaseLaw", () => {
     expect(out[0].matchedTerm).toBe("Open case-law search");
   });
 
+  it("leaves no opening bracket behind when a tag never closes", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [
+          {
+            citation_en: "2001 SCC 14",
+            name_en: "R. v. McClure",
+            snippet:
+              "<em>therapist</em> <em>privilege</em> <script src=x",
+          },
+        ],
+      }),
+    }));
+    const out = await searchOpenCaseLaw({
+      scenario: SCENARIO,
+      aiSuggestions: TERMS,
+    });
+    expect(out[0].summary).toBe("therapist privilege script src=x");
+  });
+
   it.each([
     ["Yukon", "SCC,YKCA"],
     ["Northwest Territories", "SCC"],

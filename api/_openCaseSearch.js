@@ -63,9 +63,12 @@ export function buildOpenSearchQuery({
   return words.slice(0, MAX_QUERY_WORDS).join(" ");
 }
 
+// Splitting on "<" means none survives, even from a tag that never closes.
 function stripMarkup(text) {
   return String(text || "")
-    .replace(/<[^>]+>/g, "")
+    .split("<")
+    .map((part, i) => (i === 0 ? part : part.slice(part.indexOf(">") + 1)))
+    .join("")
     .replace(/\s+/g, " ")
     .trim();
 }

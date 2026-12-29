@@ -98,8 +98,8 @@ async function run(scenario, filters) {
     },
     res,
   );
-  const call = globalThis.fetch.mock.calls.find((c) =>
-    String(c[0]).includes("api.anthropic.com"),
+  const call = globalThis.fetch.mock.calls.find(
+    (c) => new URL(String(c[0])).hostname === "api.anthropic.com",
   );
   const sent = JSON.parse(call[1].body);
   const system = Array.isArray(sent.system)
