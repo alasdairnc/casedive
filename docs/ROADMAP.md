@@ -10,19 +10,19 @@ the site and charging for it come later.
 ## Now: better answers
 
 1. **Fix the case finder's weak answers.** It has been live since 27 December
-   2026, although it narrowly missed two of its targets. The details are in
-   `docs/case-finder.md`.
+   2026 and has met its targets in both full runs since 28 December. The details
+   are in `docs/case-finder.md`.
    - Find out why the reading step turns down right cases the answer named, such
-     as R v M (MR) on school searches.
+     as R v Théroux on fraud.
+   - Stop R v Briscoe, on helping someone else's crime, showing for a person whose
+     own fight ended in a death.
    - Read R v Moquin and R v Sheppard on CanLII. They're the only two cases from
      testing that Claude couldn't check against the judgment.
    - Rerun the evaluation after any change to the finder.
-2. **Finish [PR 133](https://github.com/alasdairnc/casedive/pull/133): 32 Supreme
-   Court cases** for the curated list.
-   - Claude fixes the Cinous and Khelawon summaries and the Briscoe mismatch,
-     then reads all 32 against the judgments and lists every problem found.
-   - The owner spot-checks a sample. Nothing ships before that.
-   - The finder picks from this list too, so rerun its evaluation before merging.
+2. **Add Quebec (Attorney General) v Luamba, 2026 SCC 45**, to the curated list. It
+   ended random traffic stops under Quebec's law on 18 December 2026. The R v
+   Ladouceur entry mentions it, but it has no entry of its own. The finder picks
+   from this list, so rerun its evaluation before merging.
 3. **Then the 18 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
    fails. See `docs/session-failure-evals.md`.

@@ -336,6 +336,41 @@ police cases when they didn't.
   R v Moquin, R v Sheppard, St. Lawrence Cement, Maksteel, R v McRae for a
   question that says almost nothing, and Matthews v Ocean Nutrition.
 
+### Results with 32 more cases on our list
+
+Run 29 December 2026, on the subscription, on all 212 questions at 2caec30, the
+code merged in #133. That PR added 32 leading Supreme Court cases to the curated
+list, which now holds 131, and corrected the summary of R v Briscoe. The answer key
+didn't change. Two other changes merged around the time of the 28 December run. The
+wording of the reasons under each case changed in #195, and what the answer says
+about threats and robbery changed in #193. So the list isn't the only difference.
+
+| Full evaluation, 212 scenarios | 28 December | 29 December | Target |
+| --- | --- | --- | --- |
+| Right case shown | 127 of 130 | 127 of 130 | 9 in 10 |
+| Best case shown | 117 of 130 | 117 of 130 | none |
+| Wrong case shown | 0 | 0 | 0 |
+| Look-alike refused | 16 of 16 | 16 of 16 | all but 1 |
+| No answer in the key, nothing shown | not recorded | 58 of 82 | none |
+
+- All three targets were met again, in one run.
+- **Schools:** both questions now show R v M (MR), which is on our list.
+- **Threatened into carrying drugs:** shows R v Ryan and R v Hibbert, both now on
+  our list. On 27 December it missed.
+- **Missed:** the fund that never existed (R v Théroux was named, then not shown),
+  the kicked-in back door, and a threat to burn down a shop. That last one showed
+  R v McRae and R v Clemente, both on uttering threats, but the key doesn't list
+  them for it.
+- 117 cases shown aren't in the answer key. Claude read each against its question,
+  going by the summaries, not the decisions: 107 fit, 9 are weak and 1 doesn't fit.
+  - **Doesn't fit:** R v Briscoe, on helping someone else's crime, for a person who
+    "only meant to scare" a friend who died after their fight.
+  - **Weak:** R v Moquin for a stabbing, R v Chehil for a pat-down, R v Beatty for a
+    child left in a hot van, R v Jordan for a bail denial, R v Asante-Mensah for a
+    bouncer, Wilson v Atomic Energy for a locker search, Maksteel for a job refused
+    over an old conviction, R v Penunsi for an ex who keeps showing up, and Hartley
+    v Cunningham for a fallen branch.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
@@ -344,7 +379,8 @@ police cases when they didn't.
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
   look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
   28. The 20 fresh questions passed. **Run again on 27 December, still not
-  met:** 2 wrong cases. The other two targets were met. **Met on 28 December.**
+  met:** 2 wrong cases. The other two targets were met. **Met on 28 and
+  29 December.**
 - [ ] Someone reads every case shown that isn't in the answer key, including the
   ones shown for questions the key has no answer to. Claude has, except R v
   Moquin and R v Sheppard.
@@ -360,8 +396,10 @@ Left to do:
 
 - Stop R v Steele showing when someone only says they were robbed, without losing
   right answers to other scenarios that ask no question.
-- Find out why the reading step turns down right cases: R v Ruzic, R v Ryan,
-  R v Gruenke, R v Théroux, and R v M (MR) on school searches.
+- Stop R v Briscoe showing for a person whose own fight ended in a death.
+- Find out why right cases the answer names don't show: R v Théroux on fraud, and
+  R v Gruenke on confidential talks. R v Ryan and R v M (MR) now show, because
+  they're on our list.
 - Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the
@@ -378,4 +416,4 @@ Left to do:
   A2AJ allows more. Ask A2AJ for a higher limit before promoting the site.
 - About 3 cents a search uncached, against under 1 cent today, and slower:
   a median of 14 seconds in the December 2026 test, against 10 in an earlier one.
-- No lawyer has checked the answer key.
+- No lawyer has checked the answer key or the summaries on our list.
