@@ -37,6 +37,8 @@ The first import of `api/analyze.js` can take about 20 seconds on a cold machine
 
 The same run also prints the **session failures** (`tests/unit/retrievalSessionSet.js`): cases for the failures that kept coming up in past work, with the ones that fail today marked `knownFailure`. See [session-failure-evals.md](session-failure-evals.md).
 
+It also prints the **coverage set** (`tests/unit/retrievalCoverageSet.js`), added in #133 with the 32 leading Supreme Court cases in `src/lib/caselaw/criminalLeading.js`: 28 questions on areas such as duress, bail and sentencing, and 5 look-alikes that should show nothing. The questions were written before the cases went in: the hit rate was 28.6% on the old list and 96.4% on 29 December 2026, with no wrong case and no look-alike let through. They were written for the areas those cases cover, so they don't show how other questions would do.
+
 ## Model replay (the production path)
 
 Most of production's case law comes from citations the model suggests and CanLII verifies, which the offline run cannot see. `scripts/record-retrieval-fixtures.js` records, for each scenario, what the live model suggests (`analyzeWithRetry`, the real prompt and model) and what CanLII answers (status and title only), into `tests/fixtures/retrieval-ai-fixtures.json`. `--with-model` then replays that through retrieval offline, with no tokens:
@@ -96,7 +98,7 @@ BM25 scores cannot replace those gates: the 26 negatives score 3.7 to 16.3, over
 
 ## Adding corpus cases
 
-A new case goes in `src/lib/caselaw/criminal.js` only after three checks:
+A new criminal case goes in `src/lib/caselaw/criminal.js`, or `criminalLeading.js` for a leading Supreme Court case, only after three checks:
 
 1. **Verified.** Confirm the citation through the CanLII API with the party name, so the title is checked (`node --env-file=.env scripts/expand-caselaw.js --input candidates.json --out-dir <scratch>`; every entry needs `"R v Name, 2020 ABCA 1"`, not a bare citation). CanLII can only confirm neutral citations; an SCR-only cite comes back unverified.
 2. **Read.** Write `facts` and `ratio` from the judgment, not from a headnote or a blog. Secondary summaries are wrong often enough that this matters: a practitioner site described *R v Dragani*, 2018 BCCA 225 as upholding a 90-day sentence for a first-time break and enter, when it is a Crown appeal over a violent home-invasion robbery.
