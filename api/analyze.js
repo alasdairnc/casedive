@@ -234,12 +234,13 @@ function cacheKey(scenario, filters) {
   // by failing to act. v12 (Dec 2026): could call a threat with a knife aggravated
   // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could
   // hold an off-topic case the writer named. c3 (Dec 2026): could show a police case
-  // when a school or business acted.
+  // when a school or business acted. c4 (Dec 2026): a case's reason could mention
+  // "the list" it was given, or give a case the visitor's own facts.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
-    (isCaseFinderEnabled() ? "c3" : "");
+    (isCaseFinderEnabled() ? "c4" : "");
   return (
     `cache:analyze:v12${flags}:` +
     createHash("sha256")
