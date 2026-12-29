@@ -228,16 +228,23 @@ function hasDegradedCaseLaw(result) {
 function cacheKey(scenario, filters) {
   // Flag-on results carry statute grounding (g), full-text case ranking (f),
   // open case-law search (o) or the case finder (c); keep each out of other
-  // users' cache. All off is plain "v8". v8 (Dec 2026) retired results written
-  // before case reasons and charge order, which would otherwise show for up to
-  // 7 days.
+  // users' cache. All off is plain "v12". Each bump retires results that would
+  // otherwise show for up to 7 days. v8 (Dec 2026): written before case reasons
+  // and charge order. v9 (Dec 2026): left out or misstated liability for helping
+  // or encouraging (s. 21). v10 (Dec 2026): called a broken bone alone aggravated
+  // assault (s. 268). v11 (Dec 2026): left out shared plans (s. 21(2)) and helping
+  // by failing to act. v12 (Dec 2026): could call a threat with a knife aggravated
+  // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could
+  // hold an off-topic case the writer named. c3 (Dec 2026): could show a police case
+  // when a school or business acted. c4 (Dec 2026): a case's reason could mention
+  // "the list" it was given, or give a case the visitor's own facts.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
-    (isCaseFinderEnabled() ? "c" : "");
+    (isCaseFinderEnabled() ? "c4" : "");
   return (
-    `cache:analyze:v8${flags}:` +
+    `cache:analyze:v12${flags}:` +
     createHash("sha256")
       .update(scenario + JSON.stringify(filters))
       .digest("hex")

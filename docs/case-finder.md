@@ -11,7 +11,10 @@ Off by default. Set `CASE_FINDER=on` to use it. Code: `api/_caseFinder.js`,
 
 1. Claude Sonnet 5.6 writes the answer and names cases it knows. At the same
    time Claude Haiku 5.5 reads our curated list and picks up to 3 that apply.
-   Cases from our list that Sonnet names are kept too, after Haiku's picks.
+   Cases from our list that Sonnet names but Haiku didn't pick get a check of
+   their own, from our entry. The ones that fit are shown after Haiku's picks. The
+   check also says whether police acted. If they didn't, code drops our cases on
+   police searches, stops and the right to a lawyer. If the check fails, they're left out and the result isn't cached.
 2. Each case Sonnet named that isn't in our list is looked up in
    [A2AJ](https://a2aj.ca), a free index of Canadian decisions. The name, court
    and year all have to match a real decision, or the case is dropped.
@@ -258,6 +261,64 @@ above under "To read by hand", Mann and Grant do fit the brief ID check: both sa
 when an ID stop becomes a detention. The two that couldn't be read are R v Moquin
 and R v Sheppard, because A2AJ has no Manitoba or Alberta courts.
 
+### Results with named cases checked
+
+Run 28 December 2026, on the subscription. Before this, a case on our list was
+shown whenever Sonnet named it. That is how R v McCraw, on threats, reached a
+plain assault search.
+
+The check alone, on cases from our list that the key labels:
+
+| Cases the key calls | Questions used to word it | Held-out questions |
+| --- | --- | --- |
+| Right, kept | 89 of 89, twice | 33 of 33 |
+| Acceptable, kept | 58 and 60 of 74 | 16 of 25 |
+| Wrong, kept | 5 of 101, twice | 0 of 20 |
+
+- The key calls R v McCraw neither right nor wrong for the assault question. It
+  was counted as wrong here. Added by hand to the cases Sonnet had named, it was
+  dropped 6 times out of 6. On three threats questions it was kept every time.
+- The reading step's stricter rules were tried first. They dropped 13 of the 89
+  right cases, such as Smith v Jones for the counsellor question.
+
+The whole finder, before and after, each question run once:
+
+| Check | 28 before | 28 after | 12 others before | 12 others after |
+| --- | --- | --- | --- | --- |
+| Right case shown | 15 of 17 | 15 of 17 | 12 of 12 | 12 of 12 |
+| Best case shown | 13 of 17 | 13 of 17 | 11 of 12 | 11 of 12 |
+| Scenarios with a wrong case | 0 | 1 | 0 | 0 |
+
+The 12 others are the homepage examples and some threat, robbery, detention and
+sentencing questions. The full 212 weren't run again.
+
+The one wrong case is R v Marakah for the vice-principal's search again. Only
+Sonnet names it: Haiku picked it 0 times in 10. The old code showed it whenever it
+was named, including once in three repeats. The check drops it 6 times in 10.
+
+### Results with police cases dropped by code
+
+Run 28 December 2026, on the subscription. R v Marakah was still kept for a school
+reading a phone, so the check now answers whether police acted, and code drops
+police cases when they didn't.
+
+| Check alone | Before | After |
+| --- | --- | --- |
+| Marakah kept, the two school questions, 10 times each | 5 of 20 | 0 of 20 |
+| Right, kept | 136 of 138 | 136 of 138 |
+| Wrong, kept | 7 of 231 | 6 of 231 |
+
+- Telling Haiku more firmly to leave these cases out made it worse: Marakah was
+  kept 8 of 20 times. Asking about police before the other questions let 11 wrong
+  cases through, so it is asked last.
+- **The full evaluation stopped at 50 of 212**, when the plan's usage limit ran
+  out. Those 50 showed no wrong case, and 29 of 32 had the right one. The
+  vice-principal question got R v M (MR), on school searches.
+- That run also held a rule for R v Steele, since taken out: when no question is
+  asked, cases from outside our list were checked too. It probably cost the
+  fake-fund question R v Zlatic, a right answer. So "someone robbed me" can still
+  show Steele.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
@@ -280,7 +341,9 @@ got none, both as intended.
 
 Left to do:
 
-- Stop R v Marakah showing when a school, not the police, reads a phone.
+- Finish the full evaluation. It stopped at 50 of 212 on 28 December.
+- Stop R v Steele showing when someone only says they were robbed, without losing
+  right answers to other scenarios that ask no question.
 - Find out why the reading step turned down R v Ruzic, R v Ryan and R v Gruenke.
 - Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after

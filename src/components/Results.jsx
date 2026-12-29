@@ -9,6 +9,7 @@ import { RADIUS, RESULTS_SIDEBAR_WIDTH, WIDE_LAYOUT_QUERY } from "../lib/ui.js";
 import { keepPlace, scrollBehavior } from "../lib/scroll.js";
 import { orderedSections } from "../lib/resultSections.js";
 import { jsonHeaders } from "../lib/apiHeaders.js";
+import { citationToCheck } from "../lib/statuteDetails.js";
 import { useEffect, useState, useRef, useCallback, useId } from "react";
 import { flushSync } from "react-dom";
 
@@ -352,8 +353,8 @@ export default function Results({
       const items = data[section];
       if (!Array.isArray(items)) continue;
       for (const item of items) {
-        if (item.citation && !citationSet.has(item.citation)) {
-          citationSet.add(item.citation);
+        if (item.citation) {
+          citationSet.add(citationToCheck(section, item.citation));
           if (citationSet.size >= 20) break;
         }
       }
@@ -676,7 +677,7 @@ export default function Results({
               key={analysisRequestId ? `${analysisRequestId}-${i}` : i}
               item={item}
               type={key}
-              verification={verifications[item.citation]}
+              verification={verifications[citationToCheck(key, item.citation)]}
               pending={pending}
               checking={key !== "case_law" && !checkEnded}
               chargeNamed={chargeNamed}
