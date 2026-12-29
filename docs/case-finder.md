@@ -311,23 +311,40 @@ police cases when they didn't.
 - Telling Haiku more firmly to leave these cases out made it worse: Marakah was
   kept 8 of 20 times. Asking about police before the other questions let 11 wrong
   cases through, so it is asked last.
-- **The full evaluation stopped at 50 of 212**, when the plan's usage limit ran
-  out. Those 50 showed no wrong case, and 29 of 32 had the right one. The
-  vice-principal question got R v M (MR), on school searches.
-- That run also held a rule for R v Steele, since taken out: when no question is
-  asked, cases from outside our list were checked too. It probably cost the
-  fake-fund question R v Zlatic, a right answer. So "someone robbed me" can still
-  show Steele.
+
+| Full evaluation, 212 scenarios | 27 December | 28 December | Target |
+| --- | --- | --- | --- |
+| Right case shown | 128 of 130 | 127 of 130 | 9 in 10 |
+| Best case shown | 118 of 130 | 117 of 130 | none |
+| Wrong case shown | 2 | 0 | 0 |
+| Look-alike refused | 16 of 16 | 16 of 16 | all but 1 |
+
+- All three targets were met for the first time, in one run. Results vary from
+  run to run.
+- **Schools:** Marakah is gone from both questions, but neither showed R v M (MR),
+  the leading case on school searches. The answer named it and the reading step
+  turned it down. That step didn't change, and it kept the case on one of the two
+  questions on 27 December.
+- **Missed:** a man who sold a fund that never existed (Théroux and Zlatic were
+  named, then turned down), a kicked-in back door, and a teacher who read a phone.
+- **R v Steele** didn't show for "someone robbed me", but only because the answer
+  didn't name it. Nothing stops it if it does. A rule that did was tried and taken
+  out, because it also checked outside cases on other scenarios that ask nothing.
+- 107 cases shown aren't in the answer key. 39 weren't in the 27 December run.
+  Going by their summaries, not the decisions, Claude found 31 that fit, 8 weak
+  and none that don't fit. The weak ones are Canada (AG) v Bedford (twice),
+  R v Moquin, R v Sheppard, St. Lawrence Cement, Maksteel, R v McRae for a
+  question that says almost nothing, and Matthews v Ocean Nutrition.
 
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
 - [x] BC and Yukon courts are out.
-- [ ] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
+- [x] Full evaluation again, with the 28 new scenarios: no wrong case shown, at
   least 9 in 10 of the scenarios that have an answer show it, and no more than 1
   look-alike let through. **Run, and not met:** 1 wrong case, and 14 of 17 on the
   28. The 20 fresh questions passed. **Run again on 27 December, still not
-  met:** 2 wrong cases. The other two targets were met.
+  met:** 2 wrong cases. The other two targets were met. **Met on 28 December.**
 - [ ] Someone reads every case shown that isn't in the answer key, including the
   ones shown for questions the key has no answer to. Claude has, except R v
   Moquin and R v Sheppard.
@@ -341,10 +358,10 @@ got none, both as intended.
 
 Left to do:
 
-- Finish the full evaluation. It stopped at 50 of 212 on 28 December.
 - Stop R v Steele showing when someone only says they were robbed, without losing
   right answers to other scenarios that ask no question.
-- Find out why the reading step turned down R v Ruzic, R v Ryan and R v Gruenke.
+- Find out why the reading step turns down right cases: R v Ruzic, R v Ryan,
+  R v Gruenke, R v Théroux, and R v M (MR) on school searches.
 - Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the

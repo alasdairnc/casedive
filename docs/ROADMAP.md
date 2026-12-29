@@ -12,9 +12,8 @@ the site and charging for it come later.
 1. **Fix the case finder's weak answers.** It has been live since 27 December
    2026, although it narrowly missed two of its targets. The details are in
    `docs/case-finder.md`.
-   - Finish the full evaluation, which stopped at 50 of 212 on 28 December.
    - Find out why the reading step turns down right cases the answer named, such
-     as R v Ruzic on duress.
+     as R v M (MR) on school searches.
    - Read R v Moquin and R v Sheppard on CanLII. They're the only two cases from
      testing that Claude couldn't check against the judgment.
    - Rerun the evaluation after any change to the finder.
