@@ -233,12 +233,13 @@ function cacheKey(scenario, filters) {
   // assault (s. 268). v11 (Dec 2026): left out shared plans (s. 21(2)) and helping
   // by failing to act. v12 (Dec 2026): could call a threat with a knife aggravated
   // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could
-  // hold an off-topic case the writer named.
+  // hold an off-topic case the writer named. c3 (Dec 2026): could show a police case
+  // when a school or business acted.
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
     (isOpenCaseSearchEnabled() ? "o" : "") +
-    (isCaseFinderEnabled() ? "c2" : "");
+    (isCaseFinderEnabled() ? "c3" : "");
   return (
     `cache:analyze:v12${flags}:` +
     createHash("sha256")
