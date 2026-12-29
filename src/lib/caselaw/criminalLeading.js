@@ -2,10 +2,11 @@
  * Leading Supreme Court criminal cases added in December 2026 to fill gaps the
  * relevance test showed (tests/unit/retrievalCoverageSet.js, written first).
  *
- * Every citation, the facts and the holding were checked against a published
- * source on Dec 12, 2026 (the Supreme Court's own decisions site, Wikipedia's
- * case articles, vLex headnotes, or a law-school case comment). Facts and
- * ratios are written in plain words, not quoted.
+ * On Dec 28, 2026 every citation, facts and ratio was read against the
+ * judgment itself on api.a2aj.ca: the Court's official summary, plus the
+ * paragraphs behind any detail that was in doubt. Notes in brackets about
+ * later law are not from the judgment. Facts and ratios are plain words, not
+ * quotes.
  *
  * Most entries carry `onlyIfScenarioMentions`: each case is about one fact
  * pattern (a drug dog, a 911 call, a school search), so it is offered only
@@ -48,9 +49,9 @@ export const criminalLeadingCases = [
       "abetting",
     ],
     facts:
-      "Two men were at a dump where a young woman was sexually assaulted by members of a motorcycle gang. They admitted being there but said they took no part, and they were convicted as parties.",
+      "A woman was gang-raped by members of a motorcycle club at a former dump. She identified the two accused as attackers. They denied it, saying they only delivered beer, one of them saw a woman having intercourse, and they left after about three minutes. The jury was told it could also convict them as parties to the crime, and it convicted them.",
     ratio:
-      "Being present at a crime is not enough to make someone a party to it. To aid or abet, the person must do something that encourages or helps the offence, such as being there by prior agreement or to deter interference, knowing what is happening.",
+      "Mere presence at a crime is not enough to make someone a party to it, even if they do nothing to stop it. To aid or abet, there must be something more, such as encouraging the offender, keeping watch, stopping the victim from escaping or being ready to help. Presence can be evidence of aiding if the person knew beforehand that the offence was planned or came to encourage it. The convictions were replaced with acquittals.",
   },
   {
     citation: "2002 SCC 29",
@@ -76,9 +77,9 @@ export const criminalLeadingCases = [
       "kill me",
     ],
     facts:
-      "The accused shot a man in the back of the head at a gas station, saying he believed the man and an accomplice were about to kill him. The trial judge left self-defence with the jury and the accused was acquitted.",
+      "The accused shot a criminal associate in the back of the head in a van at a gas station, saying he believed the man and another associate were about to kill him. The trial judge left self-defence with the jury, which convicted him of second-degree murder. The Court of Appeal ordered a new trial.",
     ratio:
-      "A defence goes to the jury only if it has an air of reality: evidence on which a properly instructed jury acting reasonably could acquit. Where the accused had obvious alternatives to killing, such as leaving or going to police, self-defence had no air of reality, and the murder conviction was restored.",
+      "A defence goes to the jury only if it has an air of reality: evidence on which a properly instructed jury acting reasonably could acquit. Nothing here could show it was reasonable to believe there was no way out but to kill, since he had got out of the van and could have fled. Self-defence should not have gone to the jury, and the murder conviction was restored. (Decided under the self-defence rules in force before 2013.)",
   },
   {
     citation: "[1995] 2 SCR 973",
@@ -106,7 +107,7 @@ export const criminalLeadingCases = [
       "under threat",
     ],
     facts:
-      "The accused was forced at gunpoint to lead a gunman to a friend's apartment building and call the friend down, and the gunman shot the friend. The accused was convicted as a party to aggravated assault.",
+      "The accused said an armed man punched him, threatened him and forced him to call a friend down to the lobby of the friend's apartment building, where the man shot the friend, who survived. The accused was acquitted of attempted murder but convicted of aggravated assault as a party.",
     ratio:
       "Being threatened does not by itself remove the intent needed to aid an offence, but duress remains a separate excuse. Duress excuses a person who had no safe way out of the threat, and the jury must be told so; a new trial was ordered.",
   },
@@ -138,9 +139,9 @@ export const criminalLeadingCases = [
       "gunpoint",
     ],
     facts:
-      "A woman who said her husband had abused and threatened her for years tried to hire an undercover officer posing as a hit man to kill him. She was charged with counselling murder and acquitted at trial on the basis of duress.",
+      "A woman whose violent husband had threatened to kill her and their daughter agreed to pay an undercover officer posing as a hit man to kill him. She was charged with counselling an offence that was not committed and acquitted at trial on the basis of duress.",
     ratio:
-      "Duress applies only when someone is compelled by threats to commit an offence against a third party. It is not available to a person who acts against the very person threatening them; that situation is governed by self-defence. The acquittal was set aside and a stay entered.",
+      "Duress applies only when someone is threatened for the purpose of making them commit an offence. It is not available to a person who acts against the one threatening them when no one is forcing them to commit a crime; their only defence is self-defence. The acquittal was set aside, but the case was stayed because another trial would be unfair to her.",
   },
   {
     citation: "2001 SCC 1",
@@ -163,13 +164,13 @@ export const criminalLeadingCases = [
       "no other choice",
     ],
     facts:
-      "A farmer killed his severely disabled 12-year-old daughter with carbon monoxide to spare her from pain and further surgery. He was convicted of second-degree murder and given the mandatory life sentence with ten years before parole.",
+      "A farmer killed his severely disabled 12-year-old daughter with carbon monoxide, saying he wanted to spare her from pain and further surgery. He was convicted of second-degree murder. The trial judge gave him a much shorter sentence, but the Court of Appeal imposed the mandatory life sentence with no parole for ten years.",
     ratio:
-      "Necessity requires imminent peril, no reasonable legal alternative, and proportionality between the harm caused and the harm avoided. None was present, so necessity could not go to the jury, and the mandatory minimum was not cruel and unusual punishment.",
+      "Necessity requires imminent peril, no reasonable legal alternative, and proportionality between the harm caused and the harm avoided. There was no air of reality to any of the three, so necessity could not go to the jury, and the mandatory minimum was not cruel and unusual punishment in his case.",
   },
   {
     citation: "[1984] 2 SCR 232",
-    title: "R. v. Perka",
+    title: "Perka v. The Queen",
     year: 1984,
     court: "SCC",
     topics: ["Necessity", "Drug Importing", "Excuse"],
@@ -181,9 +182,9 @@ export const criminalLeadingCases = [
       "storm",
     ],
     facts:
-      "Drug smugglers whose ship broke down came ashore in Canada with a large load of marijuana and said they landed only to save their lives.",
+      "Drug smugglers bound for Alaska had mechanical trouble in worsening weather, took shelter on the Canadian coast and unloaded a large cargo of marijuana. They said they landed only for the safety of the ship and crew.",
     ratio:
-      "Necessity is an excuse, not a justification. It applies only in urgent situations of clear and imminent peril where compliance with the law is demonstrably impossible and there is no reasonable legal alternative.",
+      "Necessity is an excuse, not a justification. It applies only in urgent situations of clear and imminent peril, where there is no reasonable legal alternative and the harm done is less than the harm avoided. Being involved in a crime when the emergency arose does not by itself rule it out. They had been acquitted, but a new trial was ordered because the jury was not told to consider whether there was a legal alternative.",
   },
   {
     citation: "[1994] 3 SCR 63",
@@ -211,7 +212,7 @@ export const criminalLeadingCases = [
     facts:
       "A chronic alcoholic drank most of a bottle of brandy and sexually assaulted a woman who used a wheelchair; he said he remembered nothing.",
     ratio:
-      "Barring an intoxication defence for general intent offences, even where intoxication reaches a state like automatism, violates ss. 7 and 11(d) of the Charter. Extreme intoxication akin to automatism, proven by the accused on a balance of probabilities with expert evidence, can be a defence.",
+      "Barring an intoxication defence for general intent offences, even where intoxication reaches a state like automatism, violates ss. 7 and 11(d) of the Charter. Extreme intoxication akin to automatism, proven by the accused on a balance of probabilities with expert evidence, can be a defence; ordinary drunkenness is not. A new trial was ordered. (For violent offences, s. 33.1 of the Criminal Code, rewritten in 2022, now limits this defence.)",
   },
   {
     citation: "2022 SCC 18",
@@ -238,9 +239,9 @@ export const criminalLeadingCases = [
       "psilocybin",
     ],
     facts:
-      "After drinking and taking magic mushrooms at a party, the accused broke into a home and violently attacked a woman, and had no memory of it. The Crown relied on s. 33.1, which barred an extreme-intoxication defence for violent offences.",
+      "After drinking and taking magic mushrooms at a party, the accused fell into a psychotic state, broke into a stranger's home and violently attacked the woman inside. The Crown relied on s. 33.1, which barred an extreme-intoxication defence for violent offences.",
     ratio:
-      "The 1995 version of s. 33.1 of the Criminal Code violated ss. 7 and 11(d) of the Charter and was struck down. (Parliament replaced it in 2022 with a new s. 33.1 based on criminal negligence in becoming intoxicated.)",
+      "The old s. 33.1 of the Criminal Code violated ss. 7 and 11(d) of the Charter and was struck down, and the acquittal was restored. Being drunk or high short of automatism is still no defence to assault or sexual assault. (Parliament replaced s. 33.1 in 2022 with a version based on criminal negligence in becoming intoxicated.)",
   },
   {
     citation: "[1978] 1 SCR 506",
@@ -266,9 +267,9 @@ export const criminalLeadingCases = [
       "causation",
     ],
     facts:
-      "After a hockey game a player punched and kicked an opponent in the stomach; the victim vomited, choked and died because of an unusual malfunction of his epiglottis.",
+      "After a hockey game a player punched an opponent in the head and kicked him in the stomach; the victim vomited, choked and died within minutes because his epiglottis failed to close his airway. The player was convicted of manslaughter.",
     ratio:
-      "An act causes death if it is a contributing cause beyond the trivial (de minimis) range. Under the thin skull rule the accused takes the victim as he finds him, so an unforeseen medical vulnerability does not break the chain of causation.",
+      "An act causes death if it is a contributing cause beyond the trivial (de minimis) range. It did not matter that the victim's malfunctioning epiglottis was also part of the cause, or that the accused did not expect a death. The thin skull rule applies in criminal law too: you take your victim as you find them. The conviction was upheld.",
   },
   {
     citation: "2001 SCC 78",
@@ -294,9 +295,9 @@ export const criminalLeadingCases = [
       "caused the death",
     ],
     facts:
-      "An elderly widow was robbed and left hog-tied in her home and died of suffocation about a day or two later.",
+      "A 95-year-old widow was robbed and left hog-tied on her bed with a garment around her neck, and she died of asphyxiation some 24 to 48 hours later. The accused was convicted of second-degree murder.",
     ratio:
-      "The causation standard for all homicide offences is the same as in Smithers, better described as whether the accused's act was a significant contributing cause of death. It need not be the only or main cause.",
+      "The basic causation standard is the same for all homicide offences as in Smithers, but is better put to a jury as whether the accused's act was a significant contributing cause of death. First-degree murder under s. 231(5) also requires that the accused's actions were an essential, substantial and integral part of the killing. The conviction was upheld.",
   },
 
   // ── Police powers: dogs, homes, cars, schools, computers ─────────────────
@@ -325,9 +326,9 @@ export const criminalLeadingCases = [
       "k-9",
     ],
     facts:
-      "Police at a bus terminal approached a passenger who seemed nervous and had a drug dog sniff his bag; the dog reacted and drugs were found.",
+      "Police watching for drug couriers at a bus terminal approached a passenger who had stared at an officer. When he pulled his bag away and looked nervous, they had a drug dog sniff it; the dog reacted and drugs were found.",
     ratio:
-      "A sniffer-dog sniff of a person's belongings is a search under s. 8. Police may use a dog without a warrant only on reasonable suspicion that drugs are present; here there was none, so the search was unreasonable and the drugs were excluded.",
+      "A dog sniff of a traveller's bag is a search under s. 8. The judges split on what police need before using a dog, but six of nine agreed this search was unreasonable because police were acting on speculation or without proper grounds, and the drugs were excluded. The later Chehil decision confirms that the test is reasonable suspicion.",
   },
   {
     citation: "2013 SCC 49",
@@ -356,7 +357,7 @@ export const criminalLeadingCases = [
     facts:
       "Police flagged an air passenger from the flight manifest (one-way ticket bought late with cash, travelling alone) and had a drug dog sniff his checked bag, which held cocaine.",
     ratio:
-      "Reasonable suspicion means a reasonable possibility, not probability, of crime, judged on the whole of the circumstances. The factors here together gave reasonable suspicion, so the dog sniff did not breach s. 8.",
+      "Police may use a drug dog without a warrant if they have reasonable suspicion: a reasonable possibility, not probability, of crime, based on objective facts and judged on the whole of the circumstances. The factors here together met that test, so the dog sniff did not breach s. 8. A new trial was ordered.",
   },
   {
     citation: "2013 SCC 50",
@@ -383,9 +384,9 @@ export const criminalLeadingCases = [
       "k-9",
     ],
     facts:
-      "A driver stopped for speeding on a highway seemed very nervous and gave inconsistent travel details; the officer called a drug dog, which found marijuana in the trunk.",
+      "Police followed a driver on a highway to warn him about speeding. He was extremely nervous, had pinkish eyes and gave contradictory travel dates; a drug dog was used and police found 31.5 pounds of marijuana in the rear hatch.",
     ratio:
-      "A narrow majority held the officer had reasonable suspicion from the driver's nervousness, route and story, so the dog sniff was lawful. Courts judge reasonable suspicion objectively, giving weight to an officer's training and experience.",
+      "A 5-4 majority held the officers had reasonable suspicion from the erratic driving, extreme nervousness, pinkish eyes, route and contradictory story together, so the dog sniff was lawful. Courts judge reasonable suspicion objectively and may consider an officer's training and experience, but not a hunch. The case was sent back for trial.",
   },
   {
     citation: "[1997] 2 SCR 13",
@@ -417,9 +418,9 @@ export const criminalLeadingCases = [
     ],
     onlyIfScenarioMentionsAll: [["arrest", "arrested", "arresting"]],
     facts:
-      "Investigating a beating death, police entered the trailer where the suspect was sleeping without a warrant, woke and arrested him, and later found the victim's property.",
+      "Investigating a beating death, police entered the trailer where the suspect was sleeping without a warrant or permission, woke him and arrested him after seeing blood on his shirt. They later seized shoes, cigarettes and cash.",
     ratio:
-      "Police generally need a warrant to enter a home to make an arrest, absent hot pursuit or exigent circumstances. The warrantless entry breached s. 8 and the evidence was excluded.",
+      "Police generally need a warrant to enter a home to make an arrest, except in hot pursuit. The court left open whether other urgent situations are an exception; s. 529.3 of the Criminal Code now covers them. The entry breached s. 8, he was not properly told of his right to counsel, and the evidence was excluded. His murder conviction was set aside and a new trial ordered.",
   },
   {
     citation: "[1999] 1 SCR 311",
@@ -443,7 +444,7 @@ export const criminalLeadingCases = [
       "disconnected call",
     ],
     facts:
-      "A 911 call from an apartment was cut off. Police went there, the man at the door said there was no problem, and officers forced their way in and found his injured wife.",
+      "A 911 call from an apartment was cut off before the caller spoke. The man at the door told police there was no problem and tried to close it; officers forced their way in and found his common-law wife crying and injured.",
     ratio:
       "Police have a common-law duty to protect life, which justifies forced entry into a home to find a 911 caller and make sure they are safe. The entry is limited to that purpose; it does not allow a general search of the home.",
   },
@@ -477,7 +478,7 @@ export const criminalLeadingCases = [
     facts:
       "Responding to a 911 report of a man hitting a woman in a car, police entered a home, arrested the man in the basement and then scanned the next room, where they saw methamphetamine in plain view.",
     ratio:
-      "Searching a home incident to arrest is allowed in areas outside the arrested person's physical control only if police have reason to suspect a safety risk, and the search must be done in a reasonable way. That test was met here.",
+      "Police may search areas of a home outside the arrested person's physical control, but close to the arrest, only if they have reason to suspect a safety risk the search would address, and the search must be carefully limited to that risk. That test was met here, so the drugs were admitted.",
   },
   {
     citation: "[1998] 1 SCR 51",
@@ -545,7 +546,7 @@ export const criminalLeadingCases = [
     facts:
       "A driver was pulled over in a random stop with no reason to suspect anything and found to be driving while suspended.",
     ratio:
-      "Random vehicle stops are arbitrary detentions under s. 9, but they are justified under s. 1 for checking licences, insurance, mechanical fitness and sobriety. Police may not use such a stop as a pretext for an unrelated search.",
+      "In 1990 a 5-4 majority held that random vehicle stops are arbitrary detentions under s. 9 but were justified under s. 1 for checking licences, insurance, mechanical fitness and sobriety. The Supreme Court overturned the s. 1 part in December 2026 in Quebec (Attorney General) v. Luamba, 2026 SCC 45, because of evidence of racial profiling, and struck down Quebec's random-stop law. It did not rule directly on other provinces' similar laws. Fixed checkpoints that stop every car are different.",
   },
   {
     citation: "[1998] 3 SCR 393",
@@ -577,7 +578,7 @@ export const criminalLeadingCases = [
     facts:
       "A vice-principal, told a student would sell drugs at a school dance, searched him with a police officer present and found marijuana.",
     ratio:
-      "Students have a reduced expectation of privacy at school. A teacher or principal may search a student without a warrant on reasonable grounds to believe a school rule has been broken and evidence will be found, as long as the search is reasonable; the principal was not acting as an agent of police.",
+      "Students have a reduced expectation of privacy at school. A teacher or principal may search a student without a warrant on reasonable grounds to believe a school rule has been broken and evidence will be found, as long as the search is reasonable; the vice-principal was not acting as an agent of the police.",
   },
   {
     citation: "2012 SCC 53",
@@ -606,7 +607,7 @@ export const criminalLeadingCases = [
       ],
     ],
     facts:
-      "A technician found nude images of a student on a teacher's school-issued laptop; the school board gave the laptop to police, who searched it without a warrant.",
+      "A technician found nude images of an underage student on a teacher's school-issued laptop; the school passed the laptop and copied files to police, who searched them without a warrant.",
     ratio:
       "People have a reasonable, though reduced, expectation of privacy in personal information on a work computer when personal use is allowed. An employer cannot consent to a police search on the employee's behalf, so the warrantless police search breached s. 8 (the evidence was admitted).",
   },
@@ -637,9 +638,9 @@ export const criminalLeadingCases = [
     ],
     onlyIfScenarioMentionsAll: [["entrapment", "entrapped", "undercover"]],
     facts:
-      "Acting on unverified tips that phone numbers were used to sell drugs, undercover officers called the numbers and asked to buy drugs.",
+      "In two cases, police had unverified tips that a phone number was being used to sell drugs. Undercover officers called the numbers, asked for drugs and arranged to meet. Both men were charged and claimed entrapment.",
     ratio:
-      "Police may offer someone the chance to commit a crime only if they already reasonably suspect that the person, or a phone number or place, is involved in that crime. A bare tip that a number sells drugs is not enough before the offer is made; without it the accused is entrapped and the charge is stayed.",
+      "Police may offer someone the chance to commit a crime only if they already reasonably suspect that the person, or a phone number or place, is involved in that crime. A bare tip that a number sells drugs is not enough, but what is said on the call before the offer can add to it. Ahmad was not entrapped because his answers backed up the tip first; Williams was, so his charges were stayed.",
   },
 
   // ── Questioning and counsel ─────────────────────────────────────────────
@@ -665,9 +666,9 @@ export const criminalLeadingCases = [
       "interrogated",
     ],
     facts:
-      "A detained murder suspect said 18 times during an interview that he did not want to talk, but the officer kept questioning him and he made admissions.",
+      "A man arrested for murder spoke to a lawyer, then said 18 times in police interviews that he did not want to talk. The officer kept questioning him and he made admissions that helped identify him.",
     ratio:
-      "The right to silence does not require police to stop questioning when a detainee says they want to stay silent. Continued questioning is judged under the confessions rule: whether the statement was voluntary and the will of the detainee was not overborne.",
+      "The right to silence does not require police to stop questioning when a detainee says they want to stay silent. Continued questioning is judged under the confessions rule: whether the statement was voluntary and the person could still freely choose whether to speak. Persistent questioning can make a statement involuntary, but the trial judge found these admissions were freely made, and a 5-4 majority upheld the conviction.",
   },
   {
     citation: "[1994] 3 SCR 173",
@@ -693,9 +694,9 @@ export const criminalLeadingCases = [
       "free legal",
     ],
     facts:
-      "A driver arrested for impaired driving was read a rights card that did not mention free duty counsel or the toll-free legal aid number, and he gave breath samples.",
+      "A driver arrested for impaired driving in the early hours was told about legal aid but not that he could get free, immediate advice from duty counsel through a toll-free number printed on the officer's card. He made an incriminating statement and took breathalyzer tests.",
     ratio:
-      "Under s. 10(b) police must tell a detainee about the right to counsel, including the existence of duty counsel and legal aid and how to reach them, give a reasonable chance to call, and hold off questioning. The breath evidence was excluded.",
+      "Under s. 10(b) police must tell every detainee about the right to counsel, including any duty counsel and legal aid services that exist and how to reach them. If the person asks for a lawyer, police must give a reasonable chance to call and hold off questioning. The statement and breath results were excluded.",
   },
   {
     citation: "[1985] 1 SCR 613",
@@ -724,7 +725,7 @@ export const criminalLeadingCases = [
     facts:
       "After crashing into a tree, a driver was made to go to the police station for a breathalyzer test and was not told he could call a lawyer.",
     ratio:
-      "A breath demand is a detention, which triggers the right to counsel under s. 10(b), including psychological detention where a person reasonably feels they must comply. The breach meant the breath results were excluded.",
+      "A person who must go with police to the station for a breath test, facing a charge if they refuse, is detained and must be told of the right to counsel under s. 10(b). He was not, so the breath results were excluded.",
   },
 
   // ── Bail ────────────────────────────────────────────────────────────────
@@ -753,7 +754,7 @@ export const criminalLeadingCases = [
     facts:
       "A man released on bail with a condition to answer the door for police curfew checks failed to come to the door twice and was charged with breaching his bail.",
     ratio:
-      "Failing to comply with a bail condition requires subjective fault: the Crown must prove the accused knowingly or recklessly breached the condition. Bail conditions should be few, necessary and tied to the bail grounds, and courts should impose them with restraint.",
+      "Failing to comply with a bail condition requires subjective fault: the Crown must prove the accused knowingly or recklessly breached the condition. Bail conditions should be few, necessary and tied to the bail grounds, and courts should impose them with restraint. The convictions were quashed and a new trial ordered.",
   },
   {
     citation: "2015 SCC 27",
@@ -772,9 +773,9 @@ export const criminalLeadingCases = [
     ],
     onlyIfScenarioMentions: ["confidence", "tertiary", "515(10)(c)"],
     facts:
-      "A man charged with aggravated assault for a violent attack on a bus driver, caught on video, was detained to maintain confidence in the administration of justice.",
+      "A man charged with aggravated assault for a violent group attack on a bus driver, caught on video, was detained to maintain confidence in the administration of justice. A reviewing judge released him.",
     ratio:
-      "Detention to maintain confidence in the administration of justice (s. 515(10)(c)) is a separate ground and is not limited to rare or exceptional cases. The judge weighs the strength of the case, the gravity of the offence, its circumstances and the possible penalty, from the view of a reasonable, informed member of the public.",
+      "Detention to maintain confidence in the administration of justice (s. 515(10)(c)) is a separate ground and is not limited to rare or exceptional cases. The judge weighs all the circumstances, including the strength of the case, the gravity of the offence, how it was committed and whether a long prison term is possible, from the view of a reasonable, informed member of the public. The detention order was restored.",
   },
 
   // ── Driving and sentencing ──────────────────────────────────────────────
@@ -831,9 +832,9 @@ export const criminalLeadingCases = [
       "serve my sentence at home",
     ],
     facts:
-      "An 18-year-old pleaded guilty to dangerous driving causing death and bodily harm after driving an unsafe car erratically on slippery roads.",
+      "An 18-year-old pleaded guilty to dangerous driving causing death and bodily harm after driving an unsafe car erratically on slippery roads. The trial judge gave him 18 months in jail; the Court of Appeal changed it to a conditional sentence.",
     ratio:
-      "A conditional sentence (served in the community) is a real punishment that should usually include punitive conditions such as house arrest. It is available when the sentence is under two years and serving it in the community would not endanger the public and fits the purposes of sentencing.",
+      "A conditional sentence (served in the community) is a real punishment that should usually include punitive conditions such as house arrest. Under the law at the time, it was available when the offence had no minimum prison term, the sentence was under two years, and serving it in the community would not endanger the public and fit the purposes of sentencing. The jail sentence was restored here, though he did not have to serve it. (Section 742.1 has since been amended and also rules out some serious offences.)",
   },
   {
     citation: "2015 SCC 64",
@@ -851,9 +852,9 @@ export const criminalLeadingCases = [
     ],
     onlyIfScenarioMentions: ["sentence", "sentencing", "sentenced"],
     facts:
-      "A drunk driver who lost control and killed two passengers pleaded guilty and was sentenced to six and a half years; the Court of Appeal cut it to four years.",
+      "A drunk driver lost control of his car and two passengers died. He pleaded guilty and was sentenced to six and a half years; the Court of Appeal cut it to four years.",
     ratio:
-      "Sentencing ranges are guides, not rigid limits. An appeal court may change a sentence only if it is demonstrably unfit or the judge made an error that affected it; the original sentence was restored.",
+      "Sentencing ranges are guides, not rigid limits. An appeal court may change a sentence only if it is demonstrably unfit or the judge made an error that affected it. The six-and-a-half-year prison term was restored, but the driving ban was shortened.",
   },
   {
     citation: "2020 SCC 9",
@@ -877,9 +878,9 @@ export const criminalLeadingCases = [
       "sexual interference",
     ],
     facts:
-      "The accused sexually assaulted a four-year-old girl and then tried to extort her mother, and pleaded guilty to sexual interference and attempted extortion.",
+      "The accused and a four-year-old girl's mother sexually abused the girl. When a friend took the child away, he threatened the mother to get her brought back. He pleaded guilty to sexual interference and attempted extortion.",
     ratio:
-      "Sentences for sexual offences against children must reflect their profound harm and Parliament's higher maximums; mid-single-digit penitentiary terms are normal and substantially higher sentences are often appropriate. The six-year sentence was restored.",
+      "Sentences for sexual offences against children must reflect their profound harm and Parliament's higher maximums. Mid-single-digit penitentiary terms are normal, and upper-single-digit and double-digit terms should not be rare or exceptional. The six-year sentence for sexual interference was restored.",
   },
 
   // ── Evidence ────────────────────────────────────────────────────────────
@@ -906,7 +907,7 @@ export const criminalLeadingCases = [
     facts:
       "Two men charged with sexual assault challenged the Criminal Code rules that barred them from questioning complainants about their sexual history.",
     ratio:
-      "The blanket rape-shield rule in the old s. 276 was struck down because it could exclude evidence essential to a fair defence. Sexual history cannot be used to suggest a complainant is more likely to have consented or is less believable; it is admitted only for a specific relevant purpose after the judge weighs its value against its harm.",
+      "The blanket rape-shield rule in the old s. 276 was struck down because it could exclude evidence essential to a fair defence. Sexual history cannot be used to suggest a complainant is more likely to have consented or is less believable; it is admitted only for a specific relevant purpose after the judge weighs its value against its harm. (Parliament passed a new s. 276 in 1992, which still restricts this evidence.)",
   },
   {
     citation: "2006 SCC 57",
@@ -933,8 +934,8 @@ export const criminalLeadingCases = [
       "can't testify",
     ],
     facts:
-      "A care-home manager was charged with assaulting elderly residents; one complainant died before trial and the Crown relied on his videotaped statement to police.",
+      "A retirement-home manager was charged with assaulting five elderly residents. By trial four had died and the fifth could not testify, so the Crown relied on statements they had given, including videotaped statements to police. He was convicted of some charges at trial, but the Court of Appeal excluded the statements and acquitted him. This appeal was about one resident's videotaped statement.",
     ratio:
-      "Hearsay is admissible under the principled approach only if it is necessary and reliable. Reliability can come from the way the statement was made or from evidence that confirms it; here it was not reliable enough and was excluded.",
+      "Hearsay is presumed inadmissible. Under the principled approach it is admitted only if it is necessary and reliable enough, either because of how the statement was made or because its truth can be tested in some way other than cross-examination. Judges may look at evidence that supports or contradicts it. This statement was not reliable enough, and the acquittals were upheld.",
   },
 ];

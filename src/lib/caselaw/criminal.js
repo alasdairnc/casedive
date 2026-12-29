@@ -881,9 +881,9 @@ export const criminalCases = [
       "didn't know",
     ],
     facts:
-      "The accused drove a group to a secluded location and helped during a kidnapping and murder, while claiming he did not know a killing would occur.",
+      "The accused drove a group to a secluded golf course, handed one of them pliers, told the 13-year-old victim to be quiet and watched while she was raped and murdered. He was acquitted at trial because the judge found he did not know the others meant to commit the crimes.",
     ratio:
-      "To be liable as an aider or abettor under s. 21(1), the Crown must prove the accused did or omitted something to assist or encourage the principal, intended to do so, and knew the principal intended to commit the offence. Wilful blindness — deliberately declining to inquire once one's suspicion is aroused — can substitute for actual knowledge.",
+      "To be liable as an aider or abettor under s. 21(1), the Crown must prove the accused did or omitted something to assist or encourage the principal, intended to do so, and knew the principal intended to commit the offence. Wilful blindness — deliberately declining to inquire once one's suspicion is aroused — can substitute for actual knowledge. The trial judge had not considered it, so a new trial was ordered.",
   },
 
   // ── BAIL / JUDICIAL INTERIM RELEASE ───────────────────────
