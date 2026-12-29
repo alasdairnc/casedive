@@ -361,6 +361,23 @@ describe("verify handler", () => {
     });
   });
 
+  // s. 6(2) on mobility was matched to the Code's s. 6, "Presumption of innocence".
+  it.each([
+    ["s. 6(2)", "Mobility of citizens"],
+    ["section 7", "Life, liberty and security of person"],
+    ["s. 11(b)", "Right to be tried within a reasonable time"],
+  ])("tells a Charter card's %s from the Criminal Code's", async (cited, title) => {
+    globalThis.fetch = vi.fn();
+    const asked = citationToCheck("charter", cited);
+    const res = createRes();
+    await handler(createReq({ body: { citations: [asked] } }), res);
+    expect(res.body[asked]).toMatchObject({
+      status: "verified",
+      title,
+      url: expect.stringContaining("/eng/const/"),
+    });
+  });
+
   it("links to the Criminal Code when it has no such low section", async () => {
     globalThis.fetch = vi.fn();
     const res = createRes();

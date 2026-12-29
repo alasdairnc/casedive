@@ -117,13 +117,13 @@ export const PANEL_VERIFY = {
     maxPenalty: 'Varies by circumstances; up to life imprisonment; summary conviction available',
     paragraphChecked: false,
   },
-  's. 8': {
+  'Charter s. 8': {
     status: 'verified',
     url: CHARTER_URL,
     title: 'Search or seizure',
     part: 'Legal Rights',
   },
-  's. 24(2)': {
+  'Charter s. 24(2)': {
     status: 'verified',
     url: CHARTER_URL,
     title: 'Exclusion of evidence',
