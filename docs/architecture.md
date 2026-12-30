@@ -52,8 +52,8 @@ casedive/
 |  |  |- civilLawData.js      # 191 entries
 |  |  |- charterData.js       # 55 entries
 |  |  |- cdsaData.js, ycjaData.js, statutes.js  # CDSA, YCJA and the explorer's statute switcher
-|  |  |- landmarkCases.js     # 18 cases: summaries for /api/case-summary and search seeds
-|  |  |                      # for the word-matching rules (16 duplicate caselaw/, see ROADMAP)
+|  |  |- landmarkCases.js     # 18 cases: search seeds for the word-matching rules, and
+|  |  |                      # held/significance for /api/case-summary (facts and ratio come from caselaw/)
 |  |  |- AuthContext.jsx, supabase.js, supabaseClient.js, syncMerge.js  # optional accounts
 |  |  |- validateUrl.js
 |  |  \- caselaw/             # Curated case list (131) merged via index.js → MASTER_CASE_LAW_DB
@@ -98,7 +98,7 @@ errors before the first section, are JSON with their own status code. `firstSect
 
 ## Case Summary (`/api/case-summary`)
 
-Returns: `facts`, `held`, `ratio`, `keyQuote`, `significance`. The 18 cases in `landmarkCases.js` are served from there without a model call; every other case, including the rest of `src/lib/caselaw/`, goes to the model (cached in Redis).
+Returns: `facts`, `held`, `ratio`, `keyQuote`, `significance`. The 18 cases in `landmarkCases.js` are served without a model call, with facts and ratio taken from their `src/lib/caselaw/` entry where there is one; every other case, including the rest of `src/lib/caselaw/`, goes to the model (cached in Redis).
 Case text passed as `type: "document"` with `citations: { enabled: true }`; the reply's text blocks are joined and the citation spans are not returned (no client used them).
 Do NOT add `output_config.format` — structured output is incompatible with Citations.
 

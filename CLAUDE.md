@@ -11,6 +11,7 @@ AI-powered Canadian legal research tool, live at [casedive.ca](https://casedive.
 - Do what I asked. If you notice other work worth doing, list it at the end and leave it alone
 - If I attach a screenshot, work from the picture. If I only describe something on screen, run `npm run shots` (landing, results and explorer at desktop and phone size into `tmp/shots/`; no API keys) and look before guessing
 - Save non-obvious decisions and gotchas to memory as you find them
+- Every PR updates `docs/ROADMAP.md` and the docs it affects in the same PR: delete a finished item, add a line under "Shipped recently", and follow the repo hygiene checklist there
 
 ## Testing
 
@@ -61,7 +62,7 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - Curated cases are labelled `matched_content: "Landmark Case Law Database"`. "Landmark RAG Match" is only the candidate-side `matchedTerm`. Check for the former in anything downstream of `retrieveVerifiedCaseLaw`
 - The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawFallback.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
 - Scenario text goes through `stripNegatedEvents` before issue detection: "there was no search or arrest" is not a search. It deliberately keeps "no warrant"
-- Case summaries live in two places: `src/lib/landmarkCases.js` (18 cases, served by `/api/case-summary`) and `src/lib/caselaw/` (what the case finder reads). 16 cases are in both with different wording, so fix a summary in both until they're merged (see `docs/ROADMAP.md`)
+- Case summaries: for the 16 cases in both `src/lib/landmarkCases.js` and `src/lib/caselaw/`, `/api/case-summary` takes facts and ratio from `caselaw/`, so fix them there. `landmarkCases.js` only adds `held` and `significance` (and full summaries for Cody and Askov)
 - A prompt or rule change that changes answers bumps the cache key in `cacheKey` in `api/_analyzeCache.js` (`v12`, and `c4` with the finder) and adds a line to its comment saying why
 - Redis cache TTLs are 7 days, so cached users won't see filter or landmark-data changes until then. For a hotfix, purge the affected keys in Upstash. In dev, Redis falls back to in-memory
 - `CASE_FINDER` and `STATUTE_GROUNDING` (CDSA/YCJA) are flags with their own cache keys. The code defaults both to off, but **both are on in production** (set in Vercel). Test changes with the production flags on, and read `docs/case-finder.md` or `docs/statute-grounding.md` before touching one. Youth is never a `primary` issue, because it would displace the real offence's case law
