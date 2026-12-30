@@ -123,9 +123,10 @@ visitor sees unless it says so.
    the case finder or, when it fails, the word-matching rules.
    `RETRIEVAL_FULLTEXT` (`api/_corpusRanker.js`, also off) stays for now,
    because the gold eval still compares with it; decide on it separately.
-3. **Shrink the word-matching rules.** `api/_caseLawRetrieval.js` is about 3,400
-   lines and now runs only when the finder fails. Split it, or cut the rules the
-   gold eval shows aren't needed. Run the eval before and after.
+3. **Cut the word-matching rules.** `api/_caseLawRetrieval.js` (about 3,400
+   lines) is now split into `api/_caseLaw*.js` modules, with no change to what
+   it picks. It runs only when the finder fails. Next, cut the rules the gold
+   eval shows aren't needed. Run the eval before and after.
 
 ## Owner only
 

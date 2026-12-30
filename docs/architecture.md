@@ -18,6 +18,7 @@ casedive/
 |  |- _anthropic.js           # One Messages API call (used by the case finder)
 |  |- _statuteGrounding.js    # CDSA/YCJA grounding for /api/analyze (STATUTE_GROUNDING=on)
 |  |- _caseLawRetrieval.js    # Word-matching retrieval: CanLII + local DB verification (finder's fallback)
+|  |- _caseLaw*.js            # Its rules: Issues, Domains, CorpusGates, SemanticFilter, Scoring, Fallback, SearchTerms, Selection, Text, Courts
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case law
 |  |- _corpusRanker.js        # BM25 ranking of the local corpus (RETRIEVAL_FULLTEXT, stays off)
 |  |- _canliiCache.js         # Redis cache around CanLII citation lookups

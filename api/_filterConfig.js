@@ -78,7 +78,7 @@ export const FILTER_CONFIG = {
   ]),
 
   // ── Issue list shown by /api/filter-quality ───────────────────────────────
-  // Not used for detection: that is detectCoreIssue in _caseLawRetrieval.js.
+  // Not used for detection: that is detectCoreIssue in _caseLawIssues.js.
   issue_patterns: {
     impaired_motor: {
       primary: "impaired_driving",

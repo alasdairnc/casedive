@@ -59,7 +59,7 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 
 - `src/lib/*Data.js` files run up to 1 MB: grep them, never read them whole. Import `criminalCodeParts.js` when you only need the parts list
 - Curated cases are labelled `matched_content: "Landmark Case Law Database"`. "Landmark RAG Match" is only the candidate-side `matchedTerm`. Check for the former in anything downstream of `retrieveVerifiedCaseLaw`
-- The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawRetrieval.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
+- The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawFallback.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
 - Scenario text goes through `stripNegatedEvents` before issue detection: "there was no search or arrest" is not a search. It deliberately keeps "no warrant"
 - Case summaries live in two places: `src/lib/landmarkCases.js` (18 cases, served by `/api/case-summary`) and `src/lib/caselaw/` (what the case finder reads). 16 cases are in both with different wording, so fix a summary in both until they're merged (see `docs/ROADMAP.md`)
 - A prompt or rule change that changes answers bumps the cache key in `cacheKey` in `api/_analyzeCache.js` (`v12`, and `c4` with the finder) and adds a line to its comment saying why
