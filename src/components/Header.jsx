@@ -42,6 +42,7 @@ export default function Header({
   // auth integration props
   user = null,
   onAuthClick,
+  onSignUpClick,
   onSignOut,
   // alias props (used by tests / new callers)
   onShowHistory,
@@ -53,6 +54,10 @@ export default function Header({
   // Between the phone breakpoint and ~960px there is no room for the email
   // beside the nav; Sign out carries it as a tooltip instead.
   const isCompact = useMediaQuery("(max-width: 959px)");
+  // Phones narrower than ~400px get a slightly smaller logo so Sign in,
+  // Sign up and Menu still fit. Below 360px Sign in moves into the Menu.
+  const isSmallPhone = useMediaQuery("(max-width: 399px)");
+  const isTinyPhone = useMediaQuery("(max-width: 359px)");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
 
@@ -149,16 +154,42 @@ export default function Header({
     </span>
   ) : null;
 
-  const signInButton =
-    !user && onAuthClick ? (
-      <Button
-        variant="primary"
-        size="sm"
-        aria-label="Sign in"
-        onClick={run(onAuthClick)}
+  // Signed out: Sign up (the teal primary) and Sign in, side by side. Each
+  // opens the account dialog on its own tab. On phones they sit closer
+  // together; on the narrowest phones Sign in waits inside the Menu.
+  const authButtons =
+    !user && (onAuthClick || onSignUpClick) ? (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: isMobile ? 4 : 8,
+          flexShrink: 0,
+        }}
       >
-        Sign in
-      </Button>
+        {onAuthClick && !(isMobile && isTinyPhone) && (
+          <Button
+            variant={isMobile ? "ghost" : "secondary"}
+            size="sm"
+            aria-label="Sign in"
+            onClick={run(onAuthClick)}
+            style={isMobile ? { padding: "0 10px" } : undefined}
+          >
+            Sign in
+          </Button>
+        )}
+        {onSignUpClick && (
+          <Button
+            variant="primary"
+            size="sm"
+            aria-label="Sign up"
+            onClick={run(onSignUpClick)}
+            style={isMobile ? { padding: "0 10px" } : undefined}
+          >
+            Sign up
+          </Button>
+        )}
+      </div>
     ) : null;
 
   const mobileItemStyle = {
@@ -204,7 +235,11 @@ export default function Header({
             <img
               src="/logos/casedive-header-dark.svg"
               alt="CaseDive"
-              style={{ height: "28px", width: "auto", display: "block" }}
+              style={{
+                height: isMobile && isSmallPhone ? "24px" : "28px",
+                width: "auto",
+                display: "block",
+              }}
             />
           </a>
 
@@ -234,7 +269,7 @@ export default function Header({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
+            gap: isMobile ? 4 : 12,
             minWidth: 0,
           }}
         >
@@ -254,14 +289,14 @@ export default function Header({
                   </Button>
                 </>
               ) : (
-                signInButton
+                authButtons
               )}
             </>
           )}
 
           {isMobile && (
             <>
-              {signInButton}
+              {authButtons}
               <Button
                 ref={menuButtonRef}
                 variant="ghost"
@@ -304,6 +339,26 @@ export default function Header({
               {countBadge(item.count)}
             </Button>
           ))}
+
+          {!user && isTinyPhone && onAuthClick && (
+            <div
+              style={{
+                borderTop: `1px solid ${t.border}`,
+                marginTop: 8,
+                paddingTop: 8,
+              }}
+            >
+              <Button
+                variant="ghost"
+                fullWidth
+                aria-label="Sign in"
+                onClick={run(onAuthClick)}
+                style={mobileItemStyle}
+              >
+                Sign in
+              </Button>
+            </div>
+          )}
 
           {user && (
             <div

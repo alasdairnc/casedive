@@ -6,7 +6,7 @@ import { openNavMenuIfCollapsed } from "./helpers/nav.js";
 // /auth/v1/verify is mocked too: one fixed code (CODE) works, any other gets
 // Supabase's real "Token has expired or is invalid" 403.
 //
-// The Sign In button only renders when VITE_SUPABASE_URL and
+// The Sign in and Sign up buttons only render when VITE_SUPABASE_URL and
 // VITE_SUPABASE_ANON_KEY are set for the dev server, so every test skips
 // against an auth-disabled build. No real Supabase project is needed: every
 // /auth/v1/* call is intercepted below, so any URL works, e.g.
@@ -141,9 +141,9 @@ const tabNamed = (dialog, name) =>
 const resendCooldown = (dialog) =>
   dialog.getByRole("button", { name: /^resend code in \d+s$/i });
 
-// Create-account tab -> email + password -> the emailed-code screen.
+// Sign up tab -> email + password -> the emailed-code screen.
 async function signUpToCodeScreen(dialog) {
-  await tabNamed(dialog, "Create account").click();
+  await tabNamed(dialog, "Sign up").click();
   await emailField(dialog).fill(USER.email);
   await passwordField(dialog).fill("correct horse battery");
   await dialog.getByRole("button", { name: /^create account$/i }).click();
@@ -205,7 +205,7 @@ test.describe("AuthModal", () => {
       "valid email address",
     );
 
-    await tabNamed(dialog, "Create account").click();
+    await tabNamed(dialog, "Sign up").click();
     await emailField(dialog).fill("user@example.com");
     await passwordField(dialog).fill("short");
     await dialog.getByRole("button", { name: /^create account$/i }).click();
@@ -227,6 +227,26 @@ test.describe("AuthModal", () => {
     await expect(field).toHaveAttribute("type", "password");
   });
 
+  test("the header's Sign up button opens on the Sign up tab", async ({
+    page,
+  }) => {
+    // openAuthModal waits until the header's auth buttons are up.
+    const dialog = await openAuthModal(page);
+    test.skip(!dialog, "auth disabled in this environment");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: /^sign up$/i }).click();
+    await expect(dialog).toBeVisible();
+    await expect(tabNamed(dialog, "Sign up")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(
+      dialog.getByRole("heading", { name: "Sign up" }),
+    ).toBeVisible();
+  });
+
   test("tabs switch between Sign in and Create account", async ({ page }) => {
     const dialog = await openAuthModal(page);
     test.skip(!dialog, "auth disabled in this environment");
@@ -235,7 +255,7 @@ test.describe("AuthModal", () => {
       dialog.getByRole("tablist", { name: "Account" }),
     ).toBeVisible();
     const signInTab = tabNamed(dialog, "Sign in");
-    const createTab = tabNamed(dialog, "Create account");
+    const createTab = tabNamed(dialog, "Sign up");
     const panel = dialog.getByRole("tabpanel");
 
     await expect(signInTab).toHaveAttribute("aria-selected", "true");
@@ -247,10 +267,10 @@ test.describe("AuthModal", () => {
     await expect(createTab).toHaveAttribute("aria-selected", "true");
     await expect(signInTab).toHaveAttribute("aria-selected", "false");
     await expect(
-      dialog.getByRole("heading", { name: "Create account" }),
+      dialog.getByRole("heading", { name: "Sign up" }),
     ).toBeVisible();
     await expect(
-      dialog.getByRole("tabpanel", { name: "Create account" }),
+      dialog.getByRole("tabpanel", { name: "Sign up" }),
     ).toBeVisible();
     await expect(panel).not.toContainText("Forgot password?");
     await expect(
@@ -272,7 +292,7 @@ test.describe("AuthModal", () => {
     test.skip(!dialog, "auth disabled in this environment");
 
     const signInTab = tabNamed(dialog, "Sign in");
-    const createTab = tabNamed(dialog, "Create account");
+    const createTab = tabNamed(dialog, "Sign up");
     // locator.press() focuses the tab first; a click would not focus a button
     // in WebKit.
     const expectActive = async (active, other) => {
@@ -310,7 +330,7 @@ test.describe("AuthModal", () => {
     ];
     for (const locator of gone) await expect(locator).toHaveCount(0);
 
-    await tabNamed(dialog, "Create account").click();
+    await tabNamed(dialog, "Sign up").click();
     for (const locator of gone) await expect(locator).toHaveCount(0);
   });
 
@@ -547,9 +567,9 @@ test.describe("AuthModal", () => {
       .getByRole("button", { name: /use a different email/i })
       .click();
     await expect(
-      dialog.getByRole("heading", { name: "Create account" }),
+      dialog.getByRole("heading", { name: "Sign up" }),
     ).toBeVisible();
-    await expect(tabNamed(dialog, "Create account")).toHaveAttribute(
+    await expect(tabNamed(dialog, "Sign up")).toHaveAttribute(
       "aria-selected",
       "true",
     );

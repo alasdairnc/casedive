@@ -161,6 +161,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Separate Sign up and Sign in buttons** in the header: Sign up (teal) opens
+  the account dialog on its Sign up tab (renamed from Create account; the
+  submit button still says Create account), Sign in on Sign in. Auth logic is
+  unchanged.
 - **Code split up** with no change in behaviour: `api/analyze.js` into
   `_analyze*.js` modules (prompt, model, cache, ranking, fixes, case law,
   telemetry; #205), and `api/_caseLawRetrieval.js` into ten `_caseLaw*.js`
