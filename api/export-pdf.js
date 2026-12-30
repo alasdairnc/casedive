@@ -22,20 +22,39 @@ import { API_REDIS_TIMEOUT_MS } from "./_constants.js";
 import { withRedisTimeout } from "./_redisTimeout.js";
 import { orderedSections } from "../src/lib/resultSections.js";
 
-const ACCENT = "#d4a040";
+// Printed on white, so the site's teal (#2DD4BF) is darkened to stay readable.
+const ACCENT = "#0F766E";
 const TEXT = "#2c2825";
 const TEXT_SECONDARY = "#6b6258";
 const BORDER = "#d8d0c4";
+const MARGIN = 60;
+// Room under the text for the footer.
+const BOTTOM_MARGIN = 72;
+// The results cover statutes, case law and the Charter, not only the Code.
+const DOC_TITLE = "Legal research summary";
+const FOOTER_TEXT =
+  "Educational tool only — not legal advice. Verify citations at canlii.org";
+// Sentence case, as in docs/design-system.md, in the page's order.
+const SECTION_LABELS = {
+  criminal_code: "Criminal Code",
+  civil_law: "Other statutes",
+  case_law: "Case law",
+  charter: "Charter rights",
+};
+// Bump when the layout changes, so a cached copy of the old layout isn't served.
+const PDF_LAYOUT_VERSION = "v2";
 
 // Strip control characters and PDF structure keywords that could corrupt the document.
 // Preserves printable ASCII, \n, \t. Does NOT strip Unicode.
 function sanitizePdfText(str) {
   if (typeof str !== "string") return "";
-  return str
-    // eslint-disable-next-line no-control-regex -- stripping control chars is the point
-    .replace(/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/g, "") // control chars (keep \n \t)
-    .replace(/%%EOF/gi, "") // PDF end-of-file marker
-    .slice(0, 20_000); // hard cap per field
+  return (
+    str
+      // eslint-disable-next-line no-control-regex -- stripping control chars is the point
+      .replace(/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/g, "") // control chars (keep \n \t)
+      .replace(/%%EOF/gi, "") // PDF end-of-file marker
+      .slice(0, 20_000)
+  ); // hard cap per field
 }
 
 // Strip HTML tags and sanitize a string field for PDF insertion.
@@ -65,6 +84,54 @@ function isExportableItem(item) {
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// What one result shows: a case's name over its citation, or a section.
+export function pdfEntry(item, key, verifs = {}) {
+  const citation = sanitizePdfText(item.citation || item.section || "");
+  const verification = verifs[citation];
+  const title =
+    key === "case_law"
+      ? cleanField(item.title || verification?.title || "").trim()
+      : "";
+  const hasName = Boolean(title) && title !== citation;
+  return {
+    heading: hasName ? title : citation,
+    subline: hasName ? citation : "",
+    check: key === "case_law" ? caseCheckLabel(citation, verification) : null,
+    summary: sanitizePdfText(item.summary || item.description || ""),
+  };
+}
+
+// The CanLII check's answer, worded as on the page. No answer, no label.
+function caseCheckLabel(citation, verification) {
+  const status = verification?.status;
+  if (status === "verified") return { text: "Verified on CanLII", ok: true };
+  if (status !== "unverified" && status !== "not_found") return null;
+  const year = Number(/^\[?(\d{4})/.exec(citation)?.[1]);
+  const text =
+    year > 0 && year < 2000
+      ? "Pre-2000 — verify on CanLII"
+      : "Not confirmed — check CanLII";
+  return { text, ok: false };
+}
+
+function entryHeight(doc, entry, width) {
+  let height = doc
+    .font("Times-Bold")
+    .fontSize(11)
+    .heightOfString(entry.heading || " ", { width });
+  if (entry.subline || entry.check) {
+    height += doc.font("Helvetica").fontSize(9).heightOfString("X") + 1;
+  }
+  if (entry.summary) {
+    height +=
+      doc
+        .font("Times-Roman")
+        .fontSize(11)
+        .heightOfString(entry.summary, { width, lineGap: 2 }) + 2;
+  }
+  return height;
 }
 
 function drawDivider(doc, margin) {
@@ -105,7 +172,7 @@ export default async function handler(req, res) {
 
   const body = req.body;
 
-  const cacheKey = `cache:export-pdf:${createHash("sha256").update(JSON.stringify(body)).digest("hex")}`;
+  const cacheKey = `cache:export-pdf:${PDF_LAYOUT_VERSION}:${createHash("sha256").update(JSON.stringify(body)).digest("hex")}`;
   if (redis) {
     try {
       const cached = await withRedisTimeout(
@@ -189,13 +256,19 @@ export default async function handler(req, res) {
     day: "numeric",
   });
 
-  // Build PDF in memory
+  // Build PDF in memory. Pages are buffered so the footer can go on each one.
   const chunks = [];
   const doc = new PDFDocument({
     size: "LETTER",
-    margins: { top: 60, bottom: 60, left: 60, right: 60 },
+    bufferPages: true,
+    margins: {
+      top: MARGIN,
+      bottom: BOTTOM_MARGIN,
+      left: MARGIN,
+      right: MARGIN,
+    },
     info: {
-      Title: "CaseDive — Criminal Code Analysis",
+      Title: `CaseDive — ${DOC_TITLE}`,
       Author: "casedive.ca",
       Subject: "Canadian Legal Research",
     },
@@ -203,21 +276,44 @@ export default async function handler(req, res) {
 
   doc.on("data", (chunk) => chunks.push(chunk));
 
-  const margin = 60;
+  const margin = MARGIN;
   const pageWidth = doc.page.width - margin * 2;
   const [tr, tg, tb] = hexToRgb(TEXT);
   const [sr, sg, sb] = hexToRgb(TEXT_SECONDARY);
   const [ar, ag, ab] = hexToRgb(ACCENT);
+  const bottomLimit = () => doc.page.height - doc.page.margins.bottom;
+  // Start a new page unless `height` fits on this one.
+  const ensureSpace = (height) => {
+    if (doc.y + height > bottomLimit()) doc.addPage();
+  };
+  const labelHeight = () =>
+    doc.font("Helvetica-Bold").fontSize(9).heightOfString("X") + 12;
+
+  const sectionLabel = (text) => {
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor(sr, sg, sb)
+      .text(text, margin, doc.y);
+    doc.moveDown(0.4);
+  };
+
+  const bodyText = (text, size = 12) =>
+    doc
+      .font("Times-Roman")
+      .fontSize(size)
+      .fillColor(tr, tg, tb)
+      .text(text, margin, doc.y, { width: pageWidth, lineGap: 3 });
 
   // ── Header ─────────────────────────────────────────────────────────────────
   doc
     .font("Times-Bold")
     .fontSize(20)
     .fillColor(tr, tg, tb)
-    .text("casedive.ca", margin, 60, { continued: true })
+    .text("casedive.ca", margin, MARGIN, { continued: true })
     .font("Times-Roman")
-    .fillColor(ar, ag, ab)
-    .text("  —  Criminal Code Analysis", { continued: false });
+    .fillColor(sr, sg, sb)
+    .text(`  —  ${DOC_TITLE}`, { continued: false });
 
   doc
     .font("Helvetica")
@@ -230,97 +326,71 @@ export default async function handler(req, res) {
 
   // ── User Scenario ──────────────────────────────────────────────────────────
   if (scenario) {
-    doc
-      .font("Helvetica")
-      .fontSize(8)
-      .fillColor(sr, sg, sb)
-      .text("SCENARIO", margin, doc.y, { characterSpacing: 2 });
-
-    doc.moveDown(0.4);
-
-    doc
-      .font("Times-Roman")
-      .fontSize(12)
-      .fillColor(tr, tg, tb)
-      .text(scenario, margin, doc.y, { width: pageWidth, lineGap: 3 });
-
+    sectionLabel("Scenario");
+    bodyText(scenario);
     doc.moveDown(1);
     drawDivider(doc, margin);
   }
 
   // ── Scenario Summary ───────────────────────────────────────────────────────
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .fillColor(sr, sg, sb)
-    .text("SCENARIO SUMMARY", margin, doc.y, { characterSpacing: 2 });
-
-  doc.moveDown(0.4);
-
   if (summary) {
-    doc
-      .font("Times-Roman")
-      .fontSize(12)
-      .fillColor(tr, tg, tb)
-      .text(summary, margin, doc.y, { width: pageWidth, lineGap: 3 });
+    sectionLabel("Scenario summary");
+    bodyText(summary);
     doc.moveDown(1);
   }
 
   // ── Law Sections ───────────────────────────────────────────────────────────
   const sectionData = { criminal_code, case_law, civil_law, charter };
 
-  for (const { key, label } of orderedSections(sectionData)) {
+  for (const { key } of orderedSections(sectionData)) {
+    const label = SECTION_LABELS[key];
     const items = sectionData[key];
     if (!Array.isArray(items) || items.length === 0) continue;
 
+    const entries = items.map((item) => pdfEntry(item, key, verifs));
+    // Keep the section's label with its first entry.
+    ensureSpace(labelHeight() + entryHeight(doc, entries[0], pageWidth));
     drawDivider(doc, margin);
+    sectionLabel(label);
+    doc.moveDown(0.2);
 
-    doc
-      .font("Helvetica")
-      .fontSize(8)
-      .fillColor(sr, sg, sb)
-      .text(label.toUpperCase(), margin, doc.y, { characterSpacing: 2 });
-
-    doc.moveDown(0.6);
-
-    for (const item of items) {
-      // Check for page overflow — add new page if < 100px remain
-      if (doc.y > doc.page.height - doc.page.margins.bottom - 100) {
-        doc.addPage();
+    for (const entry of entries) {
+      const pageBefore = doc.bufferedPageRange().count;
+      ensureSpace(entryHeight(doc, entry, pageWidth));
+      // A section that runs onto a new page says so at the top.
+      if (doc.bufferedPageRange().count !== pageBefore) {
+        sectionLabel(`${label} (continued)`);
+        doc.moveDown(0.2);
       }
 
-      const citation = sanitizePdfText(item.citation || item.section || "");
-      const summary_text = sanitizePdfText(
-        item.summary || item.description || "",
-      );
-      const isVerified =
-        key === "case_law" && verifs[citation]?.status === "verified";
-
-      // Citation line
+      // Heading: the case name, or the citation when there is none
       doc
         .font("Times-Bold")
         .fontSize(11)
         .fillColor(tr, tg, tb)
-        .text(citation, margin, doc.y, {
-          continued: isVerified,
-          width: pageWidth,
-        });
+        .text(entry.heading, margin, doc.y, { width: pageWidth });
 
-      if (isVerified) {
-        doc
-          .font("Helvetica")
-          .fontSize(9)
-          .fillColor(ar, ag, ab)
-          .text("  ✓ Verified by CanLII", { continued: false });
+      // Citation under a case name, with the CanLII check beside it
+      if (entry.subline || entry.check) {
+        doc.font("Helvetica").fontSize(9).fillColor(sr, sg, sb);
+        doc.text(entry.subline, margin, doc.y + 1, {
+          width: pageWidth,
+          continued: Boolean(entry.check),
+        });
+        if (entry.check) {
+          if (entry.check.ok) doc.fillColor(ar, ag, ab);
+          doc.text(`${entry.subline ? "  ·  " : ""}${entry.check.text}`, {
+            continued: false,
+          });
+        }
       }
 
-      // Summary text
-      if (summary_text) {
+      if (entry.summary) {
         doc
           .font("Times-Roman")
           .fontSize(11)
           .fillColor(tr, tg, tb)
-          .text(summary_text, margin, doc.y + 2, {
+          .text(entry.summary, margin, doc.y + 2, {
             width: pageWidth,
             lineGap: 2,
           });
@@ -331,47 +401,80 @@ export default async function handler(req, res) {
   }
 
   // ── Legal Analysis ─────────────────────────────────────────────────────────
-  if (analysis) {
-    drawDivider(doc, margin);
+  // One point per paragraph, as on the page, with the accent bar beside all of
+  // them. Each paragraph draws its own piece of the bar so it follows page breaks.
+  const analysisLines = analysis
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (analysisLines.length > 0) {
+    const paraOptions = { width: pageWidth - 14, lineGap: 3 };
+    const paraFont = (line) =>
+      line.startsWith("Right now:") ? "Times-Bold" : "Times-Roman";
+    const paraHeight = (line) =>
+      doc.font(paraFont(line)).fontSize(12).heightOfString(line, paraOptions);
+    const PARA_GAP = 8;
 
+    ensureSpace(labelHeight() + paraHeight(analysisLines[0]) + 20);
+    drawDivider(doc, margin);
+    sectionLabel("Legal analysis");
+    doc.moveDown(0.2);
+
+    analysisLines.forEach((line, i) => {
+      const height = paraHeight(line);
+      const pageBefore = doc.bufferedPageRange().count;
+      ensureSpace(height);
+      const newPage = doc.bufferedPageRange().count !== pageBefore;
+      // Close the gap to the paragraph above, unless this one starts a page.
+      const barTop = i === 0 || newPage ? doc.y : doc.y - PARA_GAP;
+      doc
+        .font(paraFont(line))
+        .fontSize(12)
+        .fillColor(tr, tg, tb)
+        .text(line, margin + 14, doc.y, paraOptions);
+      doc
+        .rect(margin, barTop, 2, doc.y - barTop)
+        .fillColor(ar, ag, ab)
+        .fill();
+      doc.y += PARA_GAP;
+    });
+
+    doc.moveDown(0.6);
+  }
+
+  // ── Footer on every page ───────────────────────────────────────────────────
+  const { start, count } = doc.bufferedPageRange();
+  for (let i = start; i < start + count; i++) {
+    doc.switchToPage(i);
+    // Writing inside the bottom margin would otherwise start a new page.
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    const footerY = doc.page.height - bottom + 20;
+    const [br, bg, bb] = hexToRgb(BORDER);
+    doc
+      .moveTo(margin, footerY - 8)
+      .lineTo(doc.page.width - margin, footerY - 8)
+      .strokeColor(br, bg, bb)
+      .lineWidth(0.5)
+      .stroke();
     doc
       .font("Helvetica")
       .fontSize(8)
       .fillColor(sr, sg, sb)
-      .text("LEGAL ANALYSIS", margin, doc.y, { characterSpacing: 2 });
-
-    doc.moveDown(0.6);
-
-    // Accent bar
-    doc.rect(margin, doc.y, 2, 14).fillColor(ar, ag, ab).fill();
-
-    doc
-      .font("Times-Roman")
-      .fontSize(12)
-      .fillColor(tr, tg, tb)
-      .text(analysis, margin + 14, doc.y, {
-        width: pageWidth - 14,
-        lineGap: 3,
+      .text(FOOTER_TEXT, margin, footerY, {
+        width: pageWidth,
+        align: "left",
+        lineBreak: false,
       });
-
-    doc.moveDown(1);
+    if (count > 1) {
+      doc.text(`Page ${i - start + 1} of ${count}`, margin, footerY, {
+        width: pageWidth,
+        align: "right",
+        lineBreak: false,
+      });
+    }
+    doc.page.margins.bottom = bottom;
   }
-
-  // ── Footer Disclaimer ──────────────────────────────────────────────────────
-  // Place at bottom of last page
-  const footerY = doc.page.height - doc.page.margins.bottom - 30;
-  drawDivider(doc, margin);
-
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .fillColor(sr, sg, sb)
-    .text(
-      "Educational tool only — not legal advice. Verify citations at canlii.org",
-      margin,
-      footerY,
-      { width: pageWidth, align: "center" },
-    );
 
   doc.end();
 
