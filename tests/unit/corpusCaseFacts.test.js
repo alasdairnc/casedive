@@ -73,4 +73,13 @@ describe("corpus entries describe the real decision", () => {
     const ladouceur = byCitation("[1990] 1 SCR 1257");
     expect(ladouceur.ratio).toMatch(/overturned.*2026 SCC 45/);
   });
+  it("R. v. Hibbert says why the new trial was ordered", () => {
+    const hibbert = byCitation("[1995] 2 SCR 973");
+    expect(hibbert.ratio).toMatch(/never told that duress could excuse him even if he had that intent/);
+  });
+
+  it("R. v. St-Cloud says he was detained on both public safety and public confidence", () => {
+    const stCloud = byCitation("2015 SCC 27");
+    expect(stCloud.facts).toMatch(/public safety and to maintain confidence/);
+  });
 });
