@@ -161,6 +161,12 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **PDF export fixed**: cases show their names over the citation, each case
+  carries the CanLII check's answer as worded on the page (no unrenderable ✓),
+  the legal analysis keeps its paragraphs with the accent bar beside all of
+  them, sections and entries no longer split across pages, the footer and page
+  numbers are on every page, the title is "Legal research summary" and the
+  accent is a print-safe teal. The PDF cache key now carries a layout version.
 - **Code split up** with no change in behaviour: `api/analyze.js` into
   `_analyze*.js` modules (prompt, model, cache, ranking, fixes, case law,
   telemetry; #205), and `api/_caseLawRetrieval.js` into ten `_caseLaw*.js`
