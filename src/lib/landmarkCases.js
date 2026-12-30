@@ -1,5 +1,13 @@
 // src/lib/landmarkCases.js
 // High-signal landmark case seeds used by retrieval fallback/query enrichment.
+//
+// One summary per case: when a case is also in src/lib/caselaw/, its facts and
+// ratio come from that entry (the reviewed copy the case finder reads), so a
+// correction there reaches /api/case-summary too. structuredSummary here only
+// carries what caselaw/ has no field for (held, significance), plus full
+// summaries for the cases that aren't in caselaw/ (Cody, Askov).
+
+import { MASTER_CASE_LAW_DB } from "./caselaw/index.js";
 
 const LANDMARK_CASES = [
   {
@@ -9,11 +17,7 @@ const LANDMARK_CASES = [
       "Sets presumptive ceilings for trial delay under Charter s. 11(b) and provides the modern framework for delay applications.",
     topics: ["trial delay", "charter 11(b)", "crown delay", "reasonable time"],
     structuredSummary: {
-      facts:
-        "Barrett Jordan was charged with drug offences. Over four years passed between charge and anticipated end of trial. Jordan brought a s. 11(b) application alleging unreasonable delay.",
       held: "Appeal allowed; stay of proceedings entered. The SCC held that delay exceeded the new presumptive ceiling and no exceptional circumstances justified it.",
-      ratio:
-        "The Court replaced the Morin framework with a new presumptive ceiling of 18 months for Provincial Court cases and 30 months for Superior Court cases (or cases with a preliminary inquiry). Delay beyond the ceiling is presumptively unreasonable unless the Crown can establish exceptional circumstances. Net delay is calculated by deducting defence-caused delay and other exceptional circumstances.",
       significance:
         "Jordan transformed Canadian delay law by replacing the Morin multi-factor balancing test with a ceiling-based framework that presumptively stays proceedings beyond fixed thresholds, dramatically increasing stays for trial delay across the country.",
     },
@@ -67,11 +71,7 @@ const LANDMARK_CASES = [
       "exclusion of evidence",
     ],
     structuredSummary: {
-      facts:
-        "Grant, a young Black man, was stopped on a Toronto street by plain-clothes officers who found him 'suspicious.' He was questioned and physically blocked from leaving, then searched, revealing a firearm. The officers had no warrant and no reasonable grounds to detain him at the outset.",
-      held: "Evidence excluded; acquittal restored. The Court held Grant had been arbitrarily detained contrary to s. 9 and that his s. 10(b) right to counsel had been violated. Applying the new s. 24(2) framework, the Court excluded the firearm.",
-      ratio:
-        "The Court replaced the Collins/Stillman s. 24(2) framework with a three-part test: (1) seriousness of the Charter-infringing conduct; (2) impact of the breach on the Charter-protected interests of the accused; (3) society's interest in adjudication on the merits. Courts must balance these factors to determine whether admission would bring the administration of justice into disrepute. The Court also clarified when psychological detention (short of physical restraint) constitutes a detention triggering ss. 9 and 10.",
+      held: "Convictions upheld except on the weapons-trafficking count, where an acquittal was entered. The Court held Grant had been arbitrarily detained contrary to s. 9 and denied his s. 10(b) right to counsel, but under the new s. 24(2) framework the firearm was admitted.",
       significance:
         "Grant is the defining modern case on arbitrary detention and the exclusion of evidence. The Grant three-part test replaced the automatic exclusion approach for derivative evidence and introduced a more contextual, balancing-based analysis that now governs all s. 24(2) applications.",
     },
@@ -83,11 +83,7 @@ const LANDMARK_CASES = [
       "Foundational s. 8 Charter case on unreasonable search and seizure.",
     topics: ["charter 8", "search", "seizure", "privacy"],
     structuredSummary: {
-      facts:
-        "Officers of the Combines Investigation Branch executed a search of the Edmonton Journal offices under a warrant issued by the Director of Investigation and Research, who was a party to the investigation. The newspaper challenged the search as unreasonable.",
       held: "Search declared unreasonable; the Combines Investigation Act provisions authorizing the search were struck down as inconsistent with s. 8 of the Charter.",
-      ratio:
-        "Section 8 protects people, not places, and guarantees a reasonable expectation of privacy. Prior authorization by a neutral and impartial arbiter is presumptively required before a search; warrantless searches are prima facie unreasonable. The authorizing official must be capable of acting judicially and must balance the state's interest in law enforcement against the individual's privacy interest.",
       significance:
         "Hunter v Southam is the foundational s. 8 Charter decision, establishing that reasonable expectation of privacy is the governing standard, that prior judicial authorization is generally required, and that the authorizing official must be independent of the investigation. It remains the starting point for all search and seizure analysis in Canada.",
     },
@@ -115,11 +111,7 @@ const LANDMARK_CASES = [
       "spencer",
     ],
     structuredSummary: {
-      facts:
-        "Police identified the IP address of a computer used to access and store child pornography through a peer-to-peer file-sharing program, then obtained the matching subscriber's name and address from the internet service provider without a warrant. This led them to Mr. Spencer.",
       held: "Obtaining the subscriber information was an unreasonable search contrary to s. 8. However, the evidence was admitted under s. 24(2) because the police had acted on a reasonable, good-faith understanding of the unsettled law, and the possession conviction was restored.",
-      ratio:
-        "Internet users have a reasonable expectation of privacy in subscriber information that links their identity to their online activity. Anonymity is an important facet of informational privacy, and revealing the subscriber behind an IP address can expose intimate details of the user's biographical core. Absent exigent circumstances or a reasonable law authorizing it, police generally require prior judicial authorization to obtain it; an ISP's voluntary disclosure does not defeat the privacy interest.",
       significance:
         "Spencer is the leading Canadian authority on online anonymity and the privacy of internet subscriber information, establishing that police generally need a production order or warrant to unmask the person behind an IP address.",
     },
@@ -144,11 +136,7 @@ const LANDMARK_CASES = [
       "fearon",
     ],
     structuredSummary: {
-      facts:
-        "After arresting Mr. Fearon for an armed jewellery-store robbery, police searched his cell phone (which was not password-protected) without a warrant, both at the scene and later at the station, finding a draft text message ('We did it') and photographs of a handgun.",
       held: "On these facts the cell-phone searches did not breach s. 8; the appeal was dismissed and the conviction upheld. The Court modified the common-law power of search incident to arrest to fit cell phones.",
-      ratio:
-        "Police may search a cell phone incident to a lawful arrest without a warrant, but only if: (1) the arrest is lawful; (2) the search is truly incidental to the arrest, serving a valid law-enforcement purpose such as protecting safety, preserving evidence, or discovering evidence with prompt investigative value; (3) the nature and extent of the search are tailored to that purpose; and (4) police take detailed notes of what they examined and how. General, exploratory searches of a phone are not permitted.",
       significance:
         "Fearon sets the Canadian framework for warrantless cell-phone searches incident to arrest, balancing the heightened privacy interest in digital devices against legitimate law-enforcement needs.",
     },
@@ -159,11 +147,7 @@ const LANDMARK_CASES = [
     summary: "Defines Crown disclosure obligations in criminal proceedings.",
     topics: ["disclosure", "crown", "criminal procedure"],
     structuredSummary: {
-      facts:
-        "Stinchcombe was charged with breach of trust and fraud. His former secretary gave a statement to police that was favourable to the defence. The Crown did not disclose this statement before trial; Stinchcombe was convicted. The defence only learned of the statement post-conviction.",
       held: "New trial ordered. The failure to disclose the statement violated the accused's right to make full answer and defence.",
-      ratio:
-        "The Crown has a duty to disclose all relevant information in its possession, whether inculpatory or exculpatory, to the defence before trial. The standard is relevance: if the material might be useful to the defence, it must be disclosed. The only exceptions are information that is clearly irrelevant, privileged (such as informer privilege), or whose disclosure would be injurious to the public interest.",
       significance:
         "Stinchcombe is the foundational disclosure case in Canadian criminal law. It established the broad constitutional duty of Crown disclosure as necessary to the accused's right to make full answer and defence under s. 7 of the Charter, and remains the governing authority on disclosure obligations.",
     },
@@ -180,13 +164,9 @@ const LANDMARK_CASES = [
       "breath demand",
     ],
     structuredSummary: {
-      facts:
-        "Woods was stopped for impaired driving and immediately given a roadside breath demand. He invoked his right to counsel but was not allowed to contact a lawyer before providing a roadside sample. He was then arrested, given another s. 10(b) warning, and provided an approved instrument sample.",
-      held: "Appeal dismissed; s. 10(b) was not violated at the roadside stage because the approved screening device demand triggered the s. 254(2) roadside exception, which constitutionally permitted the brief delay in implementing the right to counsel.",
-      ratio:
-        "The right to counsel under s. 10(b) must be implemented 'immediately' upon arrest or detention, but the short delay inherent in the s. 254(2) roadside screening device demand is a justified limitation on that right. Once a detainee is subject to a breath demand on an approved instrument, a new and distinct s. 10(b) right arises, requiring a renewed informational and implementational duty.",
+      held: "Crown appeal dismissed; the acquittal stands. The screening sample given at the station more than an hour after arrest was not given forthwith under s. 254(2), so it could not supply grounds for the breathalyzer demand.",
       significance:
-        "Woods clarifies the interplay between the roadside screening regime and s. 10(b), confirming that the roadside ASD exception constitutionally justifies brief delay in contact with counsel, while requiring fresh s. 10(b) compliance at the evidentiary breath-testing stage.",
+        "Woods sets the meaning of \"forthwith\" in the roadside screening scheme: the driver must comply immediately, not at a time of their choosing. That immediacy is what lets the roadside test proceed before the driver can call a lawyer.",
     },
   },
   {
@@ -213,11 +193,7 @@ const LANDMARK_CASES = [
       "ewanchuk",
     ],
     structuredSummary: {
-      facts:
-        "A 17-year-old complainant attended the accused's trailer for a job interview. He made escalating sexual advances; each time she said 'no', and each time he briefly stopped before continuing. He was acquitted at trial on the basis of 'implied consent'.",
       held: "Appeal allowed; a conviction for sexual assault was entered. The defence of 'implied consent' does not exist in Canadian law, and the trial judge erred in relying on it.",
-      ratio:
-        "The actus reus of sexual assault requires the absence of consent, assessed subjectively from the complainant's point of view: there is no defence of implied consent. For the mens rea, an accused relying on an honest but mistaken belief in communicated consent must have taken reasonable steps to ascertain consent; belief grounded in the complainant's silence, passivity, or ambiguous conduct is not a defence.",
       significance:
         "Ewanchuk is the foundational modern statement of the law of consent in sexual assault, rejecting 'implied consent' and grounding the analysis in affirmative, communicated consent and the reasonable-steps requirement.",
     },
@@ -245,11 +221,7 @@ const LANDMARK_CASES = [
       "khill",
     ],
     structuredSummary: {
-      facts:
-        "Mr. Khill awoke to noises and believed someone was breaking into his truck in his rural driveway at night. He took a loaded shotgun outside, confronted Jon Styres, and shot and killed him, then raised self-defence.",
       held: "Appeal dismissed; a new trial was ordered. The trial judge erred by failing to instruct the jury to consider Mr. Khill's role in the incident as part of the reasonableness analysis under s. 34(2)(c).",
-      ratio:
-        "Self-defence under s. 34 has three elements: (1) the accused reasonably believed force was being used or threatened against them; (2) the accused acted for a defensive purpose; and (3) the act committed was reasonable in the circumstances. Reasonableness is assessed using the non-exhaustive factors in s. 34(2), and the accused's 'role in the incident' — their conduct throughout, not just at the final moment — is a mandatory consideration.",
       significance:
         "Khill is the leading interpretation of Canada's 2013 self-defence reforms, confirming that a person's role in creating or escalating a confrontation bears directly on whether their defensive force was reasonable.",
     },
@@ -278,11 +250,7 @@ const LANDMARK_CASES = [
       "antic",
     ],
     structuredSummary: {
-      facts:
-        "Mr. Antic was detained when the bail review judge insisted on a cash deposit as a condition of release, even though other adequate forms of release were available under the Criminal Code.",
       held: "The detention order was set aside. The bail judge erred by insisting on cash and failing to apply the ladder principle.",
-      ratio:
-        "Section 11(e) of the Charter guarantees the right not to be denied reasonable bail without just cause. Courts must apply the 'ladder principle' in s. 515: an accused should be released on the least onerous form of bail unless the Crown shows why a more restrictive form is necessary, and the rungs must be considered in order. Release conditions must be tied to a statutory ground for detention and must not be used to punish the accused or to change behaviour.",
       significance:
         "Antic is the leading modern statement of bail principles in Canada, reaffirming the presumption of release, the ladder principle, and a caution against routine or excessive conditions.",
     },
@@ -309,11 +277,7 @@ const LANDMARK_CASES = [
       "roy",
     ],
     structuredSummary: {
-      facts:
-        "In poor winter visibility, Mr. Roy drove his motorhome from a stop onto a highway into the path of an oncoming tractor-trailer. The collision killed his passenger, and he was convicted of dangerous driving causing death.",
       held: "Conviction set aside and an acquittal entered: the evidence showed at most a momentary lapse, not the marked departure required for criminal fault.",
-      ratio:
-        "The mens rea of dangerous driving is a marked departure from the standard of care that a reasonable person would observe in the accused's circumstances (a modified objective standard). Conduct amounting only to civil negligence or a momentary lapse of attention is insufficient; the trier of fact must identify how and why the driving was a marked departure.",
       significance:
         "Roy is the leading authority on the fault element for dangerous driving, sharply distinguishing criminal driving offences from mere negligence.",
     },
@@ -347,11 +311,7 @@ const LANDMARK_CASES = [
       "gordon v goertz",
     ],
     structuredSummary: {
-      facts:
-        "A custodial mother wished to move abroad to study, taking the child with her. The father sought to prevent the relocation and to vary custody and access.",
       held: "The custodial mother was permitted to relocate with the child, with the father's access adjusted; the Court used the appeal to set out the governing framework for relocation and variation.",
-      ratio:
-        "A parent seeking to vary a custody or access order to relocate must first establish a material change in the child's circumstances. The court then conducts a fresh inquiry into the best interests of the child — the only consideration — with no legal presumption in favour of the custodial parent, although that parent's views are entitled to great respect.",
       significance:
         "Gordon v Goertz is the foundational Canadian authority on child relocation ('mobility') and the best-interests standard for varying parenting arrangements.",
     },
@@ -378,11 +338,7 @@ const LANDMARK_CASES = [
       "moge",
     ],
     structuredSummary: {
-      facts:
-        "After a long traditional marriage in which the wife cared for the home and children, a lower court moved to terminate her spousal support on the basis that she should have become self-sufficient.",
       held: "Appeal allowed; spousal support was continued. Self-sufficiency had been wrongly prioritized over fairly compensating the wife for the economic consequences of the marriage.",
-      ratio:
-        "Spousal support under the Divorce Act is primarily compensatory: it should recognize the economic advantages and disadvantages to each spouse arising from the marriage and its breakdown. Self-sufficiency is only one of several objectives and must not be elevated above fair compensation.",
       significance:
         "Moge transformed Canadian spousal-support law by rejecting a strict 'clean break' model in favour of a compensatory approach that accounts for the long-term economic consequences of marital roles.",
     },
@@ -411,11 +367,7 @@ const LANDMARK_CASES = [
       "kerr v baranow",
     ],
     structuredSummary: {
-      facts:
-        "An older couple separated after a common-law relationship of more than 25 years and disputed the division of property accumulated during the relationship.",
       held: "The Court set out the unjust-enrichment and 'joint family venture' framework for common-law spouses and remitted Ms. Kerr's claim for reconsideration under it.",
-      ratio:
-        "Property disputes between unmarried (common-law) spouses are resolved through the law of unjust enrichment. Where the relationship was a 'joint family venture' and the claimant's contributions are linked to the accumulation of wealth, the remedy may be a proportionate monetary share of that wealth rather than a fee-for-services calculation.",
       significance:
         "Kerr v Baranow is the leading authority on the property entitlements of common-law spouses in Canada, since they fall outside the matrimonial-property statutes that apply to married couples.",
     },
@@ -427,11 +379,7 @@ const LANDMARK_CASES = [
       "Landmark sentencing case on consideration of Indigenous circumstances under s. 718.2(e).",
     topics: ["sentencing", "indigenous", "gladue", "criminal code 718.2(e)"],
     structuredSummary: {
-      facts:
-        "Jamie Tanis Gladue, a young Cree woman, pleaded guilty to manslaughter after stabbing her partner. The sentencing judge imposed a three-year custodial term, finding that s. 718.2(e) did not apply because she was living off-reserve.",
       held: "Appeal dismissed on the facts, but the Court used the occasion to provide comprehensive guidance on s. 718.2(e), finding the sentencing judge erred in her approach to that provision (though the sentence imposed was not demonstrably unfit).",
-      ratio:
-        "Section 718.2(e) of the Criminal Code directs judges to consider all available sanctions other than imprisonment, with particular attention to the circumstances of Aboriginal offenders. Courts must consider: (1) the unique systemic or background factors that may have played a part in bringing the offender before the courts; (2) the types of sentencing procedures and sanctions which may be appropriate in the circumstances because of the offender's particular Aboriginal heritage or connection. The provision applies to all Aboriginal offenders regardless of where they live.",
       significance:
         "Gladue established the constitutional and statutory framework for sentencing Indigenous people, requiring individualized Gladue reports and analysis in every case involving an Aboriginal offender. It was applied and extended in R v Ipeelee, 2012 SCC 13.",
     },
@@ -453,11 +401,7 @@ const LANDMARK_CASES = [
       "reasonable limits",
     ],
     structuredSummary: {
-      facts:
-        "Oakes was found in possession of a small quantity of hashish oil. Under s. 8 of the Narcotic Control Act, possession of a narcotic created a presumption of possession for the purpose of trafficking, shifting the burden of proof to the accused to establish the contrary.",
       held: "Section 8 of the Narcotic Control Act violated s. 11(d) of the Charter (presumption of innocence) and was not saved by s. 1.",
-      ratio:
-        "Section 1 of the Charter permits reasonable limits on rights if prescribed by law and demonstrably justified in a free and democratic society. The Court established the two-stage Oakes test: (1) the objective of the limiting measure must be pressing and substantial; (2) the means must be proportional, requiring (a) a rational connection between the objective and the measure, (b) minimal impairment of the right, and (c) proportionality between the effects of the limitation and the objective.",
       significance:
         "Oakes established the universal framework for s. 1 Charter analysis. The Oakes test governs every case in which a Charter right has been infringed and the government seeks to justify the infringement as a reasonable limit in a free and democratic society.",
     },
@@ -574,16 +518,40 @@ export function findLandmarkSeeds({
   return scored;
 }
 
+// "R v Jordan, 2016 SCC 27" -> "2016 SCC 27", the form caselaw/ uses.
+function reporterCitation(citation) {
+  const match = citation.match(/(\[\d{4}\]\s+\d+\s+SCR\s+\d+|\d{4}\s+SCC\s+\d+)\s*$/);
+  return match ? match[1] : null;
+}
+
+const CASELAW_BY_CITATION = new Map(
+  MASTER_CASE_LAW_DB.map((entry) => [norm(entry.citation), entry]),
+);
+
+function corpusEntryFor(citation) {
+  const short = reporterCitation(citation);
+  return short ? CASELAW_BY_CITATION.get(norm(short)) || null : null;
+}
+
 // Look up a curated structured summary for a landmark case by citation.
 // Returns { facts, held, ratio, significance, keyQuote } or null if not found.
 // Used by api/case-summary.js to skip the Claude call for known landmark cases.
+// Returns null (so the caller falls back to Claude) if any field is missing.
 export function findLandmarkSummary(citation) {
   if (!citation || typeof citation !== "string") return null;
   const normalizedInput = norm(citation);
   for (const item of LANDMARK_CASES) {
     if (!item.structuredSummary) continue;
     if (norm(item.citation) === normalizedInput) {
-      return { ...item.structuredSummary, keyQuote: null };
+      const corpus = corpusEntryFor(item.citation);
+      const summary = {
+        facts: item.structuredSummary.facts || corpus?.facts || null,
+        held: item.structuredSummary.held || null,
+        ratio: item.structuredSummary.ratio || corpus?.ratio || null,
+        significance: item.structuredSummary.significance || null,
+      };
+      if (Object.values(summary).some((value) => !value)) return null;
+      return { ...summary, keyQuote: null };
     }
   }
   return null;
