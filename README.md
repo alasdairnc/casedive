@@ -6,10 +6,19 @@ CanLII-verified case law, grouped and cited. Live at [casedive.ca](https://cased
 
 Educational tool only, not legal advice.
 
+## How it works
+
+Claude Sonnet 5.6 writes the answer. The case finder has Claude Haiku 5.5 pick
+cases from a curated list and read real decisions from
+[A2AJ](https://a2aj.ca)'s open index before any case is shown; CanLII confirms
+citations. If Sonnet fails, Claude Haiku 4.5 writes the answer instead. All model
+calls run server-side. Details: [docs/case-finder.md](docs/case-finder.md) and
+[docs/architecture.md](docs/architecture.md).
+
 ## Stack
 
 - React 19 + Vite frontend, styled through `ThemeContext` (no CSS framework)
-- Vercel serverless functions in `api/` (Anthropic API, CanLII API, Upstash Redis)
+- Vercel serverless functions in `api/` (Anthropic API, CanLII API, A2AJ, Upstash Redis)
 - Optional accounts via Supabase (client-side auth, server-side cloud sync)
 - Playwright E2E, Vitest unit and component tests
 
@@ -17,7 +26,8 @@ Educational tool only, not legal advice.
 
 ```bash
 npm install
-cp .env.example .env        # add ANTHROPIC_API_KEY (CANLII_API_KEY optional)
+cp .env.example .env        # add ANTHROPIC_API_KEY; the rest is optional
+                            # set CASE_FINDER=on and STATUTE_GROUNDING=on to match production
 npm run security:hooks      # wire the gitleaks pre-commit hook
 npm run dev:api             # full stack via `vercel dev` (npm run dev = frontend only)
 ```

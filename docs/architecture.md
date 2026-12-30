@@ -4,26 +4,35 @@
 
 ```text
 casedive/
-|- api/
-|  |- _answerStream.js        # Sends /api/analyze sections to the browser as the model writes them
-|  |- _apiCommon.js           # applyStandardApiHeaders() + handleOptionsAndMethod() — import in every endpoint
-|  |- _caseLawRetrieval.js    # Phase A: CanLII search + local DB verification pipeline
-|  |- _constants.js           # Centralized tunable constants (model ID, timeouts, TTLs)
-|  |- _cors.js                # ALLOWED_ORIGINS list + applyCorsHeaders() — CORS source of truth
-|  |- _filterConfig.js        # Tunable thresholds for semantic filtering/ranking
-|  |- _filterScoring.js       # Filter quality scoring: precision, recall, semantic relevance
-|  |- _legalConcepts.js       # Regex concept patterns + overlap counting for retrieval ranking
-|  |- _logging.js             # Structured request/API/error logs
-|  |- _rateLimit.js           # Sliding-window limiter (Redis + in-memory fallback)
-|  |- _retrievalMetrics.js    # Structured retrieval telemetry payload/log helper
-|  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case-law
-|  |- _sentry.js              # Sentry init wrapper (no-ops if SENTRY_DSN not set)
-|  |- _textUtils.js           # Shared text normalization + stop-word sets for retrieval/ranking
-|  |- analyze.js              # POST /api/analyze — main AI legal analysis handler
+|- api/                     # 8 endpoints of the Hobby plan's 12; files starting with _ are shared modules
+|  |- analyze.js              # POST /api/analyze — main analysis (streams NDJSON to the site)
 |  |- case-summary.js         # POST /api/case-summary — structured case summary via Anthropic
 |  |- export-pdf.js           # POST /api/export-pdf — branded PDF export
-|  |- filter-quality.js       # GET /api/filter-quality — internal filter dashboard (auth-gated)
-|  \- verify.js               # POST /api/verify — citation verification (max 10 citations)
+|  |- filter-quality.js       # GET /api/filter-quality — internal filter dashboard (RETRIEVAL_HEALTH_TOKEN)
+|  |- report-case-law.js      # POST /api/report-case-law — the Report button on a case
+|  |- status.js               # GET /api/status — health check
+|  |- user-data.js            # GET/POST /api/user-data — cloud sync for signed-in users
+|  |- verify.js               # POST /api/verify — citation verification (max 10 citations)
+|  |- _caseFinder.js          # Case finder: Claude picks, checks and reads case law (CASE_FINDER=on)
+|  |- _a2aj.js                # A2AJ open index: find and read decisions; COURTS allowlist
+|  |- _anthropic.js           # One Messages API call (used by the case finder)
+|  |- _statuteGrounding.js    # CDSA/YCJA grounding for /api/analyze (STATUTE_GROUNDING=on)
+|  |- _openCaseSearch.js      # Older A2AJ full-text search (OPEN_CASE_SEARCH, stays off)
+|  |- _caseLawRetrieval.js    # Word-matching retrieval: CanLII + local DB verification (finder's fallback)
+|  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case law
+|  |- _corpusRanker.js        # BM25 ranking of the local corpus (RETRIEVAL_FULLTEXT, stays off)
+|  |- _canliiCache.js         # Redis cache around CanLII citation lookups
+|  |- _answerStream.js        # Sends /api/analyze sections to the browser as the model writes them
+|  |- _modelJson.js           # Reads the JSON object out of a model reply
+|  |- _apiCommon.js           # applyStandardApiHeaders() + handleOptionsAndMethod() — import in every endpoint
+|  |- _constants.js           # Tunable constants: models, timeouts, TTLs
+|  |- _cors.js                # ALLOWED_ORIGINS list + applyCorsHeaders() — CORS source of truth
+|  |- _rateLimit.js           # Fixed-window limiter (Redis, in-memory fallback outside production)
+|  |- _subscription.js        # Plan resolution and hourly limits (20/h; UNLIMITED_EMAILS 1,000/h)
+|  |- _filterConfig.js, _filterScoring.js, _filters.js, _legalConcepts.js,
+|  |  _scenarioClassification.js, _textUtils.js  # Retrieval filtering and ranking
+|  |- _logging.js, _retrievalMetrics.js, _sentry.js  # Logs (one line per search) and Sentry
+|  \- _redisTimeout.js, _caseLawReportStore.js
 |- src/
 |  |- components/             # Header, FiltersPanel, SearchArea, StagedLoading, Results,
 |  |                          # ResultCard, SuggestionLink, CaseSummaryModal, SearchHistory,
@@ -32,7 +41,7 @@ casedive/
 |  |- hooks/                  # useSearchHistory, useBookmarks, useCriminalCodeSearch, useTypewriter
 |  |- lib/
 |  |  |- ThemeContext.jsx     # Theme provider (inline styles, no CSS framework)
-|  |  |- themes.js            # Light/dark theme definitions
+|  |  |- themes.js            # The single dark theme (see docs/design-system.md)
 |  |  |- constants.js         # Frontend constants
 |  |  |- prompts.js           # System prompt builder
 |  |  |- canlii.js            # CanLII API client
@@ -46,6 +55,24 @@ casedive/
 |- tests/ (e2e/, unit/, live/)
 |- scripts/ (evaluate-retrieval-failures, tune-filters, security-probe, Criminal Code merge scripts + shared _criminalCodeDataWriter)
 ```
+
+## Models and the case finder
+
+`CASE_FINDER` and `STATUTE_GROUNDING` are on in production (set in Vercel; the
+code defaults both to off). With the finder on, a search in `/api/analyze` runs:
+
+1. Claude Sonnet 5.6 writes the answer (`CASE_FINDER_WRITER`). Alongside it,
+   Claude Haiku 5.5 picks up to 3 cases from the curated list
+   (`CASE_FINDER_READER`).
+2. Cases Sonnet named that aren't on the list are looked up in A2AJ, and Haiku
+   reads the judges' reasons before any is shown.
+3. If Sonnet fails, Claude Haiku 4.5 (`ANTHROPIC_MODEL_ID`) writes the answer. If
+   the finder fails, the word-matching retrieval (`_caseLawRetrieval.js`) picks the cases. Results
+   made either way aren't cached.
+
+Full design, courts' terms and evaluation: `docs/case-finder.md`. Searches are
+limited to 20 an hour per address or account; `UNLIMITED_EMAILS` accounts get
+1,000.
 
 ## Response Format
 
@@ -87,12 +114,5 @@ Domain-split modules merged by `index.js` into `MASTER_CASE_LAW_DB`.
 
 ## Environment Variables
 
-```
-ANTHROPIC_API_KEY          # Required
-CANLII_API_KEY             # Optional — degrades gracefully
-UPSTASH_REDIS_REST_URL     # Optional — enables Redis limiter/cache
-UPSTASH_REDIS_REST_TOKEN   # Required if URL set
-ANTHROPIC_MODEL_ID         # Optional — overrides default haiku
-RETRIEVAL_HEALTH_TOKEN     # Optional — protects /api/filter-quality
-SENTRY_DSN                 # Optional — no-ops if absent
-```
+Every variable the code reads is listed, with what it does, in `.env.example`.
+Only `ANTHROPIC_API_KEY` is required. Production values are in Vercel.

@@ -10,8 +10,8 @@
 
 - `architecture.md` — System architecture and component boundaries.
 - `design-system.md` — UI patterns, tokens, and design conventions, and how to take pictures of the UI or have it reviewed with real answers.
-- `statute-grounding.md` — CDSA/YCJA in the analysis pipeline: how it works, what is verified, and the live eval to run before turning `STATUTE_GROUNDING` on.
-- `case-finder.md` — The plan and design for finding accurate, relevant cases: how it works, the courts' terms, the evaluation, and the checklist before turning `CASE_FINDER` on.
+- `statute-grounding.md` — CDSA/YCJA in the analysis pipeline (`STATUTE_GROUNDING`, on in production): how it works, what is verified, and the live eval.
+- `case-finder.md` — How CaseDive finds accurate, relevant cases (`CASE_FINDER`, on in production): the models, how a search works, the courts' terms, the evaluation and what's left to fix.
 - `open-case-search.md` — A2AJ full-text case-law search for scenarios the corpus and model miss: how it works, coverage limits (no QCCA), the live eval, and the checklist before turning `OPEN_CASE_SEARCH` on.
 - `model-upgrade-plan.md` — Why Haiku 5.5 was tried and reverted (token use, retrieval hit rate), the gate any model change must pass, and the routes to a better model.
 - `retrieval-evaluation.md` — How case-law retrieval is measured: the gold-labelled eval (`npm run eval:retrieval-gold`), the failure set and the filter gate, and what each can and cannot tell you.
