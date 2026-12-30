@@ -85,6 +85,7 @@ Node on your PATH. Hook scripts:
   `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1` — this bypasses the
   policy for that one invocation only, no permanent change required.
 - **Line endings:** the repo's shell scripts and hooks use LF. If you see
-  `bad interpreter` errors, ensure Git isn't converting them to CRLF (the default
-  `core.autocrlf=true` on Windows leaves committed LF files alone on checkout for
-  these, but configure `* text=auto eol=lf` via `.gitattributes` if needed).
+  `bad interpreter` errors, Git has converted them to CRLF on checkout, which
+  Git for Windows does by default (`core.autocrlf=true`). Add a `.gitattributes`
+  with `* text=auto eol=lf`, or set `git config core.autocrlf input`, then check
+  the files out again.
