@@ -1,7 +1,7 @@
 # CaseDive Roadmap
 
 What's next, in order. Rebuilt on 27 December 2026 and updated on 29 and 30
-December from recent sessions, merged PRs (up to #201) and the live setup. Start
+December from recent sessions, merged PRs (up to #206) and the live setup. Start
 a session from this list, and delete an item when it's done: git keeps the
 history. What shipped recently is at the end.
 
@@ -30,13 +30,8 @@ the site and charging for it come later.
    from this list, so rerun its evaluation before merging.
 3. **Apply the review of the 32 leading cases** (PR 133, in
    `src/lib/caselaw/criminalLeading.js`). On 30 December each summary was checked
-   against the Supreme Court judgment: every citation and outcome is right. Not
-   yet changed in the code:
-   - *R v Hibbert:* the last sentence slightly misstates why a new trial was
-     ordered. The error was that the jury was never told duress can excuse
-     someone who had the intent, not the safe-avenue instruction.
-   - *R v St-Cloud:* the justice of the peace detained him on both the public
-     safety and public confidence grounds (s. 515(10)(b) and (c)), not only (c).
+   against the Supreme Court judgment: every citation and outcome is right. PR 204
+   fixed the R v Hibbert and R v St-Cloud wording. Not yet changed in the code:
    - Later-law notes: *R v Khelawon* (R v Bradshaw, 2017 SCC 35, narrowed when
      supporting evidence counts), *R v Ahmad* (the Williams result was 5–4),
      *R v Daviault* (R v Brown struck the 1995 s. 33.1), *R v Seaboyer* (s. 276
@@ -88,11 +83,11 @@ Every task:
 
 About once a month:
 
-- [ ] Delete merged branches. GitHub is set to do it on merge, but on 30
-  December 2026 there were still 59 besides `main`: 54 from merged PRs, 3 from
-  closed ones (`docs/roadmap-refresh` and two Dependabot) and 2 with no PR
-  (`claude/weekly-digest-2026-09-29`, `security-autofix/2026-04-14`). Some are
-  from PRs merged on 28 and 29 December, so find out why they weren't deleted.
+- [ ] Delete merged branches. GitHub deletes them on merge now: every branch
+  from #196 on is gone. On 30 December 2026 there were still 59 older ones
+  besides `main`: 54 from merged PRs (the newest #195), 3 from closed ones
+  (`docs/roadmap-refresh` and two Dependabot) and 2 with no PR
+  (`claude/weekly-digest-2026-09-29`, `security-autofix/2026-04-14`).
 - [ ] Merge or close Dependabot PRs and clear its alerts. No PR stays open past 30
   days without a reason written on it. Major versions are pinned by policy.
 - [ ] Run `/archiver` for old chats and worktrees.
@@ -112,21 +107,13 @@ One-off:
 Ranked by value for the effort. Each is its own PR, and none changes what a
 visitor sees unless it says so.
 
-1. **Keep one summary per case.** `src/lib/landmarkCases.js` has 18 cases with
-   their own summaries, and 16 of them are also in `src/lib/caselaw/` with
-   different ones. `/api/case-summary` serves the first set and the case finder
-   reads the second, so a correction made in one place doesn't reach the other.
-   Move the structured summaries into `src/lib/caselaw/` and have both read from
-   there. Run `npm run eval:retrieval-gold` before and after, because the
-   word-matching rules also use `landmarkCases.js` for search seeds.
-2. **Done: removed the open case-law search** (#203). Cases are now picked by
-   the case finder or, when it fails, the word-matching rules.
-   `RETRIEVAL_FULLTEXT` (`api/_corpusRanker.js`, also off) stays for now,
-   because the gold eval still compares with it; decide on it separately.
-3. **Cut the word-matching rules.** `api/_caseLawRetrieval.js` (about 3,400
-   lines) is now split into `api/_caseLaw*.js` modules, with no change to what
-   it picks. It runs only when the finder fails. Next, cut the rules the gold
-   eval shows aren't needed. Run the eval before and after.
+1. **Cut the word-matching rules.** They run only when the case finder fails.
+   `api/_caseLawRetrieval.js` is now split into `api/_caseLaw*.js` modules
+   (#206), so each rule is easier to find. Cut the ones the gold eval shows
+   aren't needed, running `npm run eval:retrieval-gold` before and after.
+2. **Decide on `RETRIEVAL_FULLTEXT`** (`api/_corpusRanker.js`, off in
+   production). The gold eval still compares with it, so drop it only together
+   with that comparison.
 
 ## Owner only
 
@@ -171,11 +158,20 @@ visitor sees unless it says so.
 
 ## Shipped recently
 
-PRs #164 to #201, merged in late December 2026. Keep about a month here;
+PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
-- **`api/analyze.js` split** into `_analyze*.js` modules (prompt, model,
-  cache, ranking, fixes, case law, telemetry), with no change in behaviour.
+- **Code split up** with no change in behaviour: `api/analyze.js` into
+  `_analyze*.js` modules (prompt, model, cache, ranking, fixes, case law,
+  telemetry; #205), and `api/_caseLawRetrieval.js` into ten `_caseLaw*.js`
+  modules (#206).
+- **One summary per case** (#204): `/api/case-summary` takes facts and ratio
+  for the 16 shared cases from `src/lib/caselaw/`, so a fix there reaches both.
+  It also corrected two outcomes visitors saw (R v Grant: the gun was admitted;
+  R v Woods: about "forthwith", not s. 10(b)) and the Hibbert and St-Cloud
+  wording.
+- **Open case-law search removed** (#203). It was off in production and the
+  case finder replaced it.
 - **Case finder live** on 27 December, by a Vercel flag (fixes in #186, #192,
   #195): Sonnet 5.6 writes,
   Haiku 5.5 picks and reads cases, Haiku 4.5 is the backup writer. Listed cases
@@ -202,5 +198,6 @@ PRs #164 to #201, merged in late December 2026. Keep about a month here;
   CodeQL alerts cleared.
 - **Search limits** (#170): 20 searches an hour per address or account, with an
   exemption list for the owner's account.
-- **Docs** (#169, #171, #194, #196, #199, #200, #201): this roadmap, the case finder's
-  evaluation, a full `.env.example`, and the cloud-session merge rule.
+- **Docs** (#169, #171, #194, #196, #199, #200, #201, #202): this roadmap and
+  its repo hygiene checklist, the case finder's evaluation, a full
+  `.env.example`, and the cloud-session merge rule.
