@@ -167,6 +167,12 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   the account dialog on its Sign up tab (renamed from Create account; the
   submit button still says Create account), Sign in on Sign in. Auth logic is
   unchanged.
+- **PDF export fixed**: cases show their names over the citation, each case
+  carries the CanLII check's answer as worded on the page (no unrenderable ✓),
+  the legal analysis keeps its paragraphs with the accent bar beside all of
+  them, sections and entries no longer split across pages, the footer and page
+  numbers are on every page, the title is "Legal research summary" and the
+  accent is a print-safe teal. The PDF cache key now carries a layout version.
 - **Security audit follow-ups** (30 December): the gitleaks Action is pinned to a
   commit SHA instead of the movable `v3` tag, and `minimatch` is updated to
   11.0.31, which clears a Dependabot alert. GitHub settings from the same audit
