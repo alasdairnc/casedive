@@ -109,7 +109,7 @@ export const criminalLeadingCases = [
     facts:
       "The accused said an armed man punched him, threatened him and forced him to call a friend down to the lobby of the friend's apartment building, where the man shot the friend, who survived. The accused was acquitted of attempted murder but convicted of aggravated assault as a party.",
     ratio:
-      "Being threatened does not by itself remove the intent needed to aid an offence, but duress remains a separate excuse. Duress excuses a person who had no safe way out of the threat, and the jury must be told so; a new trial was ordered.",
+      "Being threatened does not by itself remove the intent needed to aid an offence, but duress remains a separate excuse. Duress excuses a person who had no safe way out of the threat. A new trial was ordered because the jury was never told that duress could excuse him even if he had that intent.",
   },
   {
     citation: "2013 SCC 3",
@@ -773,7 +773,7 @@ export const criminalLeadingCases = [
     ],
     onlyIfScenarioMentions: ["confidence", "tertiary", "515(10)(c)"],
     facts:
-      "A man charged with aggravated assault for a violent group attack on a bus driver, caught on video, was detained to maintain confidence in the administration of justice. A reviewing judge released him.",
+      "A man charged with aggravated assault for a violent group attack on a bus driver, caught on video, was detained for public safety and to maintain confidence in the administration of justice. A reviewing judge released him.",
     ratio:
       "Detention to maintain confidence in the administration of justice (s. 515(10)(c)) is a separate ground and is not limited to rare or exceptional cases. The judge weighs all the circumstances, including the strength of the case, the gravity of the offence, how it was committed and whether a long prison term is possible, from the view of a reasonable, informed member of the public. The detention order was restored.",
   },
