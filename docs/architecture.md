@@ -22,6 +22,8 @@ casedive/
 |  |- _corpusRanker.js        # BM25 ranking of the local corpus (RETRIEVAL_FULLTEXT, stays off)
 |  |- _canliiCache.js         # Redis cache around CanLII citation lookups
 |  |- _answerStream.js        # Sends /api/analyze sections to the browser as the model writes them
+|  |- _analyzeModel.js, _analyzePrompt.js, _analyzeCache.js, _analyzeRanking.js,
+|  |  _analyzeFixes.js, _analyzeCaseLaw.js, _analyzeTelemetry.js  # Pieces of /api/analyze
 |  |- _modelJson.js           # Reads the JSON object out of a model reply
 |  |- _apiCommon.js           # applyStandardApiHeaders() + handleOptionsAndMethod() — import in every endpoint
 |  |- _constants.js           # Tunable constants: models, timeouts, TTLs

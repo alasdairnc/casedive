@@ -20,7 +20,7 @@ The scope is criminal law, including the Charter as it applies to criminal proce
 
 Anything returned and not labelled is **unlabelled**: not counted as wrong, but listed so someone can label it. Label from the law, never from what retrieval returns today. A scenario with no relevant or acceptable case expects an empty answer; its `gap` field notes what the corpus is missing.
 
-The runner (`scripts/_retrievalGoldEval.js`) uses the same candidate scorer (`matchLandmarkCases` in `api/analyze.js`) and the same `maxResults: 10` as production, with no model call and no CanLII call. Citations are compared on the reporter form (`2009 SCC 32`), because retrieval returns both `R v Grant, 2009 SCC 32` and the bare form.
+The runner (`scripts/_retrievalGoldEval.js`) uses the same candidate scorer (`matchLandmarkCases` in `api/_analyzeRanking.js`) and the same `maxResults: 10` as production, with no model call and no CanLII call. Citations are compared on the reporter form (`2009 SCC 32`), because retrieval returns both `R v Grant, 2009 SCC 32` and the bare form.
 
 ```bash
 npm run eval:retrieval-gold                      # summary + everything not a clean hit
@@ -80,7 +80,7 @@ After the scope gate the 13 near-miss negatives (`retrievalNearMissNegatives.js`
 
 ## Findings: why retrieval misses cases the corpus already holds (2026-10-08)
 
-`matchLandmarkCases` (`api/analyze.js`) scores only a case's tags, topics and title; `facts` and `ratio` are never searched. `api/_corpusRanker.js` ranks the full text with BM25 and fuses it with the literal ranking by reciprocal rank fusion. It is behind `RETRIEVAL_FULLTEXT=on` (default off, with its own cache-key suffix) and **should stay off**:
+`matchLandmarkCases` (`api/_analyzeRanking.js`) scores only a case's tags, topics and title; `facts` and `ratio` are never searched. `api/_corpusRanker.js` ranks the full text with BM25 and fuses it with the literal ranking by reciprocal rank fusion. It is behind `RETRIEVAL_FULLTEXT=on` (default off, with its own cache-key suffix) and **should stay off**:
 
 | Offline | off | on |
 | --- | --- | --- |
