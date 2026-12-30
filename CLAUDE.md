@@ -31,7 +31,6 @@ All scripts are in `package.json`. The ones with a catch:
 - `npm run security:scan` (gitleaks) runs before any push, because the repo is public
 - `npm run expand:caselaw` only proposes; it never edits the corpus
 - `node --env-file=.env scripts/evaluate-statute-grounding.mjs --live --mode both` spends Claude tokens (about 64 calls), so run it only when asked or before changing the CDSA/YCJA rules or prompt hints. Never in CI
-- `npm run eval:open-search` makes live A2AJ calls and has to run outside the sandbox
 
 ## Rules
 
@@ -63,7 +62,7 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawRetrieval.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
 - Scenario text goes through `stripNegatedEvents` before issue detection: "there was no search or arrest" is not a search. It deliberately keeps "no warrant"
 - Redis cache TTLs are 7 days, so cached users won't see filter or landmark-data changes until then. For a hotfix, purge the affected keys in Upstash. In dev, Redis falls back to in-memory
-- `CASE_FINDER`, `STATUTE_GROUNDING` (CDSA/YCJA) and `OPEN_CASE_SEARCH` are flags with their own cache keys. The code defaults all three to off, but **`CASE_FINDER` and `STATUTE_GROUNDING` are on in production** (set in Vercel); `OPEN_CASE_SEARCH` stays off. Test changes with the production flags on, and read `docs/case-finder.md`, `docs/statute-grounding.md` or `docs/open-case-search.md` before touching one. Youth is never a `primary` issue, because it would displace the real offence's case law
+- `CASE_FINDER` and `STATUTE_GROUNDING` (CDSA/YCJA) are flags with their own cache keys. The code defaults both to off, but **both are on in production** (set in Vercel). Test changes with the production flags on, and read `docs/case-finder.md` or `docs/statute-grounding.md` before touching one. Youth is never a `primary` issue, because it would displace the real offence's case law
 - With the case finder on, Sonnet 5.6 (`CASE_FINDER_WRITER`) writes the answer and Haiku 5.5 (`CASE_FINDER_READER`) picks and reads cases, in `_constants.js`. If Sonnet fails, `ANTHROPIC_MODEL_ID` (Haiku 4.5) writes it and the result isn't cached; if the finder fails, the word-matching rules pick cases. So the older retrieval path is now the fallback, not the main path
 - Searches are 20 an hour per address or account (`rateLimitPerHour` in `_subscription.js`); accounts in `UNLIMITED_EMAILS` get 1,000
 

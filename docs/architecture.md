@@ -17,7 +17,6 @@ casedive/
 |  |- _a2aj.js                # A2AJ open index: find and read decisions; COURTS allowlist
 |  |- _anthropic.js           # One Messages API call (used by the case finder)
 |  |- _statuteGrounding.js    # CDSA/YCJA grounding for /api/analyze (STATUTE_GROUNDING=on)
-|  |- _openCaseSearch.js      # Older A2AJ full-text search (OPEN_CASE_SEARCH, stays off)
 |  |- _caseLawRetrieval.js    # Word-matching retrieval: CanLII + local DB verification (finder's fallback)
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case law
 |  |- _corpusRanker.js        # BM25 ranking of the local corpus (RETRIEVAL_FULLTEXT, stays off)

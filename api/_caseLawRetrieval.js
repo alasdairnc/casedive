@@ -1,9 +1,8 @@
 // api/_caseLawRetrieval.js
 // Pick case law for a scenario. CanLII's API has no text search, so candidates
 // come from the model's citations, the local corpus (landmark seeds, matches
-// and a fact-anchored fallback) and, behind a flag, the A2AJ open search.
-// Citations not in the corpus are looked up on CanLII and dropped if it can't
-// confirm them, except open-search hits, which are kept marked "unverified".
+// and a fact-anchored fallback). Citations not in the corpus are looked up on
+// CanLII and dropped if it can't confirm them.
 
 import {
   parseCitation,
@@ -34,13 +33,6 @@ import {
   missingRequiredConceptBuckets,
 } from "./_legalConcepts.js";
 import { cachedLookupCase } from "./_canliiCache.js";
-import {
-  isOpenCaseSearchEnabled,
-  searchOpenCaseLaw,
-} from "./_openCaseSearch.js";
-
-// Open case-law search runs only when fewer candidates than this are pooled.
-const OPEN_SEARCH_MIN_POOL = 3;
 const MAX_TERMS = 4;
 
 // Used only to rank: a case from the chosen jurisdiction scores higher, and
@@ -454,14 +446,6 @@ function scoreCandidateForScenario({
   if (fallbackAnchor > 0) {
     score += fallbackAnchor * 3;
     reasons.push(`fallback_anchor:${fallbackAnchor}`);
-  }
-
-  // The open case-law index matched this many distinct query words in one
-  // passage; the one-line snippet scored above can't show that.
-  const openSearchHits = Number(candidate?.openSearchHits) || 0;
-  if (openSearchHits > 0) {
-    score += Math.min(openSearchHits, 4) * 3;
-    reasons.push(`open_search_hits:${openSearchHits}`);
   }
 
   const contextTerms = dedupeStrings(overlapTokens);
@@ -2990,30 +2974,10 @@ export async function retrieveVerifiedCaseLaw({
     aiCitationCandidates.splice(0, aiCitationCandidates.length, ...filtered);
   }
 
-  let openSearchCandidates = 0;
-  // Sources that failed (CanLII 5xx/429, network error, timeout; A2AJ down).
+  // Sources that failed (CanLII 5xx/429, network error, timeout).
   // They fail open, so the result is just shorter; analyze.js reads this count
   // to keep such a result out of its cache.
   let upstreamErrors = 0;
-  // Thin pool (the model named little and the corpus matched little): ask the
-  // open case-law index. Added after the AI prefilter above because the index
-  // already ranked these by the same words.
-  if (
-    isOpenCaseSearchEnabled() &&
-    aiCitationCandidates.length + (landmarkMatches?.length || 0) <
-      OPEN_SEARCH_MIN_POOL
-  ) {
-    const openHits = await searchOpenCaseLaw({
-      scenario,
-      aiSuggestions,
-      filters,
-      onError: () => {
-        upstreamErrors += 1;
-      },
-    });
-    openSearchCandidates = openHits.length;
-    aiCitationCandidates.push(...openHits);
-  }
 
   // Inject Local Landmark RAG Matches into the verification pool
   if (Array.isArray(landmarkMatches)) {
@@ -3213,33 +3177,9 @@ export async function retrieveVerifiedCaseLaw({
   const verifiedCases = [];
   for (let i = 0; i < toVerify.length; i++) {
     if (verificationResults[i].status === "verified") {
-      const item = toCaseLawItem(toVerify[i], verificationResults[i]);
       verifiedCases.push({
-        ...item,
-        // The index carries no treatment data: say so on the card.
-        ...(toVerify[i].existenceProven
-          ? {
-              matched_content: withSemanticMatchedContent(
-                toVerify[i],
-                "Found by open case-law search. Check on CanLII that it is still good law.",
-              ),
-            }
-          : {}),
+        ...toCaseLawItem(toVerify[i], verificationResults[i]),
         [VERIFIED_BY_LOOKUP]: true,
-      });
-    } else if (toVerify[i].existenceProven) {
-      // A court source returned it, but CanLII's lookup cannot confirm it
-      // (pre-2000 and SCR-only citations). Keep it, flagged unverified, with a
-      // CanLII search link; the client re-checks but keeps showing these.
-      const c = toVerify[i];
-      verifiedCases.push({
-        ...toCaseLawItem(c, null),
-        url_canlii: buildSearchUrl(`${c.title || ""} ${c.citation}`.trim()),
-        matched_content: withSemanticMatchedContent(
-          c,
-          "Found by open case-law search, not yet confirmed on CanLII. Check that it is still good law.",
-        ),
-        verificationStatus: "unverified",
       });
     }
   }
@@ -3369,8 +3309,6 @@ export async function retrieveVerifiedCaseLaw({
       retrievalPass,
       semanticFilterDropCount: semanticFilter.dropCount,
       candidateSourceMix,
-      // Counted under `ai` in the mix above.
-      openSearchCandidates,
       reason: cases.length > 0 ? "verified_results" : "no_verified",
     },
   };

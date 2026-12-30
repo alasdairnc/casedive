@@ -41,7 +41,7 @@ if (via === "api" && !realKey) {
   process.exit(1);
 }
 // Only the case finder is under test.
-for (const name of ["STATUTE_GROUNDING", "OPEN_CASE_SEARCH", "RETRIEVAL_FULLTEXT"]) {
+for (const name of ["STATUTE_GROUNDING", "RETRIEVAL_FULLTEXT"]) {
   delete process.env[name];
 }
 process.env.CASE_FINDER = "on";

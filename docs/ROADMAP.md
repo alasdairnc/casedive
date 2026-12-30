@@ -98,8 +98,6 @@ One-off cleanup:
 
 ## Leave alone
 
-- **`OPEN_CASE_SEARCH` stays off.** The case finder replaced it, and the older
-  search still includes the BC and Yukon appeal courts.
 - **BC and Yukon courts stay out** of the finder unless the BC courts say a free
   public tool is fine.
 - **Retrieval health stays removed.** Search metrics are one log line per search,
