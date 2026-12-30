@@ -119,15 +119,10 @@ visitor sees unless it says so.
    Move the structured summaries into `src/lib/caselaw/` and have both read from
    there. Run `npm run eval:retrieval-gold` before and after, because the
    word-matching rules also use `landmarkCases.js` for search seeds.
-2. **Remove the open case-law search.** There are three ways cases get picked:
-   the case finder (main path), the word-matching rules in
-   `api/_caseLawRetrieval.js` (its fallback) and the older A2AJ search in
-   `api/_openCaseSearch.js` (`OPEN_CASE_SEARCH`, off, and "Leave alone" below
-   keeps it that way). The third is dead weight: it still adds an `o` to the
-   cache key, has its own eval script and doc, and includes the BC and Yukon
-   courts. Delete it, or move its doc to `docs/archive/`, once the owner agrees.
-   `RETRIEVAL_FULLTEXT` (`api/_corpusRanker.js`, also off) is the same question,
-   but the gold eval still compares with it, so decide on it separately.
+2. **Done: removed the open case-law search** (#203). Cases are now picked by
+   the case finder or, when it fails, the word-matching rules.
+   `RETRIEVAL_FULLTEXT` (`api/_corpusRanker.js`, also off) stays for now,
+   because the gold eval still compares with it; decide on it separately.
 3. **Shrink the word-matching rules.** `api/_caseLawRetrieval.js` is about 3,400
    lines and now runs only when the finder fails. Split it, or cut the rules the
    gold eval shows aren't needed. Run the eval before and after.
@@ -168,9 +163,6 @@ visitor sees unless it says so.
 
 ## Leave alone
 
-- **`OPEN_CASE_SEARCH` stays off** until it's removed (Architecture cleanup,
-  item 2). The case finder replaced it, and the older search still includes the
-  BC and Yukon appeal courts.
 - **BC and Yukon courts stay out** of the finder unless the BC courts say a free
   public tool is fine.
 - **Retrieval health stays removed.** Search metrics are one log line per search,

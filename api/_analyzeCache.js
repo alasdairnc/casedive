@@ -5,7 +5,6 @@ import { createHash } from "crypto";
 import { ANALYZE_CACHE_TTL_SECONDS } from "./_constants.js";
 import { isCaseFinderEnabled } from "./_caseFinder.js";
 import { isStatuteGroundingEnabled } from "./_statuteGrounding.js";
-import { isOpenCaseSearchEnabled } from "./_openCaseSearch.js";
 import { isFullTextRankingEnabled } from "./_corpusRanker.js";
 
 export const CACHE_TTL_S = ANALYZE_CACHE_TTL_SECONDS;
@@ -51,7 +50,6 @@ export function cacheKey(scenario, filters) {
   const flags =
     (isStatuteGroundingEnabled() ? "g" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
-    (isOpenCaseSearchEnabled() ? "o" : "") +
     (isCaseFinderEnabled() ? "c4" : "");
   return (
     `cache:analyze:v12${flags}:` +

@@ -128,7 +128,7 @@ export async function attachCaseLaw({
           3,
         ).map(toDisplayCase);
 
-        // CanLII or A2AJ failed fast and retrieval came back empty: an outage,
+        // CanLII failed fast and retrieval came back empty: an outage,
         // not a relevance miss. Logged as "no_verified" it fed the
         // no-verified rate and alert instead of the error rate. Tested on
         // what retrieval returned, not the ranked list: when the ranker
