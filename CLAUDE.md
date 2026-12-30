@@ -63,13 +63,15 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawRetrieval.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
 - Scenario text goes through `stripNegatedEvents` before issue detection: "there was no search or arrest" is not a search. It deliberately keeps "no warrant"
 - Redis cache TTLs are 7 days, so cached users won't see filter or landmark-data changes until then. For a hotfix, purge the affected keys in Upstash. In dev, Redis falls back to in-memory
-- `STATUTE_GROUNDING` (CDSA/YCJA) and `OPEN_CASE_SEARCH` are flags, off by default, with their own cache keys. Read `docs/statute-grounding.md` or `docs/open-case-search.md` before touching or enabling either. Youth is never a `primary` issue, because it would displace the real offence's case law
+- `CASE_FINDER`, `STATUTE_GROUNDING` (CDSA/YCJA) and `OPEN_CASE_SEARCH` are flags with their own cache keys. The code defaults all three to off, but **`CASE_FINDER` and `STATUTE_GROUNDING` are on in production** (set in Vercel); `OPEN_CASE_SEARCH` stays off. Test changes with the production flags on, and read `docs/case-finder.md`, `docs/statute-grounding.md` or `docs/open-case-search.md` before touching one. Youth is never a `primary` issue, because it would displace the real offence's case law
+- With the case finder on, Sonnet 5.6 (`CASE_FINDER_WRITER`) writes the answer and Haiku 5.5 (`CASE_FINDER_READER`) picks and reads cases, in `_constants.js`. If Sonnet fails, `ANTHROPIC_MODEL_ID` (Haiku 4.5) writes it and the result isn't cached; if the finder fails, the word-matching rules pick cases. So the older retrieval path is now the fallback, not the main path
+- Searches are 20 an hour per address or account (`rateLimitPerHour` in `_subscription.js`); accounts in `UNLIMITED_EMAILS` get 1,000
 
 **Vercel**
 
 - The Hobby plan allows 12 serverless functions. Count the `api/*.js` files without a leading underscore, and combine actions into an existing endpoint before adding one
 - The Node runtime parses the body before a `(req, res)` handler runs and ignores `export const config = { api: { bodyParser: false } }`. Anything that needs raw bytes, like a webhook, must use `export async function POST(request)` with `request.arrayBuffer()`
-- `/api/analyze` gets 40s per model call inside a 55s budget (`ANALYZE_*` in `_constants.js`). `ANTHROPIC_TIMEOUT_MS` is for the 30s endpoints
+- `/api/analyze` gets 40s per model call inside a 55s budget (`ANALYZE_*` in `_constants.js`). With the case finder on, Sonnet gets 28s so the backup writer still has time, and each Haiku reading call 15s. `ANTHROPIC_TIMEOUT_MS` is for the 30s endpoints
 - Runtime logs last about an hour. Anything older is only in Sentry, which no-ops if unset
 
 **Auth and sync**

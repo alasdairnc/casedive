@@ -1,8 +1,8 @@
 # CaseDive Roadmap
 
-What's next, in order. Rebuilt on 27 December 2026 from recent sessions, merged
-PRs and the live setup. Start a session from this list, and delete an item when
-it's done: git keeps the history.
+What's next, in order. Rebuilt on 27 December 2026 and updated on 29 and 30
+December from recent sessions, merged PRs and the live setup. Start a session
+from this list, and delete an item when it's done: git keeps the history.
 
 **The goal for now:** better answers, and a project that stays tidy. Promoting
 the site and charging for it come later.
@@ -26,6 +26,19 @@ the site and charging for it come later.
 3. **Then the 18 known search failures**, if they still matter. They test the
    older word-matching rules, which only pick cases when the finder is off or
    fails. See `docs/session-failure-evals.md`.
+4. **Fix the small gaps left by the December answer fixes.**
+   - The backup model (Haiku 4.5) once gave aggravated assault a 10-year maximum.
+     It's 14. It also sometimes sets the bar for manslaughter too high.
+   - A sentencing question inside an offence question, such as a conditional
+     sentence for dangerous driving, loses its sentencing case under the older
+     word-matching rules.
+5. **Finish the visitor review of 27 December.** PR 185 fixed nine of its findings.
+   Check each of these is still there, fix it, then run `/ui-panel` again to score
+   the change.
+   - The s. 145(4) card is headed "Escape and being at large without excuse".
+   - Nothing says a maximum penalty isn't the usual sentence.
+   - "Pre-2000 — verify on CanLII" isn't explained.
+   - The search-limit message has no legal aid link.
 
 ## Upkeep
 
@@ -39,15 +52,19 @@ About once a month:
 
 - Merge or close Dependabot PRs and clear its alerts. No PR stays open past 30
   days without a reason written on it. Major versions are pinned by policy.
-- Delete merged branches on GitHub, and run `/archiver` for old chats and
-  worktrees.
+- Run `/archiver` for old chats and worktrees. GitHub now deletes a branch when its
+  PR merges.
 - Check Sentry for new errors.
 - Reread this file and take out what's done or no longer true.
 
 One-off cleanup:
 
 - **Make `keyed-filter-gate` a real check.** It's required on `main`, but it
-  passes by skipping because `CANLII_API_KEY` isn't a GitHub Actions secret.
+  passes by skipping because `CANLII_API_KEY` isn't a GitHub Actions secret. Run
+  `npm run test:filter:keyed` first: an October run passed 16 of 19, and once the
+  key is in, a failure blocks every merge.
+- **Delete the merged branches** left on GitHub from before it did that itself.
+  The list is in the PR that updated this line (52 merged, 9 others to decide on).
 - **Decide on two unmerged branches from September:** `feat/criminal-code-topics`
   and `wip/auth-polish`. Finish or delete each one.
 
@@ -56,10 +73,13 @@ One-off cleanup:
 1. **Finish the 10 trial searches** on casedive.ca and note any odd case. Three
    are recorded so far, one of them on a preview.
 2. **Add `CANLII_API_KEY`** in GitHub → Settings → Secrets and variables →
-   Actions.
+   Actions, once the keyed check passes locally (see One-off cleanup).
 3. **Check Vercel for unused variables** (Settings → Environment Variables).
    Delete any that start with `STRIPE_`, and `VITE_AUTH_MAGIC_LINK`. Nothing
    reads them.
+4. **Delete two old keys in Upstash:** `metrics:retrieval:failure-index:v3` and
+   `metrics:retrieval:totals:v3`, if they're still there. Do it before approving the
+   privacy policy cleanup scheduled for 12 January 2027.
 
 ## Later
 

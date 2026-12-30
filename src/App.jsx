@@ -50,7 +50,6 @@ const VISUALLY_HIDDEN = {
   whiteSpace: "nowrap",
 };
 
-// NOTE: Sensitive user scenario data is no longer stored in localStorage. AdSense script context is restricted.
 function createDefaultFilters() {
   return {
     jurisdiction: "all",

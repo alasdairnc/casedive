@@ -3,8 +3,21 @@
 **Goal:** someone types what happened and sees real Canadian cases that
 actually help answer it, or no case at all.
 
-Off by default. Set `CASE_FINDER=on` to use it. Code: `api/_caseFinder.js`,
-`api/_a2aj.js`, `api/_anthropic.js`, `src/lib/caseNames.js`. The reasons are in
+**Status: on at casedive.ca since 27 December 2026.** The code's default is off:
+`CASE_FINDER=on` in Vercel turns it on, and removing it and redeploying turns it
+off. The two modes have separate caches (`c4` in the analyze cache key).
+
+| Job | Model | Where it's set |
+| --- | --- | --- |
+| Writes the answer | Claude Sonnet 5.6 | `CASE_FINDER_WRITER` in `api/_constants.js` |
+| Backup writer if Sonnet fails | Claude Haiku 4.5 | `ANTHROPIC_MODEL_ID` default in `api/_constants.js` |
+| Picks, checks and reads cases | Claude Haiku 5.5 | `CASE_FINDER_READER` in `api/_constants.js` |
+
+Searches are limited to 20 an hour per address, or per account when signed in
+(`rateLimitPerHour` in `api/_subscription.js`); accounts listed in `UNLIMITED_EMAILS` get 1,000.
+
+Code: `api/_caseFinder.js`, `api/_a2aj.js`, `api/_anthropic.js`,
+`src/lib/caseNames.js`. The reasons are in
 [ADR-0004](adr/0004-read-the-case-before-showing-it.md).
 
 ## How a search works

@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 
 describe("security config", () => {
@@ -8,6 +8,10 @@ describe("security config", () => {
     expect(html).not.toContain("pagead2.googlesyndication.com");
     expect(html).not.toContain("adsbygoogle");
     expect(html).not.toContain("ca-pub-");
+  });
+
+  it("publishes no ads.txt, since the site runs no advertising", () => {
+    expect(existsSync("public/ads.txt")).toBe(false);
   });
 
   it("keeps CSP free of ad/GTM domains, browser Anthropic access, and inline scripts", () => {
