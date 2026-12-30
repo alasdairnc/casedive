@@ -14,6 +14,10 @@
 import { CDSA_SECTIONS } from "../src/lib/cdsaData.js";
 import { YCJA_SECTIONS } from "../src/lib/ycjaData.js";
 import { lookupStatuteSection } from "../src/lib/statuteLookup.js";
+import {
+  citedSubsection,
+  subsectionSummary,
+} from "../src/lib/statuteSubsections.js";
 
 export function isStatuteGroundingEnabled() {
   return process.env.STATUTE_GROUNDING === "on";
@@ -509,6 +513,22 @@ function scheduleICard(citation, drugs) {
 const SECTION_REF = /\b(?:s{1,2}\.|sections?)\s*(\d+(?:\.\d+)?)/i;
 const ANCHOR_CHARS = 500;
 
+// The section summary runs through its subsections in order, so its lead is
+// about the first one. A card that cites a later subsection gets that
+// subsection's own summary where we hold one, and otherwise the whole section
+// summary, so the part it cites is never cut off (CDSA s. 11(7) showed only the
+// warrant rules of s. 11(1)).
+function anchorSummary(act, num, citation, sectionSummary) {
+  const sub = citedSubsection(citation);
+  const subsection = sub?.section === num ? sub.subsection : "";
+  const own = subsectionSummary(act, num, subsection);
+  if (own) return own;
+  if (subsection && subsection !== "(1)") {
+    return String(sectionSummary).replace(/\s+/g, " ").trim();
+  }
+  return leadSentences(sectionSummary, ANCHOR_CHARS);
+}
+
 /**
  * Replaces the model's wording for CDSA/YCJA items with the independently
  * verified section text. A live read of the model's `summary` and
@@ -541,7 +561,7 @@ export function anchorStatuteItems(result, scenario = "") {
     ) {
       continue;
     }
-    item.summary = leadSentences(entry.summary, ANCHOR_CHARS);
+    item.summary = anchorSummary(act, num, citation, entry.summary);
     item.summary_source = "checked";
     delete item.matched_section;
     delete item.offence;

@@ -15,6 +15,7 @@ import { CDSA_SECTIONS } from "../../src/lib/cdsaData.js";
 import { YCJA_SECTIONS } from "../../src/lib/ycjaData.js";
 import { CRIMINAL_CODE_SECTIONS } from "../../src/lib/criminalCodeData.js";
 import { STATUTE_SCENARIOS } from "./statuteGroundingScenarios.js";
+import { SUBSECTION_SUMMARIES } from "../../src/lib/statuteSubsections.js";
 
 const originalFlag = process.env.STATUTE_GROUNDING;
 beforeEach(() => {
@@ -425,6 +426,47 @@ describe("anchorStatuteItems", () => {
     expect(result.civil_law[0].summary).toMatch(
       /^The general law on admissibility of statements applies/,
     );
+  });
+
+  it("gives a cited subsection its own summary, not the section's lead", () => {
+    const result = {
+      civil_law: [item("CDSA s. 11(7)"), item("YCJA s. 146(2)(b)")],
+    };
+    expect(anchorStatuteItems(result)).toBe(2);
+    const [search, statement] = result.civil_law;
+    expect(search.summary).toBe(SUBSECTION_SUMMARIES.CDSA["11(7)"]);
+    expect(search.summary).toMatch(/without a warrant/);
+    expect(search.summary).toMatch(/exigent/);
+    expect(statement.summary).toBe(SUBSECTION_SUMMARIES.YCJA["146(2)"]);
+    expect(search.summary_source).toBe("checked");
+  });
+
+  it("holds subsection summaries only for real, verified sections", () => {
+    const maps = { CDSA: CDSA_SECTIONS, YCJA: YCJA_SECTIONS };
+    for (const [act, entries] of Object.entries(SUBSECTION_SUMMARIES)) {
+      for (const [key, text] of Object.entries(entries)) {
+        const [, num] = key.match(/^(\d+(?:\.\d+)?)\(\d+\)$/) || [];
+        expect(num, `${act} ${key}`).toBeTruthy();
+        expect(maps[act].get(num)?.summarySource).toBe("verified");
+        expect(text.length).toBeGreaterThan(40);
+      }
+    }
+  });
+
+  it("shows the whole section summary for a later subsection with none of its own", () => {
+    const result = { civil_law: [item("YCJA s. 42(2)")] };
+    anchorStatuteItems(result);
+    expect(result.civil_law[0].summary).toBe(
+      YCJA_SECTIONS.get("42").summary.replace(/\s+/g, " ").trim(),
+    );
+  });
+
+  it("keeps the section lead for a plain section or its first subsection", () => {
+    for (const citation of ["CDSA s. 11", "YCJA s. 38(1)"]) {
+      const result = { civil_law: [item(citation)] };
+      anchorStatuteItems(result);
+      expect(result.civil_law[0].summary.length).toBeLessThanOrEqual(501);
+    }
   });
 
   it("leaves other statutes, schedules, unknown sections and unparseable items as written", () => {
