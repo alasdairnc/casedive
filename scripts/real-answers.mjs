@@ -36,7 +36,7 @@ if (args.includes("--only") && !REAL_SCENARIOS[only]) {
 // Set before the API code loads, because it reads these as it starts. No cache,
 // accounts or error reporting, and only the flags that are on in Vercel.
 for (const name of Object.keys(process.env)) {
-  if (/^(KV_|UPSTASH_|SUPABASE_|SENTRY_|VERCEL|ANTHROPIC_|OPEN_CASE_SEARCH|RETRIEVAL_)/.test(name)) {
+  if (/^(KV_|UPSTASH_|SUPABASE_|SENTRY_|VERCEL|ANTHROPIC_|RETRIEVAL_)/.test(name)) {
     delete process.env[name];
   }
 }

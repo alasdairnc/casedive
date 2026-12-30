@@ -34,7 +34,6 @@
     "eval:retrieval-gold": "node scripts/evaluate-retrieval-gold.js",
     "eval:workflow": "node scripts/evaluate-workflow.js",
     "eval:case-finder": "node --env-file-if-exists=.env scripts/evaluate-case-finder.mjs",
-    "eval:open-search": "node scripts/evaluate-open-search.mjs",
     "test:retrieval-failures:baseline": "node scripts/evaluate-retrieval-failures.js --baseline",
     "test:retrieval-failures:compare": "node scripts/evaluate-retrieval-failures.js --compare",
     "test:guardrails": "vitest run --configLoader native tests/unit/resultCardSanitizer.test.js && npm run test:retrieval-failures && npm run test:filter",
