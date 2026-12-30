@@ -82,7 +82,7 @@ Every task:
   - a finished roadmap item: delete it here, and add a line to "Shipped
     recently"
 - [ ] A prompt or rule change that changes answers bumps the cache key in
-  `api/analyze.js` and says why in the comment beside it.
+  `api/_analyzeCache.js` and says why in the comment beside it.
 - [ ] Ship one PR at a time. After each merge, check that the Production
   deployment succeeded on that commit before merging the next.
 
@@ -131,9 +131,6 @@ visitor sees unless it says so.
 3. **Shrink the word-matching rules.** `api/_caseLawRetrieval.js` is about 3,400
    lines and now runs only when the finder fails. Split it, or cut the rules the
    gold eval shows aren't needed. Run the eval before and after.
-4. **Split `api/analyze.js`** (about 1,500 lines): the cache key, the two
-   writers and the case-finder handoff could each be their own `_` module. That
-   doesn't use up a function.
 
 ## Owner only
 
@@ -184,6 +181,8 @@ visitor sees unless it says so.
 PRs #164 to #201, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **`api/analyze.js` split** into `_analyze*.js` modules (prompt, model,
+  cache, ranking, fixes, case law, telemetry), with no change in behaviour.
 - **Case finder live** on 27 December, by a Vercel flag (fixes in #186, #192,
   #195): Sonnet 5.6 writes,
   Haiku 5.5 picks and reads cases, Haiku 4.5 is the backup writer. Listed cases
