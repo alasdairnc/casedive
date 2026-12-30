@@ -410,9 +410,9 @@ Left to do:
 - Stop R v Steele showing when someone only says they were robbed, without losing
   right answers to other scenarios that ask no question.
 - Stop R v Briscoe showing for a person whose own fight ended in a death.
-- Find out why right cases the answer names don't show: R v Théroux on fraud, and
-  R v Gruenke on confidential talks. R v Ryan and R v M (MR) now show, because
-  they're on our list.
+- Find out why right cases the answer names don't show: R v Théroux on fraud,
+  R v Gruenke on confidential talks, and R v Ruzic on duress, which isn't on our
+  list. R v Ryan and R v M (MR) now show, because they're on our list.
 - Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the

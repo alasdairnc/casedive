@@ -48,5 +48,5 @@ npm run dev:api             # full stack via `vercel dev` (npm run dev = fronten
 - [Wiki](https://github.com/alasdairnc/casedive/wiki): setup, architecture, API reference, testing
 - `CLAUDE.md`: project rules and gotchas for AI-assisted work
 - `docs/README.md`: documentation index
-- `docs/ROADMAP.md`: what is next, and the owner-only setup steps still outstanding
+- `docs/ROADMAP.md`: what is next, owner-only setup steps, the repo hygiene checklist and what shipped recently
 - `SECURITY.md`: how to report a vulnerability

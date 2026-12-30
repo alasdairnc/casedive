@@ -17,7 +17,6 @@ casedive/
 |  |- _a2aj.js                # A2AJ open index: find and read decisions; COURTS allowlist
 |  |- _anthropic.js           # One Messages API call (used by the case finder)
 |  |- _statuteGrounding.js    # CDSA/YCJA grounding for /api/analyze (STATUTE_GROUNDING=on)
-|  |- _openCaseSearch.js      # Older A2AJ full-text search (OPEN_CASE_SEARCH, stays off)
 |  |- _caseLawRetrieval.js    # Word-matching retrieval: CanLII + local DB verification (finder's fallback)
 |  |- _retrievalOrchestrator.js # Shared retrieval runner used by endpoints needing verified case law
 |  |- _corpusRanker.js        # BM25 ranking of the local corpus (RETRIEVAL_FULLTEXT, stays off)
@@ -34,11 +33,12 @@ casedive/
 |  |- _logging.js, _retrievalMetrics.js, _sentry.js  # Logs (one line per search) and Sentry
 |  \- _redisTimeout.js, _caseLawReportStore.js
 |- src/
-|  |- components/             # Header, FiltersPanel, SearchArea, StagedLoading, Results,
-|  |                          # ResultCard, SuggestionLink, CaseSummaryModal, SearchHistory,
-|  |                          # BookmarksPanel, CriminalCodeExplorer,
-|  |                          # ErrorMessage, Select
-|  |- hooks/                  # useSearchHistory, useBookmarks, useCriminalCodeSearch, useTypewriter
+|  |- components/             # Header, FiltersPanel, SearchArea, SearchSummaryBar, StagedLoading,
+|  |                          # Results, ResultCard, ChargedHelp, CopyCitationButton, SuggestionLink,
+|  |                          # CaseSummaryModal, SearchHistory, BookmarksPanel, CriminalCodeExplorer,
+|  |                          # AuthModal, Toast, ErrorMessage, Select, ui/Button
+|  |- hooks/                  # useSearchHistory, useBookmarks, useCriminalCodeSearch, useAuth,
+|  |                          # useCloudSync, useMediaQuery
 |  |- lib/
 |  |  |- ThemeContext.jsx     # Theme provider (inline styles, no CSS framework)
 |  |  |- themes.js            # The single dark theme (see docs/design-system.md)
@@ -48,9 +48,12 @@ casedive/
 |  |  |- criminalCodeData.js  # 1568 sections, all enriched (definition or summary) — ~950KB, use criminalCodeParts.js for parts only
 |  |  |- civilLawData.js      # 191 entries
 |  |  |- charterData.js       # 55 entries
-|  |  |- landmarkCases.js     # Seeds for retrieval fallback/query enrichment
+|  |  |- cdsaData.js, ycjaData.js, statutes.js  # CDSA, YCJA and the explorer's statute switcher
+|  |  |- landmarkCases.js     # 18 cases: summaries for /api/case-summary and search seeds
+|  |  |                      # for the word-matching rules (16 duplicate caselaw/, see ROADMAP)
+|  |  |- AuthContext.jsx, supabase.js, supabaseClient.js, syncMerge.js  # optional accounts
 |  |  |- validateUrl.js
-|  |  \- caselaw/             # Live case-law DB merged via index.js → MASTER_CASE_LAW_DB
+|  |  \- caselaw/             # Curated case list (131) merged via index.js → MASTER_CASE_LAW_DB
 |  |- App.jsx, main.jsx, index.css
 |- tests/ (e2e/, unit/, live/)
 |- scripts/ (evaluate-retrieval-failures, tune-filters, security-probe, Criminal Code merge scripts + shared _criminalCodeDataWriter)
@@ -69,6 +72,9 @@ code defaults both to off). With the finder on, a search in `/api/analyze` runs:
 3. If Sonnet fails, Claude Haiku 4.5 (`ANTHROPIC_MODEL_ID`) writes the answer. If
    the finder fails, the word-matching retrieval (`_caseLawRetrieval.js`) picks the cases. Results
    made either way aren't cached.
+
+There are two ways cases get picked: the case finder (the main path) and the
+word-matching rules (its fallback).
 
 Full design, courts' terms and evaluation: `docs/case-finder.md`. Searches are
 limited to 20 an hour per address or account; `UNLIMITED_EMAILS` accounts get
@@ -89,7 +95,7 @@ errors before the first section, are JSON with their own status code. `firstSect
 
 ## Case Summary (`/api/case-summary`)
 
-Returns: `facts`, `held`, `ratio`, `keyQuote`, `significance`. Curated landmark cases are served from `landmarkCases.js` without a model call.
+Returns: `facts`, `held`, `ratio`, `keyQuote`, `significance`. The 18 cases in `landmarkCases.js` are served from there without a model call; every other case, including the rest of `src/lib/caselaw/`, goes to the model (cached in Redis).
 Case text passed as `type: "document"` with `citations: { enabled: true }`; the reply's text blocks are joined and the citation spans are not returned (no client used them).
 Do NOT add `output_config.format` — structured output is incompatible with Citations.
 
@@ -99,7 +105,7 @@ Do NOT add `output_config.format` — structured output is incompatible with Cit
 
 ## Case Law Database (`src/lib/caselaw/`)
 
-Domain-split modules merged by `index.js` into `MASTER_CASE_LAW_DB`.
+Domain-split modules merged by `index.js` into `MASTER_CASE_LAW_DB`: `criminal`, `criminalLeading` (the 32 Supreme Court cases from PR 133), `charter`, `constitutional`, `indigenous`, `administrative`, `family` and `youth`. The case finder picks from this list.
 **Add domain**: create `src/lib/caselaw/<domain>.js`, export array, spread in `index.js`.
 **Scaling**: at >500 cases, migrate to SQL. Schema maps 1:1.
 
