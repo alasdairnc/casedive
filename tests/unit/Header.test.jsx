@@ -70,6 +70,52 @@ describe("Header auth integration", () => {
     expect(onAuthClick).toHaveBeenCalled();
   });
 
+  it("shows Sign up beside Sign in and each opens its own flow", async () => {
+    const Header = await getHeader();
+    const onAuthClick = vi.fn();
+    const onSignUpClick = vi.fn();
+    render(
+      <Header
+        user={null}
+        onAuthClick={onAuthClick}
+        onSignUpClick={onSignUpClick}
+        onSignOut={vi.fn()}
+      />,
+    );
+    const signUp = screen.getByRole("button", { name: "Sign up" });
+    const signIn = screen.getByRole("button", { name: "Sign in" });
+    expect(signUp.textContent).toBe("Sign up");
+    expect(signIn.textContent).toBe("Sign in");
+
+    fireEvent.click(signUp);
+    expect(onSignUpClick).toHaveBeenCalledTimes(1);
+    expect(onAuthClick).not.toHaveBeenCalled();
+
+    fireEvent.click(signIn);
+    expect(onAuthClick).toHaveBeenCalledTimes(1);
+    expect(onSignUpClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows neither auth button when auth is off", async () => {
+    const Header = await getHeader();
+    render(<Header user={null} onSignOut={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /sign in/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
+  });
+
+  it("hides Sign up once signed in", async () => {
+    const Header = await getHeader();
+    render(
+      <Header
+        user={{ id: "uid-1", email: "a@casedive.ca" }}
+        onAuthClick={vi.fn()}
+        onSignUpClick={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
+  });
+
   // ── Authenticated state ─────────────────────────────────────────────────────
 
   it("shows user email or avatar when user is present", async () => {
@@ -194,6 +240,7 @@ function navProps(overrides = {}) {
   return {
     user: null,
     onAuthClick: vi.fn(),
+    onSignUpClick: vi.fn(),
     onSignOut: vi.fn(),
     onShowHistory: vi.fn(),
     onShowBookmarks: vi.fn(),
@@ -267,7 +314,7 @@ describe("Header mobile menu", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it("collapses nav items behind Menu but keeps Sign in in the bar", async () => {
+  it("collapses nav items behind Menu but keeps Sign in and Sign up in the bar", async () => {
     const Header = await getHeader();
     render(<Header {...navProps()} />);
 
@@ -279,6 +326,7 @@ describe("Header mobile menu", () => {
     expect(screen.queryByRole("button", { name: /criminal code/i })).toBeNull();
     expect(screen.queryByRole("link", { name: "Donate" })).toBeNull();
     expect(screen.getByRole("button", { name: /sign in/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /sign up/i })).toBeDefined();
   });
 
   it("opens the menu, runs an item's action and closes again", async () => {
@@ -318,6 +366,30 @@ describe("Header mobile menu", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(container.querySelector("#cd-mobile-nav")).toBeNull();
+  });
+
+  it("moves Sign in into the menu on the narrowest phones", async () => {
+    window.matchMedia = vi.fn((query) => ({
+      matches: query === MOBILE_NAV_QUERY || query === "(max-width: 359px)",
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const Header = await getHeader();
+    const props = navProps();
+    render(<Header {...props} />);
+
+    expect(screen.getByRole("button", { name: /sign up/i })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /sign in/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(props.onAuthClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /sign in/i })).toBeNull();
   });
 
   it("puts the signed-in email and Sign out inside the menu", async () => {

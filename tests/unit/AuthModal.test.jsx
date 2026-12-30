@@ -175,7 +175,7 @@ describe("AuthModal component", () => {
     const AuthModal = await getModal();
     render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signup" />);
     expect(
-      screen.getByRole("heading", { name: /create account/i }),
+      screen.getByRole("heading", { name: /sign up/i }),
     ).toBeDefined();
     expect(screen.getByText(/at least 8 characters\./i)).toBeDefined();
   });
@@ -220,7 +220,7 @@ describe("AuthModal component", () => {
     });
   });
 
-  // ── Sign in / Create account tabs ───────────────────────────────────────────
+  // ── Sign in / Sign up tabs ──────────────────────────────────────────────────
 
   it("renders the Account tablist with Sign in selected and the form in the panel", async () => {
     const AuthModal = await getModal();
@@ -230,13 +230,13 @@ describe("AuthModal component", () => {
       within(tablist)
         .getAllByRole("tab")
         .map((el) => el.textContent),
-    ).toEqual(["Sign in", "Create account"]);
+    ).toEqual(["Sign in", "Sign up"]);
 
     expect(tab("Sign in").getAttribute("aria-selected")).toBe("true");
-    expect(tab("Create account").getAttribute("aria-selected")).toBe("false");
+    expect(tab("Sign up").getAttribute("aria-selected")).toBe("false");
     // Only the selected tab is in the Tab order; arrows move between them.
     expect(tab("Sign in").getAttribute("tabindex")).toBe("0");
-    expect(tab("Create account").getAttribute("tabindex")).toBe("-1");
+    expect(tab("Sign up").getAttribute("tabindex")).toBe("-1");
 
     const panel = screen.getByRole("tabpanel");
     expect(panel.id).toBe("auth-panel");
@@ -246,10 +246,10 @@ describe("AuthModal component", () => {
     expect(panel.contains(screen.getByLabelText("Password"))).toBe(true);
   });
 
-  it("selects Create account when opened in signup mode", async () => {
+  it("selects the Sign up tab when opened in signup mode", async () => {
     const AuthModal = await getModal();
     render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signup" />);
-    expect(tab("Create account").getAttribute("aria-selected")).toBe("true");
+    expect(tab("Sign up").getAttribute("aria-selected")).toBe("true");
     expect(tab("Sign in").getAttribute("aria-selected")).toBe("false");
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(
       "auth-tab-signup",
@@ -261,9 +261,9 @@ describe("AuthModal component", () => {
     render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signin" />);
     fillEmail("a@b.com");
 
-    fireEvent.click(tab("Create account"));
-    expect(heading(/create account/i)).toBeDefined();
-    expect(tab("Create account").getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(tab("Sign up"));
+    expect(heading(/sign up/i)).toBeDefined();
+    expect(tab("Sign up").getAttribute("aria-selected")).toBe("true");
     expect(tab("Sign in").getAttribute("aria-selected")).toBe("false");
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(
       "auth-tab-signup",
@@ -289,7 +289,7 @@ describe("AuthModal component", () => {
     });
     fillPassword("abc123");
 
-    fireEvent.click(tab("Create account"));
+    fireEvent.click(tab("Sign up"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText("Password").value).toBe("");
   });
@@ -902,8 +902,8 @@ describe("AuthModal component", () => {
       screen.getByRole("button", { name: "Use a different email" }),
     );
 
-    expect(heading("Create account")).toBeDefined();
-    expect(tab("Create account").getAttribute("aria-selected")).toBe("true");
+    expect(heading("Sign up")).toBeDefined();
+    expect(tab("Sign up").getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("Email").value).toBe("typo@b.con");
     expect(screen.getByLabelText("Password").value).toBe("");
     expect(screen.queryByLabelText(CODE_LABEL)).toBeNull();
@@ -1395,7 +1395,7 @@ describe("AuthModal component", () => {
       const AuthModal = await getModal();
       render(<AuthModal isOpen={true} onClose={vi.fn()} mode="signin" />);
       expectNoLinkOption();
-      fireEvent.click(tab("Create account"));
+      fireEvent.click(tab("Sign up"));
       expectNoLinkOption();
     });
 

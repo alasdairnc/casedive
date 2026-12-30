@@ -40,7 +40,7 @@ bg/bgAlt/cardBg. `textFaint` (3.5:1) is for decoration, not readable text.
 Use `src/components/ui/Button.jsx` for every button and button-styled link. Don't
 hand-roll button styles or mutate styles in `onMouseEnter`/`onMouseLeave`.
 
-- `primary` — teal fill; the one main action in a view (Research, Sign in, form submit)
+- `primary` — teal fill; the one main action in a view (Research, Sign up, form submit)
 - `secondary` (default) — outlined; Export PDF, example chips, Re-run
 - `ghost` — no border; header nav items, Report, Sign out, icon buttons
 - `danger` — outlined red; destructive actions such as Clear all
@@ -78,7 +78,10 @@ Non-colour tokens live in `src/lib/ui.js` (a plain module, safe for node-env tes
   CSP blocks inline `<style>` blocks, so don't add any there.
 - `MOBILE_NAV_QUERY` — at or below 719px the header collapses into a Menu toggle;
   read it with `useMediaQuery` (`src/hooks/useMediaQuery.js`). Render one DOM copy of
-  each nav item, never a hidden duplicate. Sign in stays in the bar on phones.
+  each nav item, never a hidden duplicate. Signed out, the bar shows Sign in
+  (`secondary`, `ghost` on phones) and Sign up (`primary`), each opening the account
+  dialog on its own tab. Both stay in the bar on phones; below 360px Sign in moves
+  into the Menu and the logo drops to 24px below 400px so they fit.
 
 ## Focus and accessibility
 

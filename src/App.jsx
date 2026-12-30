@@ -519,6 +519,11 @@ function AppInner() {
             ? () => openAuthModal("signin")
             : undefined
         }
+        onSignUpClick={
+          isAuthEnabled && !authLoading
+            ? () => openAuthModal("signup")
+            : undefined
+        }
         onSignOut={signOut}
       />
 

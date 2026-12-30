@@ -163,6 +163,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Separate Sign up and Sign in buttons** in the header: Sign up (teal) opens
+  the account dialog on its Sign up tab (renamed from Create account; the
+  submit button still says Create account), Sign in on Sign in. Auth logic is
+  unchanged.
 - **PDF export fixed**: cases show their names over the citation, each case
   carries the CanLII check's answer as worded on the page (no unrenderable ✓),
   the legal analysis keeps its paragraphs with the accent bar beside all of

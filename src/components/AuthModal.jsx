@@ -18,7 +18,7 @@ const RESEND_COOLDOWN_S = 60;
 
 const TABS = [
   { mode: "signin", label: "Sign in" },
-  { mode: "signup", label: "Create account" },
+  { mode: "signup", label: "Sign up" },
 ];
 
 const ACCOUNT_INTRO =
@@ -31,7 +31,7 @@ const COPY = {
     intro: ACCOUNT_INTRO,
   },
   signup: {
-    heading: "Create account",
+    heading: "Sign up",
     submit: "Create account",
     intro: ACCOUNT_INTRO,
   },
