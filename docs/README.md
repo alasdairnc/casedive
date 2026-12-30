@@ -2,7 +2,7 @@
 
 ## Start here
 
-- `ROADMAP.md` — Current priorities and the owner-only setup steps still outstanding.
+- `ROADMAP.md` — Current priorities, owner-only setup steps, the repo hygiene checklist, proposed architecture cleanups and what shipped recently.
 - `local-setup.md` — Local dev setup for macOS & Windows (one-command `npm run setup`).
 - `auth-setup.md` — Supabase auth checklist: custom SMTP, redirect URLs, Google sign-in.
 
