@@ -61,6 +61,8 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - Curated cases are labelled `matched_content: "Landmark Case Law Database"`. "Landmark RAG Match" is only the candidate-side `matchedTerm`. Check for the former in anything downstream of `retrieveVerifiedCaseLaw`
 - The local case-law fallback needs a fact-pattern anchor (`fallbackAnchorForEntry` in `_caseLawRetrieval.js`), scored against each case's `facts` and tags. A case with thin `facts` will rarely surface
 - Scenario text goes through `stripNegatedEvents` before issue detection: "there was no search or arrest" is not a search. It deliberately keeps "no warrant"
+- Case summaries live in two places: `src/lib/landmarkCases.js` (18 cases, served by `/api/case-summary`) and `src/lib/caselaw/` (what the case finder reads). 16 cases are in both with different wording, so fix a summary in both until they're merged (see `docs/ROADMAP.md`)
+- A prompt or rule change that changes answers bumps the cache key in `cacheKey` in `api/analyze.js` (`v12`, and `c4` with the finder) and adds a line to its comment saying why
 - Redis cache TTLs are 7 days, so cached users won't see filter or landmark-data changes until then. For a hotfix, purge the affected keys in Upstash. In dev, Redis falls back to in-memory
 - `CASE_FINDER` and `STATUTE_GROUNDING` (CDSA/YCJA) are flags with their own cache keys. The code defaults both to off, but **both are on in production** (set in Vercel). Test changes with the production flags on, and read `docs/case-finder.md` or `docs/statute-grounding.md` before touching one. Youth is never a `primary` issue, because it would displace the real offence's case law
 - With the case finder on, Sonnet 5.6 (`CASE_FINDER_WRITER`) writes the answer and Haiku 5.5 (`CASE_FINDER_READER`) picks and reads cases, in `_constants.js`. If Sonnet fails, `ANTHROPIC_MODEL_ID` (Haiku 4.5) writes it and the result isn't cached; if the finder fails, the word-matching rules pick cases. So the older retrieval path is now the fallback, not the main path
@@ -71,12 +73,14 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 - The Hobby plan allows 12 serverless functions. Count the `api/*.js` files without a leading underscore, and combine actions into an existing endpoint before adding one
 - The Node runtime parses the body before a `(req, res)` handler runs and ignores `export const config = { api: { bodyParser: false } }`. Anything that needs raw bytes, like a webhook, must use `export async function POST(request)` with `request.arrayBuffer()`
 - `/api/analyze` gets 40s per model call inside a 55s budget (`ANALYZE_*` in `_constants.js`). With the case finder on, Sonnet gets 28s so the backup writer still has time, and each Haiku reading call 15s. `ANTHROPIC_TIMEOUT_MS` is for the 30s endpoints
+- In production, rate-limited endpoints answer 503 when Redis isn't configured instead of counting in memory (`shouldAllowInMemoryFallback` in `_rateLimit.js`). IPv6 visitors share one quota per /64
 - Runtime logs last about an hour. Anything older is only in Sentry, which no-ops if unset
 
 **Auth and sync**
 
 - Auth is optional and runs in the browser through Supabase; there is no `api/auth.js`. Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` it turns itself off with no error. `tests/e2e/auth.spec.js` skips without them too (any values work)
 - Server-side sync needs `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`
+- Files in `supabase/migrations/` don't run when a PR merges. The owner pastes each one into the Supabase SQL editor
 - Email-link results are read from the URL at module load (`initialAuthParams`), because Supabase clears the hash once it has the session
 - `user-data` is limited to 120/h per user, not the 5/h AI default, because sync fires on every bookmark and search
 
@@ -102,4 +106,6 @@ One exception: UI or copy that visitors will see gets `/polish <screen>`, which 
 
 ## Docs
 
-Start at `docs/README.md`. Current priorities and owner-only setup steps are in `docs/ROADMAP.md`. `docs/archive/` is frozen, reference only.
+Start at `docs/README.md`. Current priorities, owner-only setup steps, the repo hygiene checklist and proposed architecture cleanups are in `docs/ROADMAP.md`. `docs/archive/` is frozen, reference only.
+
+Update the docs a change affects in the same PR, as the hygiene checklist lists. When a roadmap item is done, delete it and add a line under "Shipped recently".
