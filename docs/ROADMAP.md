@@ -91,6 +91,8 @@ About once a month:
 - [ ] Merge or close Dependabot PRs and clear its alerts. No PR stays open past 30
   days without a reason written on it. Major versions are pinned by policy.
 - [ ] Run `/archiver` for old chats and worktrees.
+- [ ] Third-party Actions (anything not `actions/*`) stay pinned to a full commit
+  SHA with a `# vX.Y.Z` comment. Dependabot bumps the SHA monthly.
 - [ ] Check Sentry for new errors.
 - [ ] Reread this file and take out what's done or no longer true. Trim
   "Shipped recently" to the last month.
@@ -161,6 +163,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Security audit follow-ups** (30 December): the gitleaks Action is pinned to a
+  commit SHA instead of the movable `v3` tag, and `minimatch` is updated to
+  11.0.31, which clears a Dependabot alert. GitHub settings from the same audit
+  were changed in the dashboard, not here.
 - **Code split up** with no change in behaviour: `api/analyze.js` into
   `_analyze*.js` modules (prompt, model, cache, ranking, fixes, case law,
   telemetry; #205), and `api/_caseLawRetrieval.js` into ten `_caseLaw*.js`
