@@ -220,7 +220,7 @@ describe("export-pdf handler", () => {
     const res = await run();
 
     expect(setex).toHaveBeenCalledWith(
-      expect.stringMatching(/^cache:export-pdf:v2:[0-9a-f]{64}$/),
+      expect.stringMatching(/^cache:export-pdf:v3:[0-9a-f]{64}$/),
       604800,
       res.body.toString("base64"),
     );
@@ -298,7 +298,7 @@ describe("pdfEntry", () => {
 
     expect(
       pdfEntry({ citation: "[1998] 1 SCR 51" }, "case_law", verifs).check,
-    ).toEqual({ text: "Pre-2000 — verify on CanLII", ok: false });
+    ).toEqual({ text: "Decided before 2000 — check CanLII", ok: false });
     expect(
       pdfEntry({ citation: "2015 ONCA 1" }, "case_law", verifs).check,
     ).toEqual({ text: "Not confirmed — check CanLII", ok: false });
