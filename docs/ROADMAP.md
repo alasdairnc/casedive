@@ -163,6 +163,12 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
+  11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
+  rules and stopped before the part it was about, on the results page and in
+  the PDF. Cited subsections now get their own checked summary where one is
+  written (CDSA s. 11(1), (5) to (8), YCJA s. 146(2)), or the whole section
+  summary. Grounded cache key is now `g2`.
 - **Separate Sign up and Sign in buttons** in the header: Sign up (teal) opens
   the account dialog on its Sign up tab (renamed from Create account; the
   submit button still says Create account), Sign in on Sign in. Auth logic is

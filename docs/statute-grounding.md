@@ -36,8 +36,11 @@ removing it and redeploying turns it off.
    section as `summary` and lose the model's `matched_section` (a live read found invented
    consequences there; see below). What was offered, checked, dropped and anchored is
    recorded in `meta.statutes`. Items we cannot parse a section from are kept, not guessed at.
+   A card that cites a subsection other than (1) gets that subsection's own summary from
+   `src/lib/statuteSubsections.js` (CDSA s. 11(1), (5) to (8), YCJA s. 146(2)), or else the
+   whole section summary, because the section's lead is about its first subsection.
 
-The cache key is `cache:analyze:v12g:` when on, so grounded results never reach
+The cache key is `cache:analyze:v12g2:` when on, so grounded results never reach
 flag-off users (and vice versa).
 
 ## What "verified" means here

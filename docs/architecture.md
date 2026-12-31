@@ -52,6 +52,7 @@ casedive/
 |  |  |- civilLawData.js      # 191 entries
 |  |  |- charterData.js       # 55 entries
 |  |  |- cdsaData.js, ycjaData.js, statutes.js  # CDSA, YCJA and the explorer's statute switcher
+|  |  |- statuteSubsections.js  # checked summaries for single CDSA/YCJA subsections (result cards)
 |  |  |- landmarkCases.js     # 18 cases: search seeds for the word-matching rules, and
 |  |  |                      # held/significance for /api/case-summary (facts and ratio come from caselaw/)
 |  |  |- AuthContext.jsx, supabase.js, supabaseClient.js, syncMerge.js  # optional accounts
