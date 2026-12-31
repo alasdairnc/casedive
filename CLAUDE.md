@@ -95,7 +95,7 @@ These apply when `CLAUDE_CODE_REMOTE` is `true`, because nobody is watching:
 **Removed on purpose**
 
 - Stripe billing is parked: see `docs/adr/0002-park-stripe-billing.md`. `_subscription.js` stays because rate limiting reads it
-- Retrieval health (store, dashboard, alerts, autofix) was removed in Dec 2026. `_retrievalMetrics.js` now only logs one line per search. The Report button and `/api/filter-quality` stay. Revive from the commit before `chore(simplify): remove retrieval-health stack`
+- Retrieval health (store, dashboard, alerts, autofix) was removed in Dec 2026. `_retrievalMetrics.js` now only logs one line per search. The Report button stays. `/api/filter-quality` (a token-gated JSON view of the old filter settings) was removed too. Revive from the commit before `chore(simplify): remove retrieval-health stack`
 
 ## Skills and subagents
 
