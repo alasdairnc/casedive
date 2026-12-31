@@ -155,6 +155,34 @@ describe("statute details on a result card", () => {
     );
   });
 
+  // s. 145 is headed for escapes; most cards for it are about breaking bail.
+  it("heads ss. 145(2) to (5) by what each subsection is about", () => {
+    const escape = "Escape and being at large without excuse";
+    expect(sectionHeading("s. 145(4)", "criminal_code", escape)).toEqual({
+      label: "Section 145(4): ",
+      title: "Failure to comply with an undertaking",
+    });
+    expect(sectionHeading("s. 145(5)(a)", "criminal_code", escape)).toEqual({
+      label: "Section 145(5): ",
+      title: "Failure to comply with a release order",
+    });
+    expect(sectionHeading("s. 145(2)(b)", "criminal_code", escape).title).toBe(
+      "Failure to attend court",
+    );
+    expect(sectionHeading("s. 145(3)", "criminal_code", escape).title).toBe(
+      "Failure to appear on an appearance notice or summons",
+    );
+    // s. 145(1) really is the escape offence.
+    expect(sectionHeading("s. 145(1)", "criminal_code", escape)).toEqual({
+      label: "Section 145: ",
+      title: escape,
+    });
+    expect(sectionHeading("s. 145", "criminal_code", escape)).toEqual({
+      label: "",
+      title: escape,
+    });
+  });
+
   it("names the Act when a section number could be the Charter's or the Code's", () => {
     expect(citationToCheck("charter", "s. 6(2)")).toBe("Charter s. 6(2)");
     expect(citationToCheck("charter", "section 7")).toBe("Charter section 7");
