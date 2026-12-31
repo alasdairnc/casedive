@@ -10,20 +10,12 @@ the site and charging for it come later.
 
 ## Now: better answers
 
-1. **Fix the case finder's weak answers.** It has been live since 27 December
-   2026 and has met its targets in both full runs since 28 December. The details
-   are in `docs/case-finder.md`.
-   - Find out why right cases the answer named don't show: R v Théroux on fraud,
-     which is on our list, and R v Gruenke on confidential talks and R v Ruzic on
-     duress, which aren't, so the reading step turned them down.
-   - Stop R v Briscoe, on helping someone else's crime, showing for a person whose
-     own fight ended in a death. It's live.
-   - Stop R v Steele, on dangerous offenders, showing when someone only says they
-     were robbed. The finder should show nothing when a visitor only reports a
-     crime.
-   - Read R v Moquin and R v Sheppard on CanLII. They're the only two cases from
-     testing that Claude couldn't check against the judgment.
-   - Rerun the evaluation after any change to the finder.
+1. **Evaluate the case finder fixes of 31 December** (R v Théroux, Briscoe and
+   Steele, in `docs/case-finder.md`). They were made without model access, so
+   run `npm run eval:case-finder` (all 212) on the Mac before merging that PR,
+   and record the scores in `docs/case-finder.md`. Then read R v Moquin and R v
+   Sheppard on CanLII: they're the only two cases from testing that Claude
+   couldn't check against the judgment.
 2. **Add Quebec (Attorney General) v Luamba, 2026 SCC 45**, to the curated list. It
    ended random traffic stops under Quebec's law on 18 December 2026. The R v
    Ladouceur entry mentions it, but it has no entry of its own. The finder picks
@@ -163,6 +155,11 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Case finder weak answers**: R v Théroux shows when the answer writes
+  "Theroux" (accents are ignored when matching names, and a listed citation
+  counts as ours), R v Briscoe and other party cases drop when nobody else took
+  part, and cases from outside our list aren't shown when someone only reports
+  a crime (R v Steele for "someone robbed me"). Finder cache key is now `c5`.
 - **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
   11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
   rules and stopped before the part it was about, on the results page and in

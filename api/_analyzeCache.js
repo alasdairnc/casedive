@@ -46,13 +46,16 @@ export function cacheKey(scenario, filters) {
   // assault and cap robbery at 14 years. c2 (Dec 2026): finder results that could
   // hold an off-topic case the writer named. c3 (Dec 2026): could show a police case
   // when a school or business acted. c4 (Dec 2026): a case's reason could mention
-  // "the list" it was given, or give a case the visitor's own facts. g2 (Dec
+  // "the list" it was given, or give a case the visitor's own facts. c5 (Dec
+  // 2026): could show a party case (R v Briscoe) when nobody else took part, an
+  // outside case (R v Steele) for a bare report of a crime, and missed a listed
+  // case the writer named without its accents (R v Théroux). g2 (Dec
   // 2026): a CDSA or YCJA subsection card could show its section's first
   // subsection instead (s. 11(7) showed the s. 11(1) warrant rules).
   const flags =
     (isStatuteGroundingEnabled() ? "g2" : "") +
     (isFullTextRankingEnabled() ? "f" : "") +
-    (isCaseFinderEnabled() ? "c4" : "");
+    (isCaseFinderEnabled() ? "c5" : "");
   return (
     `cache:analyze:v12${flags}:` +
     createHash("sha256")
