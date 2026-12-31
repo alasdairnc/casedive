@@ -217,6 +217,31 @@ describe("pickFromCorpus", () => {
     }
   });
 
+  // R v Briscoe, on a getaway driver, was picked for someone whose own fight
+  // ended in a death.
+  it("drops a party case when nobody else took part", async () => {
+    const briscoe = MASTER_CASE_LAW_DB.find((c) => c.citation === "2010 SCC 13");
+    const hibbert = MASTER_CASE_LAW_DB.find((c) => c.citation === "[1995] 2 SCR 973");
+    const picked = async (others) => {
+      claude = (body) =>
+        /You explain court cases/.test(body.system[0].text)
+          ? { text: "" }
+          : { corpus_cases: [nameOf(briscoe), nameOf(hibbert)], others };
+      return (await pickFromCorpus(base())).cases;
+    };
+    // Hibbert is on duress, so it stays either way.
+    expect(await picked(false)).toEqual([hibbert]);
+    expect(await picked(true)).toEqual([briscoe, hibbert]);
+    expect(await picked(undefined)).toEqual([briscoe, hibbert]);
+    expect(sent.claude[0].system[0].text).toContain('"others": true or false');
+  });
+
+  it("finds a case on the list by a name without its accents", async () => {
+    claude = () => ({ corpus_cases: ["R v Theroux"] });
+    const picks = await pickFromCorpus(base());
+    expect(picks.cases.map((c) => c.title)).toEqual(["R. v. Théroux"]);
+  });
+
   it.each([
     ["", true],
     ["trial delay", false],
@@ -400,6 +425,43 @@ describe("findCases", () => {
       expect(await shown(undefined)).toEqual([marakah.citation, cador.citation]);
     });
 
+    // R v Briscoe showed for a coworker with a box cutter who acted alone.
+    it("drops a party case when nobody else took part", async () => {
+      const briscoe = onList("2010 SCC 13");
+      const shown = async (others) => {
+        claude = () => ({ applies: [1, 2], others });
+        return citations(await find([], briscoe, cador));
+      };
+      expect(await shown(false)).toEqual([]);
+      expect(await shown(true)).toEqual([briscoe.citation, cador.citation]);
+      expect(await shown(undefined)).toEqual([briscoe.citation, cador.citation]);
+    });
+
+    // "R v Theroux" missed our "R. v. Théroux", went to A2AJ, and was then
+    // dropped because its citation is on our list.
+    it("takes a listed case written without its accents as ours", async () => {
+      const theroux = onList("[1993] 2 SCR 5");
+      claude = () => ({ applies: [1] });
+      const found = await findCases({
+        ...base(),
+        scenario: "He sold a fund that never existed and kept the money.",
+        named: [{ citation: "R v Theroux, [1993] 2 SCR 5" }],
+      });
+      expect(citations(found)).toEqual([theroux.citation]);
+      expect(checks()[0].messages[0].content).toContain("Théroux");
+      expect(sent.a2aj).toEqual([]);
+    });
+
+    it("takes a listed citation as ours only when the name is the same case", async () => {
+      claude = () => ({ applies: [1] });
+      const found = await findCases({
+        ...base(),
+        named: [{ citation: "R v Smith, [1993] 2 SCR 5" }],
+      });
+      expect(citations(found)).toEqual([]);
+      expect(checks()).toEqual([]);
+    });
+
     it("isn't asked when every one was picked, or the picks fill the page", async () => {
       await find([jobidon], jobidon);
       await find([jobidon, cador, MASTER_CASE_LAW_DB[0]], mccraw);
@@ -473,6 +535,25 @@ describe("findCases", () => {
     expect(cases).toEqual([]);
     expect(meta.fallbackSearchUsed).toBe(false);
     expect(sent.a2aj).toEqual([]);
+  });
+
+  // "Someone robbed me" showed R v Steele, on dangerous offenders, because the
+  // writer named it and the reading step kept it.
+  it("reads no outside case when no legal question is asked, but checks ours", async () => {
+    a2aj = () => [row()];
+    const zlatic = MASTER_CASE_LAW_DB.find((c) => c.citation === "[1993] 2 SCR 29");
+    claude = (body) =>
+      /catch the ones that are off topic/.test(body.system[0].text)
+        ? { applies: [1] }
+        : applies();
+    const { cases, meta } = await findCases({
+      ...base(),
+      picks: Promise.resolve({ cases: [], asksNothing: true }),
+      named: [...named, { citation: `${zlatic.title}, ${zlatic.citation}` }],
+    });
+    expect(cases.map((c) => c.citation)).toEqual([zlatic.citation]);
+    expect(sent.a2aj).toEqual([]);
+    expect(meta).toMatchObject({ verificationCalls: 0, upstreamErrors: 0 });
   });
 
   it("searches only when nothing else was found", async () => {

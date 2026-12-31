@@ -18,6 +18,20 @@ const resolve = (citation, title) =>
   resolveCorpusCase({ citation, title }, corpus)?.citation ?? null;
 
 describe("resolveCorpusCase", () => {
+  // The writer sometimes drops the accent. "Théroux" used to become "roux".
+  it("matches a name written with or without its accents", () => {
+    const accented = [
+      { citation: "[1993] 2 SCR 5", title: "R. v. Théroux", year: 1993, court: "SCC" },
+    ];
+    for (const citation of [
+      "R v Theroux, [1993] 2 SCR 5",
+      "R. v. Théroux, [1993] 2 SCR 5",
+      "R v Theroux, 1993 CanLII 134 (SCC)",
+    ]) {
+      expect(resolveCorpusCase({ citation }, accented)?.title).toBe("R. v. Théroux");
+    }
+  });
+
   it("resolves a correct name and year with a wrong or non-neutral number", () => {
     expect(resolve("R v Martineau, 1990 CanLII 631 (SCC)")).toBe("[1990] 2 SCR 633");
     expect(resolve("R v Martineau, 1990 SCC 12")).toBe("[1990] 2 SCR 633");

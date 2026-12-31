@@ -5,7 +5,7 @@ actually help answer it, or no case at all.
 
 **Status: on at casedive.ca since 27 December 2026.** The code's default is off:
 `CASE_FINDER=on` in Vercel turns it on, and removing it and redeploying turns it
-off. The two modes have separate caches (`c4` in the analyze cache key).
+off. The two modes have separate caches (`c5` in the analyze cache key).
 
 | Job | Model | Where it's set |
 | --- | --- | --- |
@@ -27,12 +27,19 @@ Code: `api/_caseFinder.js`, `api/_a2aj.js`, `api/_anthropic.js`,
    Cases from our list that Sonnet names but Haiku didn't pick get a check of
    their own, from our entry. The ones that fit are shown after Haiku's picks. The
    check also says whether police acted. If they didn't, code drops our cases on
-   police searches, stops and the right to a lawyer. If the check fails, they're left out and the result isn't cached.
+   police searches, stops and the right to a lawyer. The picker and the check
+   both say whether anyone else took part in the offence. If nobody did, code
+   drops our cases on party liability (s. 21), such as R v Briscoe. If the check
+   fails, they're left out and the result isn't cached. A case Sonnet names is
+   matched to our list by name, year and court, with accents ignored, or by its
+   exact citation when the name is the same case.
 2. Each case Sonnet named that isn't in our list is looked up in
    [A2AJ](https://a2aj.ca), a free index of Canadian decisions. The name, court
    and year all have to match a real decision, or the case is dropped.
 3. Haiku reads the judges' own reasons and says whether a lawyer would rely on
-   that case here. If it says no, or can't answer, the case is dropped.
+   that case here. If it says no, or can't answer, the case is dropped. Steps 2
+   and 3 are skipped when Haiku finds no legal question (see step 4): only our
+   own cases can show then.
 4. Only if nothing is left, Sonnet's legal search terms are run against A2AJ and
    the top 3 hits are read the same way. This is skipped when Haiku finds no
    legal question: the scenario is too vague, or someone only reports being the
@@ -384,6 +391,32 @@ about threats and robbery changed in #193. So the list isn't the only difference
     over an old conviction, R v Penunsi for an ex who keeps showing up, and Hartley
     v Cunningham for a fallen branch.
 
+### Weak answers fixed, 31 December 2026
+
+Made in a cloud session with no model access, so **not yet evaluated**. Run
+`npm run eval:case-finder` (all 212) before merging. Finder cache key is `c5`.
+
+- **R v Théroux was lost when the answer wrote "Theroux".** Accents were stripped
+  to a space, so "Théroux" became "roux" and didn't match. The case then went to
+  A2AJ, which found and read it, but it was dropped there as a duplicate of a
+  case on our list that wasn't shown. Names now ignore accents, and a citation
+  on our list counts as ours when the name is the same case.
+- **R v Briscoe for someone who acted alone.** The picker and the check now say
+  whether anyone else took part ("others"), asked last as "police" is. When
+  nobody did, code drops cases whose topics include s. 21 (Briscoe, Dunlop and
+  Sylvester, R v Cador). R v Hibbert, on duress, isn't one of them.
+- **R v Steele for "someone robbed me".** It came from outside our list: the
+  answer named it and the reading step kept it. When the picker finds no legal
+  question, cases from outside our list are no longer read, as the search was
+  already skipped. Our own named cases still get their check. The rule tried on
+  28 December also sent our cases through a stricter check, which probably cost
+  R v Zlatic on the fake fund; this one doesn't touch them.
+- **R v Gruenke and R v Ruzic weren't a lookup problem.** Both are found on A2AJ
+  by the citations the answer uses, and the judges' reasons are found past the
+  headnote, so the reading step saw them and turned them down. Their questions
+  now pass with cases from our list (Smith v Jones; R v Ryan and R v Hibbert),
+  so the reading step's rules weren't changed.
+
 ## Before turning it on
 
 - [x] `public/privacy.html` says search terms and case names go to A2AJ (#146).
@@ -407,12 +440,7 @@ got none, both as intended.
 
 Left to do:
 
-- Stop R v Steele showing when someone only says they were robbed, without losing
-  right answers to other scenarios that ask no question.
-- Stop R v Briscoe showing for a person whose own fight ended in a death.
-- Find out why right cases the answer names don't show: R v Théroux on fraud,
-  R v Gruenke on confidential talks, and R v Ruzic on duress, which isn't on our
-  list. R v Ryan and R v M (MR) now show, because they're on our list.
+- Run the full evaluation on the 31 December changes below, and record it here.
 - Read R v Moquin and R v Sheppard on CanLII.
 - Finish the 10 searches. Only one was tried on the preview: someone let go after
   twelve years got Machtinger v HOJ, a right answer, where the live site with the

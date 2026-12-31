@@ -170,6 +170,9 @@ const PARTY_STOP_WORDS = new Set([
 
 export function normalizePartiesKey(parties) {
   return String(parties || "")
+    // Accents off first: "Théroux" became "roux" and never matched "Theroux".
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\br\./g, "r")
     .replace(/\bv\./g, "v")
