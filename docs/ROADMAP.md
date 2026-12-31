@@ -65,7 +65,7 @@ Every task:
   - a change to how cases are picked: `docs/case-finder.md`, with a fresh
     evaluation
   - an endpoint added or removed: the file list in `docs/architecture.md` (the
-    Hobby plan allows 12; 8 are used)
+    Hobby plan allows 12; 7 are used)
   - a finished roadmap item: delete it here, and add a line to "Shipped
     recently"
 - [ ] A prompt or rule change that changes answers bumps the cache key in
@@ -116,8 +116,8 @@ visitor sees unless it says so.
 2. **Add `CANLII_API_KEY`** in GitHub → Settings → Secrets and variables →
    Actions, once the keyed check passes locally (see Repo hygiene).
 3. **Check Vercel for unused variables** (Settings → Environment Variables).
-   Delete any that start with `STRIPE_`, and `VITE_AUTH_MAGIC_LINK`. Nothing
-   reads them.
+   Delete any that start with `STRIPE_`, `VITE_AUTH_MAGIC_LINK` and
+   `RETRIEVAL_HEALTH_TOKEN`. Nothing reads them.
 4. **Delete two old keys in Upstash:** `metrics:retrieval:failure-index:v3` and
    `metrics:retrieval:totals:v3`, if they're still there. Do it before approving the
    privacy policy cleanup scheduled for 12 January 2027.
@@ -147,8 +147,8 @@ visitor sees unless it says so.
 
 - **BC and Yukon courts stay out** of the finder unless the BC courts say a free
   public tool is fine.
-- **Retrieval health stays removed.** Search metrics are one log line per search,
-  and Sentry catches errors.
+- **Retrieval health stays removed**, and so does `/api/filter-quality`. Search
+  metrics are one log line per search, and Sentry catches errors.
 
 ## Shipped recently
 
@@ -160,6 +160,11 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   counts as ours), R v Briscoe and other party cases drop when nobody else took
   part, and cases from outside our list aren't shown when someone only reports
   a crime (R v Steele for "someone robbed me"). Finder cache key is now `c5`.
+- **Removed `/api/filter-quality`**: the token-gated JSON view of the old
+  word-matching filter settings, along with its test, its `vercel.json`
+  entries, `RETRIEVAL_HEALTH_TOKEN` and the filter settings only it read. Frees
+  one of the 12 function slots (7 used). Filter tuning (`npm run test:filter`)
+  is unchanged.
 - **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
   11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
   rules and stopped before the part it was about, on the results page and in
