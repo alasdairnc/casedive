@@ -49,12 +49,9 @@ the site and charging for it come later.
    - A sentencing question inside an offence question, such as a conditional
      sentence for dangerous driving, loses its sentencing case under the older
      word-matching rules.
-6. **Finish the visitor review of 27 December.** PR 185 fixed nine of its findings.
-   Check each of these is still there, fix it, then run `/ui-panel` again to score
-   the change.
-   - The s. 145(4) card is headed "Escape and being at large without excuse".
-   - Nothing says a maximum penalty isn't the usual sentence.
-   - "Pre-2000 — verify on CanLII" isn't explained.
+6. **Score the visitor review fixes.** PR 185 fixed nine findings from the 27
+   December review and PRs 212 to 215 the last four. Run `/ui-panel` again to
+   score the change.
 
 ## Repo hygiene
 
@@ -166,6 +163,18 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   now" adds a line on legal aid and duty counsel and the "Find legal aid in
   your province" link, so someone facing a charge isn't left waiting with
   nowhere to go. Other errors are unchanged.
+- **Old cases explain their badge**: "Pre-2000 — verify on CanLII" is now
+  "Decided before 2000 — check CanLII" on the card and in the PDF, and the card
+  says why our check can't confirm most older cases and that it doesn't mean
+  the case is wrong.
+- **Penalties say they aren't the usual sentence**: under "Highest penalty the
+  law allows", cards now say most sentences are well below it and what a judge
+  goes on. Offences with a minimum say the sentence falls between the two;
+  murder and high treason (mandatory life) say nothing extra.
+- **Section 145 cards say what they're about**: a card for s. 145(4) (breaking
+  an undertaking) was headed "Escape and being at large without excuse", the
+  heading of the whole section. Cards for ss. 145(2) to (5) now name missing
+  court, a notice or summons, an undertaking or a release order.
 - **Removed `/api/filter-quality`**: the token-gated JSON view of the old
   word-matching filter settings, along with its test, its `vercel.json`
   entries, `RETRIEVAL_HEALTH_TOKEN` and the filter settings only it read. Frees
