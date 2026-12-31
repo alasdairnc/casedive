@@ -163,6 +163,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Phones collapse the search over results**: like desktop, the search box and
+  filters fold into a one-line bar with "Edit search" once results show, instead
+  of filling the first screen above them. The page now starts at the top, with
+  the header and the search in view.
 - **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
   11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
   rules and stopped before the part it was about, on the results page and in

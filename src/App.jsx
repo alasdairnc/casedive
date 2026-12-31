@@ -346,7 +346,9 @@ function AppInner() {
   const scrollTimer = useRef(null);
   useEffect(() => () => clearTimeout(scrollTimer.current), []);
   const wideLayout = isWide && hasShownResult;
-  const showSummaryBar = wideLayout && searchCollapsed;
+  // Every screen size: on a phone the open form filled the first screen above
+  // the results.
+  const showSummaryBar = hasShownResult && searchCollapsed;
 
   // "Edit search" reveals the form; move focus into the textarea once shown.
   useEffect(() => {
@@ -400,8 +402,8 @@ function AppInner() {
       setSubmittedQuery(activeQuery.trim());
       setSubmittedScenarioSnippet(toScenarioSnippet(activeQuery));
       setSubmittedFilters(cloneSubmittedFilters(activeFilters));
-      // Desktop collapses the search over the results, unless the user is
-      // still typing a new draft into it.
+      // The search collapses over the results, unless the user is still
+      // typing a new draft into it.
       const form = document.getElementById("cd-search-form");
       // Focus is "unplaced" if it was in the search form or already dropped to
       // <body> (the Research button disables while loading, which blurs it).
@@ -415,13 +417,15 @@ function AppInner() {
       setHasShownResult(true);
       if (!stillEditing) setSearchCollapsed(true);
 
-      // On desktop the search sits collapsed above the results, so go to the
-      // top of the page; otherwise bring the results into view. The breakpoint
-      // is read now because the window may have been resized mid-request.
+      // With the search collapsed, the results start just under it, so go to
+      // the top of the page. If it stayed open because a new draft is being
+      // typed, desktop still goes to the top, where the draft is, and a phone
+      // brings the results into view. The breakpoint is read now because the
+      // window may have been resized mid-request.
       clearTimeout(scrollTimer.current);
       scrollTimer.current = setTimeout(() => {
         const behavior = scrollBehavior();
-        if (!window.matchMedia?.(WIDE_LAYOUT_QUERY).matches) {
+        if (!form?.hidden && !window.matchMedia?.(WIDE_LAYOUT_QUERY).matches) {
           resultsRef.current?.scrollIntoView?.({ behavior, block: "start" });
           return;
         }
@@ -627,11 +631,16 @@ function AppInner() {
             </div>
 
             {result && (
-              // Phones scroll the first section to the top, which needs a full
-              // screen of page below it before the rest has arrived.
+              // A phone with the search still open scrolls the first section
+              // to the top, which needs a full screen of page below it before
+              // the rest has arrived.
               <div
                 className="cd-results-in"
-                style={loading && !isWide ? { minHeight: "100vh" } : undefined}
+                style={
+                  loading && !isWide && !showSummaryBar
+                    ? { minHeight: "100vh" }
+                    : undefined
+                }
               >
                 <Results
                   data={result}

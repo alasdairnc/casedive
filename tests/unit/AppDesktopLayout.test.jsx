@@ -202,26 +202,38 @@ describe("App results view on desktop: scroll and focus", () => {
 describe("App results view on phones", () => {
   beforeEach(() => setViewportWidth(390));
 
-  it("keeps the search form open and the single-column results", async () => {
+  // The open form filled a phone's first screen above the results.
+  it("collapses the search into the bar over single-column results", async () => {
     render(<App />);
     await runSearch();
 
-    expect(screen.queryByTestId("search-summary")).toBeNull();
+    expect(screen.getByTestId("search-summary")).toBeTruthy();
     const textarea = screen.getByTestId("scenario-input");
-    expect(textarea.closest("#cd-search-form").hidden).toBe(false);
+    expect(textarea.closest("#cd-search-form").hidden).toBe(true);
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("scrolls the results into view", async () => {
-    const original = Element.prototype.scrollIntoView;
+  it("goes to the top, where the results start, not to the hidden form", async () => {
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
+    const originalScrollTo = window.scrollTo;
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo;
+    const originalScrollY = window.scrollY;
+    Object.defineProperty(window, "scrollY", { value: 400, configurable: true });
     try {
       render(<App />);
       await runSearch();
-      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      expect(scrollIntoView).not.toHaveBeenCalled();
     } finally {
-      Element.prototype.scrollIntoView = original;
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+      window.scrollTo = originalScrollTo;
+      Object.defineProperty(window, "scrollY", {
+        value: originalScrollY,
+        configurable: true,
+      });
     }
   });
 });

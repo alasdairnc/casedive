@@ -34,8 +34,8 @@ export function describeFilters(filters = {}) {
     : "All jurisdictions, courts and dates";
 }
 
-// Desktop results view: the search box and filters collapse into this bar so
-// results start higher on the page. "Edit search" brings the full form back.
+// Results view, at every screen size: the search box and filters collapse into
+// this bar so results start higher on the page. "Edit search" brings the full form back.
 export default function SearchSummaryBar({ query, filters, onEdit }) {
   const t = useTheme();
 
