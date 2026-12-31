@@ -12,6 +12,7 @@ import {
   caseCitationText,
   citedParagraph,
   offenceDetails,
+  penaltyNote,
   sectionHeading,
   statuteCitationText,
 } from "../lib/statuteDetails.js";
@@ -106,6 +107,9 @@ function BadgeLink({ href, color, icon, label, t }) {
 // "unverified" covers several reasons a citation could not be confirmed. Only
 // cases from before neutral citations (2000) are expected to miss on CanLII, so
 // a recent one must not be passed off as merely old.
+// Worded the same in the PDF (api/export-pdf.js).
+const PRE_2000_LABEL = "Decided before 2000 — check CanLII";
+
 function isPre2000Case(item) {
   const year = Number(parseCitation(item?.citation)?.year || item?.year);
   return year > 0 && year < 2000;
@@ -220,17 +224,35 @@ function VerificationBadge({ verification, checking, item, t, type }) {
     const links = isSection ? [url, searchUrl] : [itemUrl, searchUrl, url];
     const safeUrl = links.find((link) => isValidUrl(link));
     if (!safeUrl) return null;
+    const pre2000 = !isSection && isPre2000Case(item);
     let label = "Not confirmed — check CanLII";
     if (isSection) label = "Section not confirmed — check Justice Laws";
-    else if (isPre2000Case(item)) label = "Pre-2000 — verify on CanLII";
+    else if (pre2000) label = PRE_2000_LABEL;
     return (
-      <BadgeLink
-        href={safeUrl}
-        color={t.textTertiary}
-        icon={"\u2192"}
-        label={label}
-        t={t}
-      />
+      <>
+        <BadgeLink
+          href={safeUrl}
+          color={t.textTertiary}
+          icon={"\u2192"}
+          label={label}
+          t={t}
+        />
+        {pre2000 && (
+          <div
+            style={{
+              marginTop: 6,
+              fontFamily: "var(--font-body)",
+              fontSize: 12,
+              lineHeight: 1.5,
+              color: t.textSecondary,
+            }}
+          >
+            Our check can&apos;t confirm most cases from before 2000, because
+            they came before the citations it reads. It doesn&apos;t mean the
+            case is wrong. Search CanLII for its name to read it.
+          </div>
+        )}
+      </>
     );
   }
 
@@ -305,6 +327,15 @@ export default function ResultCard({
   );
   const clickable = type === "case_law" && typeof onCardClick === "function";
   const citationId = item.citation || item.section || "";
+  const sentenceNote =
+    penaltyParts.length > 0
+      ? penaltyNote(
+          citationId,
+          type,
+          (verifiedStatute && type === "civil_law" && item.offence?.maxPenalty) ||
+            verifiedStatute?.maxPenalty,
+        )
+      : "";
   const heading = sectionHeading(citationId, type, verifiedStatute?.title);
   const bookmarked = isBookmarked ? isBookmarked(citationId) : false;
   const reportable =
@@ -695,6 +726,17 @@ export default function ResultCard({
                     <li key={part}>{part}</li>
                   ))}
                 </ul>
+              )}
+              {sentenceNote && (
+                <p
+                  style={{
+                    margin: "4px 0 0",
+                    fontSize: 12,
+                    color: t.textTertiary,
+                  }}
+                >
+                  {sentenceNote}
+                </p>
               )}
             </DetailRow>
           )}

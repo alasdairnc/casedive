@@ -61,6 +61,25 @@ export function offenceDetails({ severity, maxPenalty } = {}) {
   };
 }
 
+// "Highest penalty the law allows" reads to a worried visitor as what they will
+// get. Say it isn't, except where it is: murder carries a mandatory life
+// sentence (s. 235, covering ss. 229 and 231), and so does high treason (s. 47).
+const MANDATORY_LIFE_SECTIONS = new Set(["47", "229", "231", "235"]);
+
+export function penaltyNote(citation, type, maxPenalty) {
+  if (!maxPenalty || maxPenalty === "N/A") return "";
+  const section = /(?:^|\s)(?:ss?\.?\s*)?(\d+(?:\.\d+)*)/i.exec(
+    String(citation || ""),
+  )?.[1];
+  if (type === "criminal_code" && MANDATORY_LIFE_SECTIONS.has(section)) {
+    return "";
+  }
+  if (/minimum|mandatory/i.test(maxPenalty)) {
+    return "A judge sets the sentence between any minimum and this limit, from the facts, the person's record and sentences in similar cases.";
+  }
+  return "Not the usual sentence: most are well below this. A judge decides from the facts, the person's record and sentences in similar cases.";
+}
+
 // "s. 267(b)" gives { section: "267", paragraph: "(b)" }; null when nothing
 // follows the section number. Brackets elsewhere, as in "HRC (ON) s. 5", don't count.
 export function citedParagraph(citation) {
@@ -82,13 +101,26 @@ export function sectionHeadingLabel(citation, type) {
   return match ? `Section ${match[1]}: ` : "";
 }
 
-// Section 4 of the Criminal Code covers six unrelated topics and takes its
-// heading from the first, "Postcard a chattel, value". Results cite s. 4(3) for
-// what possession means, so it gets its own heading.
+// Some Criminal Code sections hold unrelated offences under the heading of the
+// first. Section 4 covers six topics and is headed "Postcard a chattel, value",
+// but results cite s. 4(3) for what possession means. Section 145 is headed
+// "Escape and being at large without excuse", but ss. 145(2) to (5) are about
+// missing court or breaking release conditions, which is far more common. Those
+// subsections get their own heading, worded from the section's text.
+const SUBSECTION_HEADINGS = {
+  "4(3)": "Possession",
+  "145(2)": "Failure to attend court",
+  "145(3)": "Failure to appear on an appearance notice or summons",
+  "145(4)": "Failure to comply with an undertaking",
+  "145(5)": "Failure to comply with a release order",
+};
+
 export function sectionHeading(citation, type, title) {
   const cited = type === "criminal_code" ? citedParagraph(citation) : null;
-  if (cited?.section === "4" && cited.paragraph.startsWith("(3)")) {
-    return { label: "Section 4(3): ", title: "Possession" };
+  const subsection = cited?.paragraph.match(/^\(\w+\)/)?.[0];
+  const key = subsection && `${cited.section}${subsection}`;
+  if (key && SUBSECTION_HEADINGS[key]) {
+    return { label: `Section ${key}: `, title: SUBSECTION_HEADINGS[key] };
   }
   return { label: sectionHeadingLabel(citation, type), title };
 }
