@@ -4,6 +4,7 @@ import {
   citedParagraph,
   describeOffenceType,
   offenceDetails,
+  penaltyNote,
   citationToCheck,
   sectionHeading,
   sectionHeadingLabel,
@@ -126,6 +127,60 @@ describe("statute details on a result card", () => {
     expect(
       sectionHeading("CDSA s. 4(3)", "civil_law", "Possession of substance"),
     ).toEqual({ label: "Section 4: ", title: "Possession of substance" });
+  });
+
+  // A maximum read as the expected sentence scares people for no reason.
+  it("says the highest penalty isn't the usual sentence", () => {
+    expect(penaltyNote("s. 267(b)", "criminal_code", "10 years indictable")).toMatch(
+      /Not the usual sentence/,
+    );
+    expect(
+      penaltyNote("s. 344(1)", "criminal_code", "Life imprisonment; minimum 4 years if firearm used"),
+    ).toMatch(/between any minimum and this limit/);
+    expect(penaltyNote("CDSA s. 5(2)", "civil_law", "Life imprisonment")).toMatch(
+      /Not the usual sentence/,
+    );
+    expect(penaltyNote("s. 266", "criminal_code", "")).toBe("");
+    expect(penaltyNote("s. 266", "criminal_code", "N/A")).toBe("");
+  });
+
+  // Life is the only sentence for murder, so "well below" would be wrong.
+  it("says nothing about a lower sentence for murder or high treason", () => {
+    for (const cite of ["s. 229(a)", "s. 231(2)", "s. 235(1)", "s. 47(1)", "Criminal Code s. 235"]) {
+      expect(penaltyNote(cite, "criminal_code", "Life imprisonment")).toBe("");
+    }
+    // s. 236 is manslaughter: life is the limit, not the rule.
+    expect(penaltyNote("s. 236(b)", "criminal_code", "Life imprisonment")).toMatch(
+      /Not the usual sentence/,
+    );
+  });
+
+  // s. 145 is headed for escapes; most cards for it are about breaking bail.
+  it("heads ss. 145(2) to (5) by what each subsection is about", () => {
+    const escape = "Escape and being at large without excuse";
+    expect(sectionHeading("s. 145(4)", "criminal_code", escape)).toEqual({
+      label: "Section 145(4): ",
+      title: "Failure to comply with an undertaking",
+    });
+    expect(sectionHeading("s. 145(5)(a)", "criminal_code", escape)).toEqual({
+      label: "Section 145(5): ",
+      title: "Failure to comply with a release order",
+    });
+    expect(sectionHeading("s. 145(2)(b)", "criminal_code", escape).title).toBe(
+      "Failure to attend court",
+    );
+    expect(sectionHeading("s. 145(3)", "criminal_code", escape).title).toBe(
+      "Failure to appear on an appearance notice or summons",
+    );
+    // s. 145(1) really is the escape offence.
+    expect(sectionHeading("s. 145(1)", "criminal_code", escape)).toEqual({
+      label: "Section 145: ",
+      title: escape,
+    });
+    expect(sectionHeading("s. 145", "criminal_code", escape)).toEqual({
+      label: "",
+      title: escape,
+    });
   });
 
   it("names the Act when a section number could be the Charter's or the Code's", () => {

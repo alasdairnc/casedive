@@ -166,6 +166,14 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   "Decided before 2000 — check CanLII" on the card and in the PDF, and the card
   says why our check can't confirm most older cases and that it doesn't mean
   the case is wrong.
+- **Penalties say they aren't the usual sentence**: under "Highest penalty the
+  law allows", cards now say most sentences are well below it and what a judge
+  goes on. Offences with a minimum say the sentence falls between the two;
+  murder and high treason (mandatory life) say nothing extra.
+- **Section 145 cards say what they're about**: a card for s. 145(4) (breaking
+  an undertaking) was headed "Escape and being at large without excuse", the
+  heading of the whole section. Cards for ss. 145(2) to (5) now name missing
+  court, a notice or summons, an undertaking or a release order.
 - **Removed `/api/filter-quality`**: the token-gated JSON view of the old
   word-matching filter settings, along with its test, its `vercel.json`
   entries, `RETRIEVAL_HEALTH_TOKEN` and the filter settings only it read. Frees
