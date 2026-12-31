@@ -4,11 +4,10 @@
 
 ```text
 casedive/
-|- api/                     # 8 endpoints of the Hobby plan's 12; files starting with _ are shared modules
+|- api/                     # 7 endpoints of the Hobby plan's 12; files starting with _ are shared modules
 |  |- analyze.js              # POST /api/analyze — main analysis (streams NDJSON to the site)
 |  |- case-summary.js         # POST /api/case-summary — structured case summary via Anthropic
 |  |- export-pdf.js           # POST /api/export-pdf — branded PDF export (cache key has a layout version)
-|  |- filter-quality.js       # GET /api/filter-quality — internal filter dashboard (RETRIEVAL_HEALTH_TOKEN)
 |  |- report-case-law.js      # POST /api/report-case-law — the Report button on a case
 |  |- status.js               # GET /api/status — health check
 |  |- user-data.js            # GET/POST /api/user-data — cloud sync for signed-in users
