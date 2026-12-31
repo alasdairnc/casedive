@@ -107,7 +107,8 @@ describe("ResultCard badge for a citation that could not be confirmed", () => {
     const link = renderUnverified({ citation, year });
 
     expect(link.textContent).toContain("Not confirmed — check CanLII");
-    expect(link.textContent).not.toMatch(/pre-2000/i);
+    expect(link.textContent).not.toMatch(/before 2000/i);
+    expect(screen.queryByText(/before the citations it reads/)).toBeNull();
     expect(link.getAttribute("href")).toBe(SEARCH_URL);
   });
 
@@ -118,7 +119,9 @@ describe("ResultCard badge for a citation that could not be confirmed", () => {
   ])("keeps the pre-2000 label for %s", (_label, citation, year) => {
     const link = renderUnverified({ citation, year });
 
-    expect(link.textContent).toContain("Pre-2000 — verify on CanLII");
+    expect(link.textContent).toContain("Decided before 2000 — check CanLII");
+    // The label alone left people guessing why an old case wasn't confirmed.
+    expect(screen.getByText(/before the citations it reads/)).toBeTruthy();
   });
 
   it("sends an unconfirmed Criminal Code section to Justice Laws", () => {

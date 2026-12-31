@@ -42,7 +42,8 @@ const SECTION_LABELS = {
   charter: "Charter rights",
 };
 // Bump when the layout changes, so a cached copy of the old layout isn't served.
-const PDF_LAYOUT_VERSION = "v2";
+// v3: the pre-2000 case label is reworded to match the page.
+const PDF_LAYOUT_VERSION = "v3";
 
 // Strip control characters and PDF structure keywords that could corrupt the document.
 // Preserves printable ASCII, \n, \t. Does NOT strip Unicode.
@@ -111,7 +112,7 @@ function caseCheckLabel(citation, verification) {
   const year = Number(/^\[?(\d{4})/.exec(citation)?.[1]);
   const text =
     year > 0 && year < 2000
-      ? "Pre-2000 — verify on CanLII"
+      ? "Decided before 2000 — check CanLII"
       : "Not confirmed — check CanLII";
   return { text, ok: false };
 }
