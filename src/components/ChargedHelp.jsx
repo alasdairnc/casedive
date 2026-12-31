@@ -84,3 +84,35 @@ export default function ChargedHelp({ style }) {
     </section>
   );
 }
+
+// Under the search-limit message: someone facing a charge shouldn't be left
+// waiting an hour with nowhere to go.
+export function SearchLimitHelp() {
+  const t = useTheme();
+  return (
+    <div style={{ marginTop: 12 }}>
+      <p
+        style={{
+          fontFamily: "var(--font-body)",
+          fontSize: 14,
+          color: t.textSecondary,
+          lineHeight: 1.6,
+          margin: 0,
+        }}
+      >
+        Facing a charge and need help now? Legal aid can help if you qualify,
+        and duty counsel at the courthouse gives free advice.
+      </p>
+      <Button
+        variant="link"
+        size="sm"
+        href={LEGAL_AID_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ marginTop: 4, fontSize: 14, minHeight: 36 }}
+      >
+        Find legal aid in your province ↗
+      </Button>
+    </div>
+  );
+}

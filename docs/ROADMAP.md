@@ -41,10 +41,9 @@ the site and charging for it come later.
    - A sentencing question inside an offence question, such as a conditional
      sentence for dangerous driving, loses its sentencing case under the older
      word-matching rules.
-6. **Finish the visitor review of 27 December.** PR 185 fixed nine of its findings.
-   Check each of these is still there, fix it, then run `/ui-panel` again to score
-   the change.
-   - The search-limit message has no legal aid link.
+6. **Score the visitor review fixes.** PR 185 fixed nine findings from the 27
+   December review and PRs 212 to 215 the last four. Run `/ui-panel` again to
+   score the change.
 
 ## Repo hygiene
 
@@ -157,6 +156,10 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   counts as ours), R v Briscoe and other party cases drop when nobody else took
   part, and cases from outside our list aren't shown when someone only reports
   a crime (R v Steele for "someone robbed me"). Finder cache key is now `c5`.
+- **Legal aid on the search-limit message**: "You've used all your searches for
+  now" adds a line on legal aid and duty counsel and the "Find legal aid in
+  your province" link, so someone facing a charge isn't left waiting with
+  nowhere to go. Other errors are unchanged.
 - **Old cases explain their badge**: "Pre-2000 — verify on CanLII" is now
   "Decided before 2000 — check CanLII" on the card and in the PDF, and the card
   says why our check can't confirm most older cases and that it doesn't mean

@@ -42,6 +42,25 @@ test.describe("Error handling", () => {
     await expect(
       page.getByRole("button", { name: /try again/i }),
     ).toHaveCount(0);
+    // Someone facing a charge still gets somewhere to go while they wait.
+    const alert = page.getByRole("alert");
+    await expect(
+      alert.getByRole("link", { name: /find legal aid in your province/i }),
+    ).toHaveAttribute("href", /justice\.gc\.ca/);
+  });
+
+  test("other errors don't offer legal aid", async ({ page }) => {
+    await page.route("/api/analyze", (route) =>
+      route.fulfill({ status: 500, json: { error: "Server error" } }),
+    );
+    await page.goto("/");
+    await page
+      .locator('[data-testid="scenario-input"]')
+      .fill("A person broke into a house");
+    await page.locator('[data-testid="research-submit"]').click();
+    const alert = page.getByRole("alert");
+    await expect(alert).toBeVisible({ timeout: 10000 });
+    await expect(alert.getByRole("link")).toHaveCount(0);
   });
 
   test("research button is disabled when textarea is empty", async ({
