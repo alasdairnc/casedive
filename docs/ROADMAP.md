@@ -53,7 +53,6 @@ the site and charging for it come later.
    Check each of these is still there, fix it, then run `/ui-panel` again to score
    the change.
    - The s. 145(4) card is headed "Escape and being at large without excuse".
-   - Nothing says a maximum penalty isn't the usual sentence.
    - "Pre-2000 — verify on CanLII" isn't explained.
    - The search-limit message has no legal aid link.
 
@@ -163,6 +162,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Penalties say they aren't the usual sentence**: under "Highest penalty the
+  law allows", cards now say most sentences are well below it and what a judge
+  goes on. Offences with a minimum say the sentence falls between the two;
+  murder and high treason (mandatory life) say nothing extra.
 - **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
   11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
   rules and stopped before the part it was about, on the results page and in

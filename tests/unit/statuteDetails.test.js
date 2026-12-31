@@ -4,6 +4,7 @@ import {
   citedParagraph,
   describeOffenceType,
   offenceDetails,
+  penaltyNote,
   citationToCheck,
   sectionHeading,
   sectionHeadingLabel,
@@ -126,6 +127,32 @@ describe("statute details on a result card", () => {
     expect(
       sectionHeading("CDSA s. 4(3)", "civil_law", "Possession of substance"),
     ).toEqual({ label: "Section 4: ", title: "Possession of substance" });
+  });
+
+  // A maximum read as the expected sentence scares people for no reason.
+  it("says the highest penalty isn't the usual sentence", () => {
+    expect(penaltyNote("s. 267(b)", "criminal_code", "10 years indictable")).toMatch(
+      /Not the usual sentence/,
+    );
+    expect(
+      penaltyNote("s. 344(1)", "criminal_code", "Life imprisonment; minimum 4 years if firearm used"),
+    ).toMatch(/between any minimum and this limit/);
+    expect(penaltyNote("CDSA s. 5(2)", "civil_law", "Life imprisonment")).toMatch(
+      /Not the usual sentence/,
+    );
+    expect(penaltyNote("s. 266", "criminal_code", "")).toBe("");
+    expect(penaltyNote("s. 266", "criminal_code", "N/A")).toBe("");
+  });
+
+  // Life is the only sentence for murder, so "well below" would be wrong.
+  it("says nothing about a lower sentence for murder or high treason", () => {
+    for (const cite of ["s. 229(a)", "s. 231(2)", "s. 235(1)", "s. 47(1)", "Criminal Code s. 235"]) {
+      expect(penaltyNote(cite, "criminal_code", "Life imprisonment")).toBe("");
+    }
+    // s. 236 is manslaughter: life is the limit, not the rule.
+    expect(penaltyNote("s. 236(b)", "criminal_code", "Life imprisonment")).toMatch(
+      /Not the usual sentence/,
+    );
   });
 
   it("names the Act when a section number could be the Charter's or the Code's", () => {
