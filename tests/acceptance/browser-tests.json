@@ -38,7 +38,7 @@
       "why": "two-column layout is desktop-only"
     },
     {
-      "test": "desktop-layout.spec.js › Phone results layout › keeps the search form open and a single column",
+      "test": "desktop-layout.spec.js › Phone results layout › collapses the search into a bar over a single column",
       "browsers": [
         "chromium"
       ],
@@ -83,7 +83,7 @@
     "desktop-layout.spec.js › Desktop results layout › sidebar sits right of the cards and stays in view on scroll",
     "desktop-layout.spec.js › Desktop results layout › jump link scrolls to its section and focuses the heading",
     "desktop-layout.spec.js › Desktop results layout › history re-run keeps the collapsed bar through loading",
-    "desktop-layout.spec.js › Phone results layout › keeps the search form open and a single column",
+    "desktop-layout.spec.js › Phone results layout › collapses the search into a bar over a single column",
     "errors.spec.js › Error handling › shows error when API returns 500",
     "errors.spec.js › Error handling › shows rate limit message when API returns 429",
     "errors.spec.js › Error handling › research button is disabled when textarea is empty",

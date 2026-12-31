@@ -159,6 +159,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Phones collapse the search over results**: like desktop, the search box and
+  filters fold into a one-line bar with "Edit search" once results show, instead
+  of filling the first screen above them. The page now starts at the top, with
+  the header and the search in view.
 - **Legal aid on the search-limit message**: "You've used all your searches for
   now" adds a line on legal aid and duty counsel and the "Find legal aid in
   your province" link, so someone facing a charge isn't left waiting with

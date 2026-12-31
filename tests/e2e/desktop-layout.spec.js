@@ -212,12 +212,17 @@ test.describe("Phone results layout", () => {
     "phone layout only",
   );
 
-  test("keeps the search form open and a single column", async ({ page }) => {
+  test("collapses the search into a bar over a single column", async ({ page }) => {
     await search(page);
 
-    await expect(page.getByTestId("search-summary")).toHaveCount(0);
-    await expect(page.getByTestId("scenario-input")).toBeVisible();
+    const bar = page.getByTestId("search-summary");
+    await expect(bar).toContainText(SCENARIO);
+    await expect(page.getByTestId("scenario-input")).toBeHidden();
     await expect(page.getByRole("complementary")).toHaveCount(0);
     await expect(page.getByTestId("export-pdf-btn")).toBeVisible();
+
+    await bar.getByRole("button", { name: "Edit search" }).click();
+    await expect(page.getByTestId("scenario-input")).toBeVisible();
+    await expect(page.getByTestId("scenario-input")).toHaveValue(SCENARIO);
   });
 });
