@@ -156,6 +156,10 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   counts as ours), R v Briscoe and other party cases drop when nobody else took
   part, and cases from outside our list aren't shown when someone only reports
   a crime (R v Steele for "someone robbed me"). Finder cache key is now `c5`.
+- **Phones collapse the search over results**: like desktop, the search box and
+  filters fold into a one-line bar with "Edit search" once results show, instead
+  of filling the first screen above them. The page now starts at the top, with
+  the header and the search in view.
 - **Legal aid on the search-limit message**: "You've used all your searches for
   now" adds a line on legal aid and duty counsel and the "Find legal aid in
   your province" link, so someone facing a charge isn't left waiting with
