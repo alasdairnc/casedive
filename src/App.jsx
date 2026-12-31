@@ -8,7 +8,10 @@ import SearchArea from "./components/SearchArea.jsx";
 import StagedLoading from "./components/StagedLoading.jsx";
 import Results from "./components/Results.jsx";
 import SearchSummaryBar from "./components/SearchSummaryBar.jsx";
-import ChargedHelp, { CHARGED_HEADING_ID } from "./components/ChargedHelp.jsx";
+import ChargedHelp, {
+  CHARGED_HEADING_ID,
+  SearchLimitHelp,
+} from "./components/ChargedHelp.jsx";
 import ErrorMessage from "./components/ErrorMessage.jsx";
 import Button from "./components/ui/Button.jsx";
 import { MAX_CASE_LAW_REPORT_SCENARIO_SNIPPET_LENGTH } from "./lib/caseLawReportReasons.js";
@@ -622,7 +625,9 @@ function AppInner() {
                   message={error}
                   // Trying again before the wait is over only fails again.
                   onRetry={limitReached ? undefined : analyzeScenario}
-                />
+                >
+                  {limitReached && <SearchLimitHelp />}
+                </ErrorMessage>
               )}
             </div>
 

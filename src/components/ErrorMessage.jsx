@@ -3,11 +3,13 @@ import Button from "./ui/Button.jsx";
 import { RADIUS } from "../lib/ui.js";
 
 // Rendered inside App's results container, so no own max-width or gutter.
-// Leave out `onRetry` when trying again can't work yet.
+// Leave out `onRetry` when trying again can't work yet. `children` go under
+// the message, for a next step that isn't trying again.
 export default function ErrorMessage({
   title = "Something went wrong",
   message,
   onRetry,
+  children,
 }) {
   const t = useTheme();
   return (
@@ -44,6 +46,7 @@ export default function ErrorMessage({
       >
         {message}
       </p>
+      {children}
       {onRetry && (
         <Button
           variant="primary"

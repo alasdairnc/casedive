@@ -55,7 +55,6 @@ the site and charging for it come later.
    - The s. 145(4) card is headed "Escape and being at large without excuse".
    - Nothing says a maximum penalty isn't the usual sentence.
    - "Pre-2000 — verify on CanLII" isn't explained.
-   - The search-limit message has no legal aid link.
 
 ## Repo hygiene
 
@@ -163,6 +162,10 @@ visitor sees unless it says so.
 PRs #164 to #206, merged in late December 2026. Keep about a month here;
 `git log` has the rest.
 
+- **Legal aid on the search-limit message**: "You've used all your searches for
+  now" adds a line on legal aid and duty counsel and the "Find legal aid in
+  your province" link, so someone facing a charge isn't left waiting with
+  nowhere to go. Other errors are unchanged.
 - **CDSA and YCJA subsection cards show their own subsection**: "CDSA s.
   11(7)" (search without a warrant in urgent cases) showed the s. 11(1) warrant
   rules and stopped before the part it was about, on the results page and in
