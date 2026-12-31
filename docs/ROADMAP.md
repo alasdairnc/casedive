@@ -52,8 +52,6 @@ the site and charging for it come later.
 6. **Finish the visitor review of 27 December.** PR 185 fixed nine of its findings.
    Check each of these is still there, fix it, then run `/ui-panel` again to score
    the change.
-   - The s. 145(4) card is headed "Escape and being at large without excuse".
-   - Nothing says a maximum penalty isn't the usual sentence.
    - The search-limit message has no legal aid link.
 
 ## Repo hygiene
