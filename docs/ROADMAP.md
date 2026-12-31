@@ -44,6 +44,7 @@ the site and charging for it come later.
 6. **Finish the visitor review of 27 December.** PR 185 fixed nine of its findings.
    Check each of these is still there, fix it, then run `/ui-panel` again to score
    the change.
+   - The s. 145(4) card is headed "Escape and being at large without excuse".
    - Nothing says a maximum penalty isn't the usual sentence.
    - "Pre-2000 — verify on CanLII" isn't explained.
    - The search-limit message has no legal aid link.
@@ -159,6 +160,10 @@ PRs #164 to #206, merged in late December 2026. Keep about a month here;
   counts as ours), R v Briscoe and other party cases drop when nobody else took
   part, and cases from outside our list aren't shown when someone only reports
   a crime (R v Steele for "someone robbed me"). Finder cache key is now `c5`.
+- **Penalties say they aren't the usual sentence**: under "Highest penalty the
+  law allows", cards now say most sentences are well below it and what a judge
+  goes on. Offences with a minimum say the sentence falls between the two;
+  murder and high treason (mandatory life) say nothing extra.
 - **Section 145 cards say what they're about**: a card for s. 145(4) (breaking
   an undertaking) was headed "Escape and being at large without excuse", the
   heading of the whole section. Cards for ss. 145(2) to (5) now name missing

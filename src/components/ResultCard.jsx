@@ -12,6 +12,7 @@ import {
   caseCitationText,
   citedParagraph,
   offenceDetails,
+  penaltyNote,
   sectionHeading,
   statuteCitationText,
 } from "../lib/statuteDetails.js";
@@ -305,6 +306,15 @@ export default function ResultCard({
   );
   const clickable = type === "case_law" && typeof onCardClick === "function";
   const citationId = item.citation || item.section || "";
+  const sentenceNote =
+    penaltyParts.length > 0
+      ? penaltyNote(
+          citationId,
+          type,
+          (verifiedStatute && type === "civil_law" && item.offence?.maxPenalty) ||
+            verifiedStatute?.maxPenalty,
+        )
+      : "";
   const heading = sectionHeading(citationId, type, verifiedStatute?.title);
   const bookmarked = isBookmarked ? isBookmarked(citationId) : false;
   const reportable =
@@ -695,6 +705,17 @@ export default function ResultCard({
                     <li key={part}>{part}</li>
                   ))}
                 </ul>
+              )}
+              {sentenceNote && (
+                <p
+                  style={{
+                    margin: "4px 0 0",
+                    fontSize: 12,
+                    color: t.textTertiary,
+                  }}
+                >
+                  {sentenceNote}
+                </p>
               )}
             </DetailRow>
           )}

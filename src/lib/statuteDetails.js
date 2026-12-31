@@ -61,6 +61,25 @@ export function offenceDetails({ severity, maxPenalty } = {}) {
   };
 }
 
+// "Highest penalty the law allows" reads to a worried visitor as what they will
+// get. Say it isn't, except where it is: murder carries a mandatory life
+// sentence (s. 235, covering ss. 229 and 231), and so does high treason (s. 47).
+const MANDATORY_LIFE_SECTIONS = new Set(["47", "229", "231", "235"]);
+
+export function penaltyNote(citation, type, maxPenalty) {
+  if (!maxPenalty || maxPenalty === "N/A") return "";
+  const section = /(?:^|\s)(?:ss?\.?\s*)?(\d+(?:\.\d+)*)/i.exec(
+    String(citation || ""),
+  )?.[1];
+  if (type === "criminal_code" && MANDATORY_LIFE_SECTIONS.has(section)) {
+    return "";
+  }
+  if (/minimum|mandatory/i.test(maxPenalty)) {
+    return "A judge sets the sentence between any minimum and this limit, from the facts, the person's record and sentences in similar cases.";
+  }
+  return "Not the usual sentence: most are well below this. A judge decides from the facts, the person's record and sentences in similar cases.";
+}
+
 // "s. 267(b)" gives { section: "267", paragraph: "(b)" }; null when nothing
 // follows the section number. Brackets elsewhere, as in "HRC (ON) s. 5", don't count.
 export function citedParagraph(citation) {
